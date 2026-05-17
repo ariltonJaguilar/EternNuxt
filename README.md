@@ -174,6 +174,14 @@ public/etern-logo.png
 
 The splash will load `/background.jpg` full-bleed and `/etern-logo.png` centered with a fade animation.
 
+For the onboard first screen background place:
+
+```
+public/onboard-background.jpg
+```
+
+It will be served at `/onboard-background.jpg` and used by the onboarding route.
+
 
 ---
 

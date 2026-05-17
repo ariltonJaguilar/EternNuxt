@@ -1,21 +1,28 @@
 <template>
   <NuxtRouteAnnouncer />
 
-  <template v-if="showSplash">
-    <transition name="fade">
-      <SplashScreen />
-    </transition>
-  </template>
+  <TopBar v-if="!showSplash" />
 
-  <NuxtPage v-else />
+  <transition name="fade" mode="out-in">
+    <SplashScreen v-if="showSplash" key="splash" />
+    <div v-else key="content" class="pt-10">
+      <NuxtPage />
+    </div>
+  </transition>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import SplashScreen from '~/components/SplashScreen.vue'
+import TopBar from '~/components/TopBar.vue'
 
 const showSplash = ref(true)
+const router = useRouter()
 onMounted(() => {
-  setTimeout(() => { showSplash.value = false }, 5000)
+  setTimeout(() => {
+    showSplash.value = false
+    void router.push('/onboard')
+  }, 3000)
 })
 </script>
