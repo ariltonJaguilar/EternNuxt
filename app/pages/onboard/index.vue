@@ -11,9 +11,11 @@
         A platform to connect, organize and play <strong>your games</strong> like never before.
       </p>
 
-      <div class="mt-8 flex gap-3">
-        <button @click="next" class="px-4 py-2 bg-violet-600 hover:bg-violet-700 rounded text-white">Próximo</button>
-        <button @click="skip" class="px-4 py-2 bg-transparent border border-white/30 rounded text-white">Pular</button>
+      <div class="mt-10">
+        <button @click="getStarted" class="onboard-cta" aria-label="Get Started">
+          <span class="onboard-cta-text">Get Started</span>
+          <img src="/buttom-chevron-right.svg" alt="chevron" />
+        </button>
       </div>
     </div>
   </div>
@@ -30,6 +32,10 @@ function next() {
   void router.push('/')
 }
 function skip() {
+  void router.push('/')
+}
+function getStarted() {
+  // default action: go to root (home)
   void router.push('/')
 }
 </script>

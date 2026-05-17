@@ -78,6 +78,38 @@
 @screen md { .onboard-subtitle { font-size: 18px; } }
 @screen lg { .onboard-subtitle { font-size: 20px; } }
 
+/* System accent color */
+:root {
+  --accentColor: #EC7C0D; /* cor principal do sistema */
+  --accentColorBg: rgba(236,124,13,0.96); /* 96% transparency background */
+}
+
+/* Onboard CTA button */
+.onboard-cta {
+  width: 204px;
+  height: 48px;
+  background-color: var(--accentColorBg);
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center; /* centraliza o grupo texto+seta */
+  padding: 0; /* deixa o conteúdo centralizado horizontalmente */
+  gap: 12px; /* espaço entre texto e seta */
+  cursor: pointer;
+  border: 1px solid rgba(236,124,13,0.12);
+}
+.onboard-cta-text {
+  font-family: FractulLocal, InterLocal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 18px; /* default small */
+  line-height: 1;
+}
+.onboard-cta img { height: 18px; width: auto; display: block; margin-left: 0; }
+
+@screen md { .onboard-cta-text { font-size: 20px; } }
+@screen lg { .onboard-cta-text { font-size: 21px; } }
+
 @screen md {
   .topbar-time,
   .topbar-battery {
