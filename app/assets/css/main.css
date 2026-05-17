@@ -20,6 +20,64 @@
   color: rgba(255,255,255,0.90);
 }
 
+/* Onboard fonts */
+@font-face {
+  font-family: 'FractulLocal';
+  src: url('/fonts/Fractul.ttf') format('truetype');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ClashGroteskLocal';
+  src: url('/fonts/ClashGrotesk.ttf') format('truetype');
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+.onboard-logo {
+  height: 56px;
+  width: auto;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.onboard-title {
+  font-family: FractulLocal, InterLocal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #ffffff;
+  font-weight: 700;
+  text-align: center;
+  margin-top: 18px;
+  margin-bottom: 8px;
+  font-size: 48px; /* default small screens */
+  line-height: 1.02;
+}
+
+@screen md {
+  .onboard-title { font-size: 52px; }
+}
+@screen lg {
+  .onboard-title { font-size: 56px; }
+}
+
+.onboard-subtitle {
+  font-family: ClashGroteskLocal, InterLocal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: rgba(255,255,255,0.90);
+  text-align: center;
+  margin-top: 8px;
+  max-width: 760px;
+  margin-left: auto;
+  margin-right: auto;
+  font-size: 16px; /* default small */
+  line-height: 1.35;
+}
+
+@screen md { .onboard-subtitle { font-size: 18px; } }
+@screen lg { .onboard-subtitle { font-size: 20px; } }
+
 @screen md {
   .topbar-time,
   .topbar-battery {
