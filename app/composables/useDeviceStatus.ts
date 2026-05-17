@@ -4,7 +4,8 @@ export function useDeviceStatus() {
   const currentTime = ref('--:--')
   const batteryLevel = ref<number | null>(null)
   const isCharging = ref(false)
-  const networkBars = ref(3) // 0–3
+  const wifiLevel = ref(4) // 0–4
+  const connectionType = ref<'wifi' | 'cellular' | 'ethernet' | 'unknown'>('unknown')
   const isOnline = ref(true)
 
   let clockTimer: ReturnType<typeof setInterval> | null = null
@@ -22,18 +23,29 @@ export function useDeviceStatus() {
   function updateNetwork() {
     isOnline.value = navigator.onLine
     if (!isOnline.value) {
-      networkBars.value = 0
+      wifiLevel.value = 0
+      connectionType.value = 'unknown'
       return
     }
     const conn: any =
       (navigator as any).connection ??
       (navigator as any).mozConnection ??
       (navigator as any).webkitConnection
+
+    // Wired ethernet
+    if (conn?.type === 'ethernet') {
+      connectionType.value = 'ethernet'
+      wifiLevel.value = 4
+      return
+    }
+
+    connectionType.value = conn?.type === 'cellular' ? 'cellular' : 'wifi'
+
     if (conn?.effectiveType) {
-      const map: Record<string, number> = { '4g': 3, '3g': 2, '2g': 1, 'slow-2g': 1 }
-      networkBars.value = map[conn.effectiveType] ?? 3
+      const map: Record<string, number> = { 'slow-2g': 1, '2g': 2, '3g': 3, '4g': 4 }
+      wifiLevel.value = map[conn.effectiveType] ?? 4
     } else {
-      networkBars.value = 3
+      wifiLevel.value = 4
     }
   }
 
@@ -83,5 +95,5 @@ export function useDeviceStatus() {
     window.removeEventListener('offline', updateNetwork)
   })
 
-  return { currentTime, batteryLevel, isCharging, networkBars, isOnline }
+  return { currentTime, batteryLevel, isCharging, wifiLevel, connectionType, isOnline }
 }

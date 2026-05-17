@@ -5,7 +5,7 @@
 
   <transition name="fade" mode="out-in">
     <SplashScreen v-if="showSplash" key="splash" />
-    <div v-else key="content" class="pt-10">
+    <div v-else key="content" class="pt-14">
       <NuxtPage />
     </div>
   </transition>
