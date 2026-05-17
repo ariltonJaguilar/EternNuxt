@@ -154,6 +154,29 @@ npx tauri icon src-tauri/icons/app-icon.png
 
 ---
 
+## Splash screen background
+
+Place a background image named `background.jpg` at the project `public/` folder so it is served at `/background.jpg`.
+
+Recommended location:
+
+```
+public/background.jpg
+```
+
+(If you prefer, `app/public/background.jpg` also works when using `app/` as the source directory.)
+
+Also place the centered logo used by the splash screen at:
+
+```
+public/etern-logo.png
+```
+
+The splash will load `/background.jpg` full-bleed and `/etern-logo.png` centered with a fade animation.
+
+
+---
+
 ## Offline-First Notes
 
 - `ssr: false` → pure SPA, no server needed at runtime
