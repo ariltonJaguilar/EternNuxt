@@ -1,11 +1,11 @@
 <template>
-  <div class="topbar fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-3 h-14 bg-gradient-to-b from-black/40 to-transparent backdrop-blur-md">
+  <div class="topbar fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-3 lg:pr-10 h-14 bg-gradient-to-b from-black/40 to-transparent backdrop-blur-md">
 
     <!-- Left: gray rounded square (avatar / menu placeholder) -->
     <div class="w-7 h-7 rounded-lg bg-slate-400/20 border border-slate-400/20 shrink-0" />
 
     <!-- Right: time + network + battery -->
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-5 md:gap-8 lg:gap-10">
 
       <!-- Current time -->
       <span class="topbar-time">{{ currentTime }}</span>
