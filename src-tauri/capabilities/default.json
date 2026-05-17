@@ -1,0 +1,9 @@
+{
+  "identifier": "default",
+  "description": "Default capability set — grants the minimum permissions required for the app to run.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "shell:allow-open"
+  ]
+}

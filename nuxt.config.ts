@@ -1,0 +1,39 @@
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  compatibilityDate: '2025-07-15',
+  devtools: { enabled: true },
+
+  // SPA mode — no SSR, works with Capacitor file:// and Tauri custom protocol
+  ssr: false,
+
+  // Required to allow ssr:false + nuxt dev to work correctly with Nuxt 4.4.x
+  // (vite-builder resolveServerEntry needs the Environment API config populated)
+  experimental: {
+    viteEnvironmentApi: true,
+  },
+
+  // Modules
+  modules: ['@nuxtjs/tailwindcss'],
+
+  // Global CSS
+  css: ['~/assets/css/main.css'],
+
+  // Tailwind module config
+  tailwindcss: {
+    cssPath: '~/assets/css/main.css',
+    configPath: 'tailwind.config',
+    exposeConfig: false,
+  },
+
+  // TypeScript strict mode
+  typescript: {
+    strict: true,
+  },
+
+  // Ensure static output dir is predictable for Capacitor / Tauri
+  nitro: {
+    output: {
+      publicDir: '.output/public',
+    },
+  },
+})

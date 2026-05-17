@@ -1,0 +1,37 @@
+{
+  "name": "etern",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "android:build": "npm run build && npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:run": "npm run build && npx cap run android",
+    "ios:build": "npm run build && npx cap sync ios",
+    "ios:open": "npx cap open ios",
+    "ios:run": "npm run build && npx cap run ios",
+    "mobile:sync": "npm run build && npx cap sync",
+    "tauri:dev": "npx tauri dev",
+    "tauri:build": "npx tauri build"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.2.0",
+    "@capacitor/core": "^7.2.0",
+    "@capacitor/ios": "^7.2.0",
+    "@tauri-apps/api": "^2.3.0",
+    "nuxt": "^4.4.5",
+    "vue": "^3.5.34",
+    "vue-router": "^5.0.6"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.2.0",
+    "@nuxtjs/tailwindcss": "^6.13.2",
+    "@tauri-apps/cli": "^2.3.0",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.3",
+    "unstorage": "^1.17.5"
+  }
+}

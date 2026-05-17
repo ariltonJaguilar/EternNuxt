@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Etern</string>
+    <string name="title_activity_main">Etern</string>
+    <string name="package_name">com.etern.app</string>
+    <string name="custom_url_scheme">com.etern.app</string>
+</resources>

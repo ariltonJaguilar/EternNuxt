@@ -1,0 +1,36 @@
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# Node dependencies
+node_modules
+
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# Tauri build artefacts
+src-tauri/target/
+src-tauri/gen/
+
+# Capacitor native projects (generated — do not edit manually)
+# Uncomment the lines below if you want to exclude native projects from VCS.
+# android/
+# ios/
+
+# Capacitor build cache
+.capacitor/
