@@ -8,7 +8,7 @@
     <div class="flex items-center gap-3">
 
       <!-- Current time -->
-      <span class="text-white/90 text-xs font-medium tabular-nums">{{ currentTime }}</span>
+      <span class="topbar-time">{{ currentTime }}</span>
 
       <!-- Network indicator -->
       <div class="relative shrink-0 flex items-center justify-center" style="width:18px;height:14px">
@@ -59,8 +59,7 @@
           <rect x="21.75" y="4.5" width="2.5" height="5" rx="1.5"
             fill="rgba(255,255,255,0.25)"/>
         </svg>
-        <span v-if="batteryLevel !== null"
-          class="text-white/90 text-xs tabular-nums leading-none">
+        <span v-if="batteryLevel !== null" class="topbar-battery">
           {{ batteryLevel }}%
         </span>
       </div>

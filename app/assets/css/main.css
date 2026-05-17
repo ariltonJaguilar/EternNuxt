@@ -2,6 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Local Inter font for TopBar time and battery percent */
+@font-face {
+  font-family: 'InterLocal';
+  src: url('/fonts/inter.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.topbar-time,
+.topbar-battery {
+  font-family: InterLocal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px; /* default para telas pequenas */
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255,255,255,0.90);
+}
+
+@screen md {
+  .topbar-time,
+  .topbar-battery {
+    font-size: 18px; /* médios dispositivos */
+  }
+}
+
+@screen lg {
+  .topbar-time,
+  .topbar-battery {
+    font-size: 20px; /* grandes dispositivos */
+  }
+}
+
 /* ─── Base resets ─────────────────────────────────────────────────────────── */
 html, body {
   @apply h-full bg-slate-950 text-slate-50;
