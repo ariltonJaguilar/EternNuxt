@@ -29,6 +29,11 @@ export function useBottomBar() {
     onUnmounted(() => { if (_hintsVersion === v) _hints.value = [] })
   }
 
+  /** Update hints without registering a cleanup hook — safe to call from watchers */
+  function setHintsLive(hints: BottomBarHint[]): void {
+    _hints.value = hints
+  }
+
   /**
    * Show or hide the centre NavMenu.
    * Defaults back to `true` when the calling component unmounts,
@@ -44,6 +49,7 @@ export function useBottomBar() {
     hints:       readonly(_hints),
     showNavMenu: readonly(_showNavMenu),
     setHints,
+    setHintsLive,
     setNavMenu,
   }
 }

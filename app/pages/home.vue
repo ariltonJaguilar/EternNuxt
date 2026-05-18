@@ -15,6 +15,7 @@ const bar     = useBottomBar()
 // ── Bottom bar hints ──────────────────────────────────────────────────────────
 bar.setNavMenu(true)
 bar.setHints([
+  { action: 'options', label: 'Edit Homescreen', side: 'left' },
   { action: 'confirm', label: 'Open', side: 'right' },
 ])
 
@@ -26,14 +27,12 @@ const systemNames = computed<Record<string, string>>(() => {
   return names
 })
 
-const allFavGames = computed(() => {
-  const list: Array<{ systemId: string; systemName: string; romName: string }> = []
-  for (const [systemId, games] of Object.entries(fav.games)) {
-    const systemName = systemNames.value[systemId] ?? systemId
-    for (const romName of games as string[]) list.push({ systemId, systemName, romName })
-  }
-  return list
-})
+const allFavGames = computed(() =>
+  fav.orderedGames.value.map(g => ({
+    ...g,
+    systemName: systemNames.value[g.systemId] ?? g.systemId,
+  }))
+)
 
 // ── Responsive grid sizing via ResizeObserver ─────────────────────────────────
 
@@ -93,12 +92,58 @@ watch(totalPages, (total) => { if (page.value >= total) page.value = Math.max(0,
 // ── Selection state ───────────────────────────────────────────────────────────
 
 const selectedIndex = ref(0)
+const editMode      = ref(false)
+const grabbedIndex  = ref<number | null>(null)
+
+watch([editMode, grabbedIndex], () => {
+  if (editMode.value) {
+    bar.setHintsLive([
+      { action: 'options', label: 'Exit Edit Mode', side: 'left' },
+      { action: 'confirm', label: grabbedIndex.value !== null ? 'Drop' : 'Grab', side: 'right' },
+    ])
+  } else {
+    bar.setHintsLive([
+      { action: 'options', label: 'Edit Homescreen', side: 'left' },
+      { action: 'confirm', label: 'Open', side: 'right' },
+    ])
+  }
+})
 
 watch(pageItems, (items) => {
   if (selectedIndex.value >= items.length) selectedIndex.value = Math.max(0, items.length - 1)
 })
 
 function navigate(rowD: number, colD: number) {
+  // In edit mode with a grabbed item: swap positions instead of moving cursor
+  if (editMode.value && grabbedIndex.value !== null) {
+    const c       = cols.value
+    const grabbed = grabbedIndex.value
+    const row     = Math.floor(grabbed / c)
+    const col     = grabbed % c
+    let targetLocal: number | null = null
+    if (colD !== 0) {
+      const newCol = col + colD
+      if (newCol >= 0 && newCol < c) {
+        const ni = row * c + newCol
+        if (ni < pageItems.value.length) targetLocal = ni
+      }
+    } else if (rowD !== 0) {
+      const newRow = row + rowD
+      if (newRow >= 0) {
+        const ni = newRow * c + col
+        if (ni >= 0 && ni < pageItems.value.length) targetLocal = ni
+      }
+    }
+    if (targetLocal !== null) {
+      fav.swapHomeGames(
+        page.value * itemsPerPage.value + grabbed,
+        page.value * itemsPerPage.value + targetLocal,
+      )
+      grabbedIndex.value  = targetLocal
+      selectedIndex.value = targetLocal
+    }
+    return
+  }
   const c     = cols.value
   const r     = rows.value
   const total = pageItems.value.length
@@ -160,8 +205,9 @@ function onKeyDown(e: KeyboardEvent) {
     case 'ArrowDown':  e.preventDefault(); navigate(1,  0); break
     case 'ArrowUp':    e.preventDefault(); navigate(-1, 0); break
     case 'Enter': case 'Space': e.preventDefault(); openSelected(); break
-    case 'PageDown': e.preventDefault(); nextPage(); break
-    case 'PageUp':   e.preventDefault(); prevPage(); break
+    case 'Tab':        e.preventDefault(); toggleEditMode(); break
+    case 'PageDown':   e.preventDefault(); if (!editMode.value) nextPage(); break
+    case 'PageUp':     e.preventDefault(); if (!editMode.value) prevPage(); break
   }
 }
 
@@ -173,13 +219,16 @@ watch(input.pressedButtons, (buttons) => {
   const newPresses = [...buttons].filter(b => !_prevButtons.value.has(b))
   for (const btn of newPresses) {
     if (panelGame.value) continue   // panel handles its own gamepad input
-    if (btn === 0)  openSelected()         // A / Cross
-    if (btn === 12) navigate(-1, 0)        // D-pad Up
-    if (btn === 13) navigate(1,  0)        // D-pad Down
-    if (btn === 14) navigate(0, -1)        // D-pad Left
-    if (btn === 15) navigate(0,  1)        // D-pad Right
-    if (btn === 4)  prevPage()             // L shoulder
-    if (btn === 5)  nextPage()             // R shoulder
+    if (btn === 8)  { toggleEditMode(); continue }     // Select → toggle edit mode
+    if (btn === 0)  { openSelected(); continue }       // A / Cross
+    if (btn === 12) { navigate(-1, 0); continue }      // D-pad Up
+    if (btn === 13) { navigate(1,  0); continue }      // D-pad Down
+    if (btn === 14) { navigate(0, -1); continue }      // D-pad Left
+    if (btn === 15) { navigate(0,  1); continue }      // D-pad Right
+    if (!editMode.value) {
+      if (btn === 4)  prevPage()                       // L shoulder
+      if (btn === 5)  nextPage()                       // R shoulder
+    }
   }
   _prevButtons.value = new Set(buttons)
 })
@@ -222,13 +271,24 @@ const selectedMetaParts = computed((): string[] => {
 const panelGame = ref<{ systemId: string; systemName: string; romName: string } | null>(null)
 const openGame  = ref<{ systemId: string; systemName: string; romName: string } | null>(null)
 
+function toggleEditMode() {
+  editMode.value = !editMode.value
+  if (!editMode.value) grabbedIndex.value = null
+}
+
+function grabDrop(i: number) {
+  grabbedIndex.value = grabbedIndex.value === i ? null : i
+}
+
 function openSelected() {
+  if (editMode.value) { grabDrop(selectedIndex.value); return }
   const item = pageItems.value[selectedIndex.value]
   if (item) panelGame.value = { ...item }
 }
 
 function openItem(i: number) {
   selectedIndex.value = i
+  if (editMode.value) { grabDrop(i); return }
   const item = pageItems.value[i]
   if (item) panelGame.value = { ...item }
 }
@@ -308,6 +368,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
           <div
             :key="page"
             class="home-grid"
+            :class="{ 'home-grid--edit': editMode }"
             :style="{
               gridTemplateColumns: `repeat(${cols}, ${cellSize}px)`,
               gap: `${GAP}px`,
@@ -318,7 +379,11 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
               v-for="(item, i) in pageItems"
               :key="`${item.systemId}::${item.romName}`"
               class="fav-cell"
-              :class="{ 'fav-cell--selected': i === selectedIndex }"
+              :class="{
+                'fav-cell--selected': i === selectedIndex,
+                'fav-cell--grabbed':  editMode && i === grabbedIndex,
+                'fav-cell--edit':     editMode && i !== grabbedIndex,
+              }"
               :style="{ '--cs': `${cellSize}px` }"
               @click="openItem(i)"
               @mouseenter="selectedIndex = i"

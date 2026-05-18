@@ -1963,6 +1963,27 @@ body::before {
   box-shadow: inset 0 0 12px rgba(236,124,13,0.15);
 }
 
+/* ── Edit mode ───────────────────────────────────────────────────────────────── */
+/* All items desaturate when edit mode is active */
+.home-grid--edit .fav-cell {
+  filter: grayscale(1) brightness(0.7);
+  transition: filter 0.22s, transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  cursor: grab;
+}
+/* The grabbed item stays fully coloured and gets an accent outline */
+.home-grid--edit .fav-cell--grabbed {
+  filter: grayscale(0) brightness(1) !important;
+  border-color: var(--accentColor) !important;
+  transform: scale(1.08) !important;
+  box-shadow:
+    0 0 0 2px rgba(236,124,13,0.5),
+    0 6px 24px rgba(0,0,0,0.6) !important;
+  z-index: 3;
+  cursor: grabbing;
+}
+/* Keep selection ring hidden on non-grabbed cells in edit mode */
+.home-grid--edit .fav-cell--edit .fav-cell-ring { display: none; }
+
 /* ── Page dots ──────────────────────────────────────────────────────────────── */
 .home-dots {
   display: flex;
