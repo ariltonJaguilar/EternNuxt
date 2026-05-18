@@ -12,6 +12,7 @@ const KEYBOARD_LABELS: Record<GameAction, string> = {
   menu:      'Space',
   options:   'Tab',
   info:      'Y',
+  delete:    'F',
   up:        '↑',
   down:      '↓',
   left:      'Z',
@@ -25,26 +26,14 @@ const KEYBOARD_LABELS: Record<GameAction, string> = {
 type GamepadFamily = 'xbox' | 'playstation' | 'switch' | 'gamepad'
 
 const GAMEPAD_SYMBOLS: Record<GamepadFamily, Record<GameAction, string>> = {
-  xbox: {
-    confirm: 'A', cancel: 'B', menu: '☰', options: '⋯', info: 'Y',
-    up: '↑', down: '↓', left: '←', right: '→',
-    trigger_l: 'LB', trigger_r: 'RB',
-  },
-  playstation: {
-    confirm: '✕', cancel: '○', menu: 'Opt', options: '⋯', info: '△',
-    up: '↑', down: '↓', left: '←', right: '→',
-    trigger_l: 'L1', trigger_r: 'R1',
-  },
-  switch: {
-    confirm: 'A', cancel: 'B', menu: '+', options: '−', info: 'X',
-    up: '↑', down: '↓', left: '←', right: '→',
-    trigger_l: 'L', trigger_r: 'R',
-  },
-  gamepad: {
-    confirm: 'A', cancel: 'B', menu: 'St', options: 'Se', info: 'Y',
-    up: '↑', down: '↓', left: '←', right: '→',
-    trigger_l: 'LB', trigger_r: 'RB',
-  },
+  xbox:        { confirm: 'A', cancel: 'B', menu: '☰', options: '⋯', info: 'Y', delete: 'Y',
+    up: '↑', down: '↓', left: '←', right: '→', trigger_l: 'LB', trigger_r: 'RB' },
+  playstation: { confirm: '✕', cancel: '○', menu: 'Opt', options: '⋯', info: '△', delete: '△',
+    up: '↑', down: '↓', left: '←', right: '→', trigger_l: 'L1', trigger_r: 'R1' },
+  switch:      { confirm: 'A', cancel: 'B', menu: '+', options: '−', info: 'X', delete: 'Y',
+    up: '↑', down: '↓', left: '←', right: '→', trigger_l: 'L', trigger_r: 'R' },
+  gamepad:     { confirm: 'A', cancel: 'B', menu: 'St', options: 'Se', info: 'Y', delete: 'Y',
+    up: '↑', down: '↓', left: '←', right: '→', trigger_l: 'LB', trigger_r: 'RB' },
 }
 
 const isKeyboard = computed(() => activeInput.value === 'keyboard')

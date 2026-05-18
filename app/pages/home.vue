@@ -124,6 +124,7 @@ watch([editMode, grabbedIndex, allFavGames], () => {
   if (editMode.value) {
     bar.setHintsLive([
       { action: 'options', label: 'Exit Edit Mode', side: 'left' },
+      { action: 'delete',  label: 'Remove', side: 'right' },
       { action: 'confirm', label: grabbedIndex.value !== null ? 'Drop' : 'Grab', side: 'right' },
     ])
   } else {
@@ -241,6 +242,7 @@ function onKeyDown(e: KeyboardEvent) {
     case 'ArrowUp':    e.preventDefault(); navigate(-1, 0); break
     case 'Enter': case 'Space': e.preventDefault(); openSelected(); break
     case 'Tab':        e.preventDefault(); toggleEditMode(); break
+    case 'KeyF':       e.preventDefault(); if (editMode.value) removeSelected(); break
     case 'PageDown':   e.preventDefault(); if (!editMode.value) nextPage(); break
     case 'PageUp':     e.preventDefault(); if (!editMode.value) prevPage(); break
   }
@@ -260,6 +262,7 @@ watch(input.pressedButtons, (buttons) => {
       continue
     }
     if (btn === 8)  { toggleEditMode(); continue }     // Select → toggle edit mode
+    if (btn === 3)  { if (editMode.value) removeSelected(); continue }  // Y → remove in edit mode
     if (btn === 0)  { openSelected(); continue }       // A / Cross
     if (btn === 12) { navigate(-1, 0); continue }      // D-pad Up
     if (btn === 13) { navigate(1,  0); continue }      // D-pad Down
@@ -315,6 +318,19 @@ function toggleEditMode() {
   if (allFavGames.value.length === 0) return   // nothing to edit when list is empty
   editMode.value = !editMode.value
   if (!editMode.value) grabbedIndex.value = null
+}
+
+/** Remove the currently selected game from favorites */
+function removeSelected() {
+  const item = pageItems.value[selectedIndex.value]
+  if (!item) return
+  if (grabbedIndex.value === selectedIndex.value) grabbedIndex.value = null
+  fav.toggleGame(item.systemId, item.romName)
+}
+
+/** Remove a specific game from favorites (used by the X button in template) */
+function removeFavGame(item: { systemId: string; romName: string }) {
+  fav.toggleGame(item.systemId, item.romName)
 }
 
 function grabDrop(i: number) {
@@ -467,6 +483,18 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
 
               <!-- Selection ring -->
               <div v-if="i === selectedIndex" class="fav-cell-ring" />
+
+              <!-- Remove button (edit mode only) -->
+              <button
+                v-if="editMode"
+                class="fav-cell-remove"
+                @click.stop="removeFavGame(item)"
+                aria-label="Remove from favorites"
+              >
+                <svg viewBox="0 0 24 24" fill="none" width="12" height="12">
+                  <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+              </button>
             </div>
 
             <!-- Add game cell — always last slot, hidden in edit mode -->
