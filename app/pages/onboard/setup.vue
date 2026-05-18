@@ -534,6 +534,42 @@
           </div>
         </template>
 
+        <!-- ── Step 3 — Scan Library (final) ──────────────────────────── -->
+        <template v-if="isActive(3)">
+          <div class="flex flex-col items-center justify-center text-center gap-6 py-8">
+
+            <!-- Joystick image -->
+            <img
+              src="/onboard-joystick.png"
+              width="160"
+              height="160"
+              alt=""
+              class="rounded-[22px]"
+              draggable="false"
+            />
+
+            <!-- Title -->
+            <h2 class="step-title mt-2">{{ t('onboard.setup.scanLibrary.title') }}</h2>
+
+            <!-- Subtitle -->
+            <p class="step-subtitle" style="max-width:560px;">{{ t('onboard.setup.scanLibrary.subtitle') }}</p>
+
+            <!-- Finish CTA -->
+            <button
+              type="button"
+              class="btn-finish mt-4"
+              :class="{ 'nav-focused': focusedRow === 0 }"
+              @click="goNext"
+            >
+              {{ t('onboard.setup.scanLibrary.finish') }}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                <path d="M6 12H18.5M12.5 18L18.5 12L12.5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+
+          </div>
+        </template>
+
       </div>
     </div>
 
@@ -670,6 +706,10 @@ const ROW_COUNT_2    = 6
 const raUsername     = ref('')
 const raApiKey       = ref(raStoredApiKey.value)
 const raError        = ref<string | null>(null)
+
+// ── Step 3 — Scan Library ─────────────────────────────────────────────────────
+// Rows: 0=finish button
+const ROW_COUNT_3 = 1
 
 // ── Virtual keyboard (gamepad only) ──────────────────────────────────────────
 type EditingField = 'username' | 'password' | 'ra-username' | 'ra-apikey'
@@ -891,6 +931,7 @@ function _onH(e: KeyboardEvent) {
 const ROW_COUNT = computed(() => {
   if (currentStep.value === 0) return ROW_COUNT_0
   if (currentStep.value === 2) return ROW_COUNT_2
+  if (currentStep.value === 3) return ROW_COUNT_3
   return ROW_COUNT_1
 })
 
@@ -925,6 +966,7 @@ setCustomNav({
     if (currentStep.value === 0) navConfirmStep0()
     else if (currentStep.value === 1) navConfirmStep1()
     else if (currentStep.value === 2) navConfirmStep2()
+    else if (currentStep.value === 3) goNext()
   },
   cancel() {
     if (editingField.value) { editingField.value = null; return }
@@ -982,6 +1024,10 @@ watch([currentStep, focusedRow, editingField, isLoggedIn, isRaLoggedIn], () => {
     setHints([
       { action: 'cancel',  label: t('hints.back'),  side: 'left' },
       { action: 'confirm', label: t('hints.next'),  side: 'right' },
+    ])
+  } else if (step === 3) {
+    setHints([
+      { action: 'confirm', label: t('onboard.setup.scanLibrary.finish'), side: 'right' },
     ])
   }
 }, { immediate: true })

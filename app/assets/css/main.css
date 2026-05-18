@@ -535,6 +535,32 @@
   .btn-back, .btn-continue { font-size: 22px; height: 52px; }
 }
 
+/* Finish / CTA button (step 4) */
+.btn-finish {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 60px;
+  padding: 0 40px;
+  min-width: 340px;
+  background: var(--accentColorBg);
+  border: 1px solid rgba(236, 124, 13, 0.15);
+  border-radius: 14px;
+  color: #ffffff;
+  font-family: FractulLocal, InterLocal, ui-sans-serif, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.btn-finish:hover { filter: brightness(1.08); }
+.btn-finish.nav-focused {
+  outline: 2px solid #EC7C0D;
+  outline-offset: 3px;
+  filter: brightness(1.12);
+}
+
 @screen lg {
   .timeline-step-label { font-size: 16px; }
 }
