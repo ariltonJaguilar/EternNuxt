@@ -11,6 +11,7 @@
  */
 
 import type { PickedFolder } from './useFilePicker'
+import { saveHandle } from './useFilePicker'
 
 // ── Schema ───────────────────────────────────────────────────────────────────
 
@@ -88,11 +89,13 @@ function persist() {
 export function useUserSettings() {
   function setRomsFolder(folder: PickedFolder | null) {
     _settings.value.folders.roms = folder
+    if (folder?.handle) saveHandle('roms', folder.handle).catch(() => {})
     persist()
   }
 
   function setBiosFolder(folder: PickedFolder | null) {
     _settings.value.folders.bios = folder
+    if (folder?.handle) saveHandle('bios', folder.handle).catch(() => {})
     persist()
   }
 

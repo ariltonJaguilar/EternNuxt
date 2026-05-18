@@ -100,13 +100,13 @@
 
     <!-- Step content — fills remaining height, centred vertically -->
     <div class="flex-1 flex items-center justify-center px-6 pt-8 pb-16 lg:pt-0">
-      <div class="w-full" style="max-width: 720px;">
+      <div class="w-full" style="max-width: 820px;">
 
         <!-- ── Step 0: Folders ───────────────────────────────────────────── -->
         <template v-if="isActive(0)">
           <h2 class="step-title">Let's find your games</h2>
 
-          <p class="step-subtitle mt-3">First, we need to locate the location of your legally obtained retro games backups folder.</p>
+          <p class="step-subtitle py-5">First, we need to locate the location of your legally obtained retro games backups folder.</p>
 
           <div class="flex items-center gap-3 mt-3">
             <div class="help-circle !text-[#FCB27F] !border-[#FCB27F]">?</div>

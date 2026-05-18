@@ -1,30 +1,50 @@
 /**
- * useFilePicker — cross-platform folder / file picker.
+ * useFilePicker — cross-platform folder picker.
  *
  * Platform behaviour:
- *  - Tauri (desktop)   → native OS dialog via @tauri-apps/plugin-dialog
- *  - Capacitor Android → <input webkitdirectory> (native picker via WebView)
- *  - Web browser       → <input webkitdirectory> — returns display name only
- *                        (browsers don't expose the real FS path for security)
- *  - iOS               → skipped (handled separately with a dedicated screen)
+ *  - Tauri (desktop)      → native OS dialog via @tauri-apps/plugin-dialog
+ *                           → returns absolute path, no file reading involved
+ *  - Web (modern)         → File System Access API (showDirectoryPicker)
+ *                           → grants access to the ACTUAL folder on disk,
+ *                             no files are copied or uploaded to memory
+ *                           → handle is persisted in IndexedDB for future sessions
+ *  - Capacitor Android    → File System Access API if available, otherwise
+ *                           falls back to single-file <input> (no mass-upload)
+ *  - iOS                  → returns null (dedicated screen handled separately)
+ *
+ * ── Why NOT <input webkitdirectory> ────────────────────────────────────────
+ *  The webkitdirectory input reads every file into memory and triggers a
+ *  browser "Upload N files?" warning. For a ROM folder with thousands of files
+ *  this is slow, heavy, and misleading. The File System Access API avoids all
+ *  of that — it works with the folder in-place on disk.
  */
 
+// ── Types ────────────────────────────────────────────────────────────────────
+
 export interface PickedFolder {
-  /** Absolute path (Tauri/Android) or the folder's display name (web). */
+  /** Absolute path (Tauri) or folder name (web/Capacitor — no real FS path). */
   path: string
-  /** Human-readable folder name (last segment of path). */
+  /** Human-readable folder name shown in the UI. */
   name: string
-  /** Where the path came from — useful for display and persistence. */
-  platform: 'tauri' | 'capacitor' | 'web'
+  /** Which platform/method was used. */
+  platform: 'tauri' | 'web-fsa' | 'capacitor' | 'web-input'
+  /**
+   * The live FileSystemDirectoryHandle (web/Capacitor only).
+   * Stored in IndexedDB so permission persists across sessions.
+   * Not serialisable to JSON — export/import only stores the display name.
+   */
+  handle?: FileSystemDirectoryHandle
 }
+
+// ── Platform detection ────────────────────────────────────────────────────────
 
 function isTauri(): boolean {
   return typeof window !== 'undefined' && !!(window as Record<string, unknown>).__TAURI_INTERNALS__
 }
 
-function isCapacitorNative(): boolean {
-  const cap = (window as Record<string, unknown>).Capacitor as { isNative?: boolean; getPlatform?: () => string } | undefined
-  return !!cap?.isNative
+function isCapacitor(): boolean {
+  return typeof window !== 'undefined'
+    && !!(window as Record<string, unknown>).Capacitor
 }
 
 function isIOS(): boolean {
@@ -32,17 +52,74 @@ function isIOS(): boolean {
   return cap?.getPlatform?.() === 'ios'
 }
 
+function hasFSA(): boolean {
+  return typeof window !== 'undefined' && 'showDirectoryPicker' in window
+}
+
+// ── IndexedDB handle store ────────────────────────────────────────────────────
+// FileSystemDirectoryHandle objects must live in IndexedDB — they cannot be
+// JSON-serialised into localStorage. Storing them here lets the app reuse a
+// previously-granted permission without making the user re-select every time.
+
+const IDB_NAME    = 'etern-fsa'
+const IDB_VERSION = 1
+const IDB_STORE   = 'handles'
+
+function openDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, IDB_VERSION)
+    req.onupgradeneeded = () => { req.result.createObjectStore(IDB_STORE) }
+    req.onsuccess = () => resolve(req.result)
+    req.onerror   = () => reject(req.error)
+  })
+}
+
+export async function saveHandle(key: string, handle: FileSystemDirectoryHandle): Promise<void> {
+  const db = await openDB()
+  return new Promise((resolve, reject) => {
+    const tx  = db.transaction(IDB_STORE, 'readwrite')
+    const req = tx.objectStore(IDB_STORE).put(handle, key)
+    req.onsuccess = () => resolve()
+    req.onerror   = () => reject(req.error)
+  })
+}
+
+export async function loadHandle(key: string): Promise<FileSystemDirectoryHandle | null> {
+  const db = await openDB()
+  return new Promise((resolve, reject) => {
+    const tx  = db.transaction(IDB_STORE, 'readonly')
+    const req = tx.objectStore(IDB_STORE).get(key)
+    req.onsuccess = () => resolve((req.result as FileSystemDirectoryHandle) ?? null)
+    req.onerror   = () => reject(req.error)
+  })
+}
+
+/**
+ * Tries to restore a previously-saved handle and re-request permission.
+ * Returns null if not found or if the user denies.
+ */
+export async function restoreHandle(key: string): Promise<FileSystemDirectoryHandle | null> {
+  try {
+    const handle = await loadHandle(key)
+    if (!handle) return null
+    const perm = await handle.requestPermission({ mode: 'read' })
+    return perm === 'granted' ? handle : null
+  } catch {
+    return null
+  }
+}
+
+// ── Main picker ───────────────────────────────────────────────────────────────
+
 /**
  * Opens a folder picker appropriate for the current platform.
  * Returns null if the user cancels or if the platform is iOS.
  */
 export async function pickFolder(): Promise<PickedFolder | null> {
   if (typeof window === 'undefined') return null
-
-  // ── iOS: skip (handled by a dedicated import screen) ───────────────────────
   if (isIOS()) return null
 
-  // ── Tauri desktop: native OS dialog ────────────────────────────────────────
+  // ── Tauri desktop: real OS dialog → real absolute path ─────────────────────
   if (isTauri()) {
     try {
       const { open } = await import('@tauri-apps/plugin-dialog')
@@ -57,37 +134,41 @@ export async function pickFolder(): Promise<PickedFolder | null> {
     }
   }
 
-  // ── Capacitor Android / Web: <input webkitdirectory> ───────────────────────
+  // ── Modern web / Capacitor: File System Access API ─────────────────────────
+  // The browser accesses the folder in-place on disk — zero files are read
+  // into memory, zero uploads happen, no "upload N files?" warning.
+  if (hasFSA()) {
+    try {
+      type ShowDirPicker = (opts?: { mode?: string; id?: string }) => Promise<FileSystemDirectoryHandle>
+      const handle = await (window as unknown as { showDirectoryPicker: ShowDirPicker })
+        .showDirectoryPicker({ mode: 'read', id: 'etern-folder' })
+      const name     = handle.name
+      const platform = isCapacitor() ? 'capacitor' : 'web-fsa'
+      return { path: name, name, platform, handle }
+    } catch (e) {
+      if ((e as DOMException).name !== 'AbortError') {
+        console.error('[useFilePicker] showDirectoryPicker error:', e)
+      }
+      return null // AbortError = user cancelled, that's fine
+    }
+  }
+
+  // ── Last-resort fallback (old browsers without FSA) ────────────────────────
+  // Single-file input to at least get a folder name — does NOT load files.
   return new Promise((resolve) => {
     const input = document.createElement('input')
-    input.type = 'file'
-    // webkitdirectory lets the user pick an entire folder
-    input.setAttribute('webkitdirectory', '')
-    // On Android/Chrome this opens the system file manager
-    input.setAttribute('directory', '')
+    input.type  = 'file'
+    input.style.display = 'none'
 
     input.addEventListener('change', () => {
-      const files = input.files
-      if (!files || files.length === 0) { resolve(null); return }
-
-      // The folder path comes from the first file's webkitRelativePath
-      // e.g. "MyROMs/snes/game.sfc" → folder = "MyROMs"
-      const relativePath = files[0].webkitRelativePath
-      const name = relativePath ? relativePath.split('/')[0] : files[0].name
-
-      // On web we don't get an absolute path, so we store the display name
-      // On Capacitor Android, the path may be more complete depending on the WebView
-      const platform = isCapacitorNative() ? 'capacitor' : 'web'
-      resolve({ path: name, name, platform })
-
-      // Cleanup
+      const file = input.files?.[0]
+      if (!file) { resolve(null); input.remove(); return }
+      const rel  = (file as File & { webkitRelativePath?: string }).webkitRelativePath
+      const name = rel ? rel.split('/')[0] : file.name
+      resolve({ path: name, name, platform: 'web-input' })
       input.remove()
     })
-
     input.addEventListener('cancel', () => { resolve(null); input.remove() })
-
-    // Must be attached to DOM to work reliably in some browsers
-    input.style.display = 'none'
     document.body.appendChild(input)
     input.click()
   })
