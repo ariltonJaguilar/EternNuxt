@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRomScanner } from '~/composables/useRomScanner'
+import { useFavorites } from '~/composables/useFavorites'
 
 const scanner = useRomScanner()
 
@@ -20,6 +21,21 @@ const totalSystems = computed(() => results.value.length)
 const sorted = computed(() =>
   [...results.value].sort((a, b) => b.romCount - a.romCount),
 )
+
+const fav = useFavorites()
+
+// Expanded state and cache for lists
+const expanded = ref<string | null>(null)
+const detailMap = ref<Record<string, Array<{ name: string; source: 'local' | 'drive' }>>>({})
+
+async function toggleExpand(systemId: string) {
+  if (expanded.value === systemId) { expanded.value = null; return }
+  expanded.value = systemId
+  if (!detailMap.value[systemId]) {
+    const list = await scanner.getSystemGames(systemId)
+    detailMap.value[systemId] = list
+  }
+}
 </script>
 
 <template>
@@ -64,9 +80,17 @@ const sorted = computed(() =>
             :style="{ background: 'var(--accentColor)' }"
             aria-hidden="true"
           />
-          <div class="systems-item-body">
-            <span class="systems-item-name">{{ r.systemName }}</span>
-            <span class="systems-item-id">{{ r.systemId }}</span>
+          <div class="systems-item-body" @click.prevent="toggleExpand(r.systemId)" style="cursor: pointer;">
+            <div style="display:flex;align-items:center;gap:8px">
+              <button class="systems-star" @click.stop="fav.toggleSystem(r.systemId)">
+                <svg v-if="fav.isSystemFavorited(r.systemId)" viewBox="0 0 24 24" width="18" height="18"><path fill="#FFD54F" d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"/></svg>
+                <svg v-else viewBox="0 0 24 24" width="18" height="18"><path fill="rgba(255,255,255,0.25)" d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"/></svg>
+              </button>
+              <div>
+                <span class="systems-item-name">{{ r.systemName }}</span>
+                <span class="systems-item-id">{{ r.systemId }}</span>
+              </div>
+            </div>
           </div>
           <div class="systems-item-right">
             <span class="systems-item-count">{{ r.romCount }}</span>
@@ -78,6 +102,24 @@ const sorted = computed(() =>
           >
             {{ r.source === 'drive' ? '☁' : '💾' }}
           </span>
+          
+          <!-- Details panel -->
+          <div v-if="expanded === r.systemId" class="systems-details">
+            <ul class="systems-games-list">
+              <li v-for="g in detailMap[r.systemId] ?? []" :key="g.name" class="systems-game-item">
+                <div class="game-left">
+                  <button class="game-star" @click.stop="fav.toggleGame(r.systemId, g.name)">
+                    <svg v-if="fav.isGameFavorited(r.systemId, g.name)" viewBox="0 0 24 24" width="16" height="16"><path fill="#FFD54F" d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"/></svg>
+                    <svg v-else viewBox="0 0 24 24" width="16" height="16"><path fill="rgba(255,255,255,0.25)" d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"/></svg>
+                  </button>
+                  <span class="game-name">{{ g.name }}</span>
+                </div>
+                <div class="game-right">
+                  <svg v-if="g.source==='drive'" viewBox="0 0 24 24" width="16" height="16" class="game-cloud"> <path fill="currentColor" d="M19 18H7a4 4 0 0 1 0-8 5 5 0 0 1 9.9-.6A3.5 3.5 0 0 1 19 18z"/></svg>
+                </div>
+              </li>
+            </ul>
+          </div>
         </li>
       </ul>
 

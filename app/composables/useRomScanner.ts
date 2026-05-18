@@ -397,5 +397,74 @@ export function useRomScanner() {
     done:       readonly(_done),
     scan,
     loadCached,
+    /**
+     * Retrieve detailed list of game file names for a given systemId.
+     * Attempts local FSA / Tauri and Drive depending on configuration.
+     */
+    async getSystemGames(systemId: string): Promise<Array<{ name: string; source: 'local' | 'drive' }>> {
+      const def = await fetchSystemDef(systemId)
+      if (!def) return []
+
+      const out: Array<{ name: string; source: 'local' | 'drive' }> = []
+      const romsPath = settings.romsFolder.value
+
+      // Try local Tauri path
+      if (romsPath?.platform === 'tauri' && romsPath.path) {
+        try {
+          const { readDir } = await import(_tauriFsMod) as { readDir: (path: string) => Promise<TauriDirEntry[]> }
+          for (const folder of def.folders) {
+            try {
+              const entries = await readDir(`${romsPath.path}/${folder}`)
+              for (const e of entries) {
+                if (!e.isFile || !e.name) continue
+                const ext = e.name.split('.').pop()?.toLowerCase() ?? ''
+                if (def.extensions.length === 0 || def.extensions.includes(ext)) out.push({ name: e.name, source: 'local' })
+              }
+            } catch { /* ignore folder errors */ }
+          }
+        } catch { /* tauri not available */ }
+      }
+
+      // Try File System Access API handle (web / capacitor)
+      if (romsPath?.platform !== 'tauri') {
+        const handle = await restoreHandle('roms').catch(() => null)
+        if (handle) {
+          for (const folder of def.folders) {
+            try {
+              const sub = await handle.getDirectoryHandle(folder, { create: false })
+              for await (const [, entry] of sub) {
+                if (entry.kind !== 'file') continue
+                const name = entry.name
+                const ext = name.split('.').pop()?.toLowerCase() ?? ''
+                if (def.extensions.length === 0 || def.extensions.includes(ext)) out.push({ name, source: 'local' })
+              }
+            } catch { /* ignore */ }
+          }
+        }
+      }
+
+      // Try Google Drive
+      if (gdrive.isConnected.value && gdrive.folder.value) {
+        try {
+          const driveFolders = await gdrive.listFolders(gdrive.folder.value.id)
+          const match = driveFolders.find(df => def.folders.some(f => f.toLowerCase() === df.name.toLowerCase()))
+          if (match) {
+            const files = await gdrive.listFiles(match.id)
+            for (const f of files) {
+              const ext = f.name.split('.').pop()?.toLowerCase() ?? ''
+              if (def.extensions.length === 0 || def.extensions.includes(ext)) out.push({ name: f.name, source: 'drive' })
+            }
+          }
+        } catch { /* ignore drive errors */ }
+      }
+
+      // Deduplicate by name
+      const seen = new Set<string>()
+      return out.filter(o => {
+        if (seen.has(o.name)) return false
+        seen.add(o.name)
+        return true
+      })
+    },
   }
 }
