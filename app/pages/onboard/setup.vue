@@ -159,9 +159,38 @@
                 <span class="gdrive-connected-label">{{ t('onboard.setup.folders.driveConnected') }}</span>
                 <button type="button" class="gdrive-disconnect" @click="gdrive.disconnect()">{{ t('onboard.setup.folders.driveDisconnect') }}</button>
               </div>
-              <p v-if="gdrive.folder.value" class="gdrive-folder-name">
-                {{ t('onboard.setup.folders.driveFolder') }} <strong>{{ gdrive.folder.value.name }}</strong>
-              </p>
+
+              <!-- Drive folder picker -->
+              <div class="gdrive-folder-picker">
+                <div v-if="gdrive.folder.value" class="gdrive-folder-selected">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="#EC7C0D"/></svg>
+                  <span class="gdrive-folder-name-text">{{ gdrive.folder.value.name }}</span>
+                  <button type="button" class="gdrive-change-btn" @click="openDriveFolderPicker">{{ t('onboard.setup.folders.driveChange') }}</button>
+                </div>
+                <button
+                  v-else
+                  type="button"
+                  class="browse-btn"
+                  :disabled="driveFolderLoading"
+                  @click="openDriveFolderPicker"
+                >
+                  {{ driveFolderLoading ? '…' : t('onboard.setup.folders.driveChooseFolder') }}
+                </button>
+
+                <!-- Folder list dropdown -->
+                <ul v-if="showDriveFolderList && !driveFolderLoading" class="gdrive-folder-list">
+                  <li v-if="driveFolderList.length === 0" class="gdrive-folder-list-empty">No folders found in Drive root</li>
+                  <li
+                    v-for="f in driveFolderList"
+                    :key="f.id"
+                    class="gdrive-folder-list-item"
+                    @click="pickDriveFolder(f)"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="currentColor"/></svg>
+                    {{ f.name }}
+                  </li>
+                </ul>
+              </div>
             </template>
           </div>
 
@@ -677,7 +706,7 @@ function goNext() {
     focusedCol.value = 1
     currentStep.value++
   } else {
-    void router.push('/')
+    void router.push('/home')
   }
 }
 
@@ -1101,6 +1130,29 @@ watch([currentStep, focusedRow, editingField, isLoggedIn, isRaLoggedIn], () => {
 
 // ── File picker + settings persistence ───────────────────────────────────────
 const { romsFolder, biosFolder, setRomsFolder, setBiosFolder } = useUserSettings()
+
+// ── Google Drive folder picker ────────────────────────────────────────────────
+import type { GDriveFolder } from '~/composables/useGoogleDrive'
+const driveFolderList    = ref<GDriveFolder[]>([])
+const driveFolderLoading = ref(false)
+const showDriveFolderList = ref(false)
+
+async function openDriveFolderPicker() {
+  showDriveFolderList.value = true
+  driveFolderLoading.value  = true
+  try {
+    driveFolderList.value = await gdrive.listFolders()
+  } catch (e) {
+    console.error('[Drive folder picker]', e)
+  } finally {
+    driveFolderLoading.value = false
+  }
+}
+
+function pickDriveFolder(folder: GDriveFolder) {
+  gdrive.selectFolder(folder)
+  showDriveFolderList.value = false
+}
 
 async function browseRoms() {
   const picked = await pickFolder()

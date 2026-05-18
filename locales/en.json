@@ -32,7 +32,9 @@
         "driveDesc": "Access your ROMS from Google Drive on every device",
         "driveConnected": "Google Drive connected",
         "driveDisconnect": "Disconnect",
-        "driveFolder": "Folder:"
+        "driveFolder": "Folder:",
+        "driveChooseFolder": "Choose ROMs folder on Drive",
+        "driveChange": "Change"
       },
       "screenscraper": {
         "title": "Need some artwork?",

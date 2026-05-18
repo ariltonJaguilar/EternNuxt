@@ -10,7 +10,11 @@
     </div>
   </transition>
 
-  <BottomBar v-if="!showSplash" />
+  <BottomBar v-if="!showSplash">
+    <template #nav>
+      <MainTabNav />
+    </template>
+  </BottomBar>
 </template>
 
 <script setup lang="ts">

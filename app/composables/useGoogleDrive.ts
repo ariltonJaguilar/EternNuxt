@@ -72,7 +72,9 @@ if (typeof localStorage !== 'undefined') {
     const raw = localStorage.getItem(K_TOKENS)
     if (raw) {
       const t: TokenSet = JSON.parse(raw)
-      _isConnected.value = t.expiresAt > Date.now()
+      // Treat as connected if the access token is still valid OR if a
+      // refresh token is stored (getValidToken will renew it on first use).
+      _isConnected.value = t.expiresAt > Date.now() || !!t.refreshToken
     }
     const f = localStorage.getItem(K_FOLDER)
     if (f) _folder.value = JSON.parse(f)

@@ -207,6 +207,66 @@
   outline-offset: 4px;
 }
 
+/* ─── Main App — Background page ─────────────────────────────────────────── */
+.app-page {
+  min-height: 100dvh;
+  background-image: url('/background.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.app-page-title {
+  font-family: FractulLocal, ui-sans-serif, sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 16px rgba(0,0,0,0.6);
+}
+
+/* ─── Main Tab Navigation ─────────────────────────────────────────────────── */
+.main-tab-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tab-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 14px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: rgba(255,255,255,0.45);
+  transition: color 0.15s ease;
+}
+
+.tab-item:hover { color: rgba(255,255,255,0.75); }
+
+.tab-item--active { color: var(--accentColor); }
+
+.tab-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.tab-label {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 /* ─── Onboard Setup — Timeline ────────────────────────────────────────────── */
 
 /*
@@ -494,6 +554,63 @@
   margin-top: 4px;
 }
 .gdrive-folder-name strong { color: #D0D2D5; font-weight: 600; }
+
+/* Drive folder picker */
+.gdrive-folder-picker { margin-top: 8px; position: relative; }
+
+.gdrive-folder-selected {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  color: #D0D2D5;
+}
+.gdrive-folder-name-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.gdrive-change-btn {
+  background: none;
+  border: none;
+  color: #EC7C0D;
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0 2px;
+  flex-shrink: 0;
+}
+.gdrive-change-btn:hover { text-decoration: underline; }
+
+.gdrive-folder-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  background: #1C1D20;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.gdrive-folder-list-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  color: #D0D2D5;
+  cursor: pointer;
+}
+.gdrive-folder-list-item:hover { background: rgba(236,124,13,0.12); color: #fff; }
+.gdrive-folder-list-empty {
+  padding: 10px 12px;
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 12px;
+  color: #9D9EA2;
+}
 
 /* Action buttons row */
 .step-buttons {
