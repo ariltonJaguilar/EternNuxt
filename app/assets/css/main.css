@@ -397,6 +397,101 @@
   flex-shrink: 0;
 }
 
+/* ── Google Drive section ──────────────────────────────────────────────────── */
+
+.gdrive-section {
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
+.gdrive-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.gdrive-divider-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.10);
+}
+.gdrive-divider-label {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 11px;
+  color: #64676C;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.btn-gdrive {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: #ffffff;
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn-gdrive:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.btn-gdrive:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.gdrive-desc {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 12px;
+  color: #64676C;
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+.gdrive-error {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 12px;
+  color: #f87171;
+  margin-top: 4px;
+}
+
+.gdrive-connected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gdrive-connected-label {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  color: #d1fae5;
+}
+.gdrive-disconnect {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 12px;
+  color: #64676C;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+.gdrive-folder-name {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 12px;
+  color: #9D9EA2;
+  margin-top: 4px;
+}
+.gdrive-folder-name strong { color: #D0D2D5; font-weight: 600; }
+
 /* Action buttons row */
 .step-buttons {
   display: flex;
@@ -443,10 +538,27 @@
 
 /* ─── Base resets ─────────────────────────────────────────────────────────── */
 html, body {
-  @apply h-full bg-[url('/background.jpg')] bg-cover text-slate-50;
+  height: 100%;
+  overscroll-behavior: none; /* disable macOS/iOS rubber-band bounce */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overscroll-behavior: none; /* disable macOS/iOS rubber-band bounce */
+}
+body {
+  @apply text-slate-50;
+  min-height: 100%;
+}
+
+/*
+  Background via fixed pseudo-element — avoids background-attachment:fixed
+  which is broken on iOS Safari, while still covering the full viewport
+  even when page content is taller than 100vh.
+*/
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url('/background.jpg') center / cover no-repeat;
 }
 
 /* Splash screen fade transition */

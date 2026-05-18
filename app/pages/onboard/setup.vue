@@ -129,6 +129,47 @@
             <input ref="romFile" type="file" style="display:none" @change="onRomPicked" />
           </div>
 
+          <!-- Google Drive connect (below ROMS input) -->
+          <div class="gdrive-section">
+            <div class="gdrive-divider">
+              <div class="gdrive-divider-line" />
+              <span class="gdrive-divider-label">or sync from cloud</span>
+              <div class="gdrive-divider-line" />
+            </div>
+
+            <template v-if="!gdrive.isConnected.value">
+              <button
+                type="button"
+                class="btn-gdrive"
+                :class="{ 'nav-focused': focusedRow === 2 }"
+                :disabled="gdrive.loading.value"
+                @click="gdrive.connect()"
+              >
+                <!-- Google Drive icon (simplified) -->
+                <svg width="20" height="18" viewBox="0 0 87 77" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M6.5 64.5L22 38.5L37.5 64.5H6.5Z" fill="#4285F4"/>
+                  <path d="M49.5 64.5L65 38.5L80.5 64.5H49.5Z" fill="#34A853"/>
+                  <path d="M22 38.5L37.5 12.5H49.5L65 38.5H22Z" fill="#FBBC05"/>
+                  <path d="M37.5 64.5H49.5L65 38.5H22L37.5 64.5Z" fill="#EA4335"/>
+                </svg>
+                <span>{{ gdrive.loading.value ? 'Connecting…' : 'Connect Google Drive' }}</span>
+              </button>
+              <p class="gdrive-desc">Access your ROMS from Google Drive on every device</p>
+              <p v-if="gdrive.error.value" class="gdrive-error">{{ gdrive.error.value }}</p>
+            </template>
+
+            <template v-else>
+              <div class="gdrive-connected">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#22c55e"/><path d="M7 12.5l3.5 3.5L17 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="gdrive-connected-label">Google Drive connected</span>
+                <button type="button" class="gdrive-disconnect" @click="gdrive.disconnect()">Disconnect</button>
+              </div>
+              <p v-if="gdrive.folder.value" class="gdrive-folder-name">
+                Folder: <strong>{{ gdrive.folder.value.name }}</strong>
+              </p>
+            </template>
+          </div>
+
           <!-- BIOS folder -->
           <label class="folder-label mt-4">
             Add your <strong>BIOS</strong> folder
@@ -139,7 +180,7 @@
               <svg class="folder-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="currentColor"/></svg>
               <input ref="biosInput" class="input-text" type="text" placeholder="Choose a folder" readonly tabindex="-1" />
             </div>
-            <button type="button" class="browse-btn" :class="{ 'nav-focused': focusedRow === 2 }" @click="biosFile?.click()">Browse</button>
+            <button type="button" class="browse-btn" :class="{ 'nav-focused': focusedRow === 3 }" @click="biosFile?.click()">Browse</button>
             <input ref="biosFile" type="file" style="display:none" @change="onBiosPicked" />
           </div>
 
@@ -147,11 +188,11 @@
 
           <!-- Action buttons -->
           <div class="step-buttons">
-            <button type="button" class="btn-back" :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 0 }" @click="goBack">
+            <button type="button" class="btn-back" :class="{ 'nav-focused': focusedRow === 4 && focusedCol === 0 }" @click="goBack">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M18 12H5.5M11.5 18L5.5 12L11.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Back
             </button>
-            <button type="button" class="btn-continue" :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 1 }" @click="goNext">
+            <button type="button" class="btn-continue" :class="{ 'nav-focused': focusedRow === 4 && focusedCol === 1 }" @click="goNext">
               Continue
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M6 12H18.5M12.5 18L18.5 12L12.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
@@ -211,14 +252,17 @@ function goBack() {
   }
 }
 
+// ── Google Drive ──────────────────────────────────────────────────────────────
+const gdrive = useGoogleDrive()
+
 // ── Step 0 2D focus state ─────────────────────────────────────────────────────
-// Row 0 = help link | 1 = ROM browse | 2 = BIOS browse | 3 = Back/Continue
-const ROW_COUNT  = 4
+// Row 0 = help link | 1 = ROM browse | 2 = GDrive connect | 3 = BIOS browse | 4 = Back/Continue
+const ROW_COUNT  = 5
 const focusedRow = ref(0)
-const focusedCol = ref(1)   // 0 = Back, 1 = Continue (only on row 3)
+const focusedCol = ref(1)   // 0 = Back, 1 = Continue (only on row 4)
 
 watch(focusedRow, (row) => {
-  const isBrowse = row === 1 || row === 2
+  const isBrowse = row === 1 || row === 3
   setHints([
     { action: 'cancel',  label: t('hints.back'), side: 'left' },
     ...(isBrowse ? [{ action: 'info' as const, label: t('hints.help'), side: 'left' as const }] : []),
@@ -228,10 +272,11 @@ watch(focusedRow, (row) => {
 
 function navConfirm() {
   switch (focusedRow.value) {
-    case 0: break                        // help link — future modal
+    case 0: break                              // help link — future modal
     case 1: romFile.value?.click(); break
-    case 2: biosFile.value?.click(); break
-    case 3: focusedCol.value === 0 ? goBack() : goNext(); break
+    case 2: gdrive.connect(); break
+    case 3: biosFile.value?.click(); break
+    case 4: focusedCol.value === 0 ? goBack() : goNext(); break
   }
 }
 
@@ -239,8 +284,8 @@ setNavMenu(false)
 setCustomNav({
   up()      { focusedRow.value = (focusedRow.value - 1 + ROW_COUNT) % ROW_COUNT },
   down()    { focusedRow.value = (focusedRow.value + 1) % ROW_COUNT },
-  left()    { if (focusedRow.value === 3) focusedCol.value = 0 },
-  right()   { if (focusedRow.value === 3) focusedCol.value = 1 },
+  left()    { if (focusedRow.value === 4) focusedCol.value = 0 },
+  right()   { if (focusedRow.value === 4) focusedCol.value = 1 },
   confirm() { navConfirm() },
   cancel()  { goBack() },
   extra()   { /* help modal — future */ },

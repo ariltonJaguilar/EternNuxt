@@ -23,6 +23,14 @@ import BottomBar from '~/components/BottomBar.vue'
 const showSplash = ref(true)
 const router = useRouter()
 onMounted(() => {
+  // Auth callback routes (e.g. /auth/google) must not be interrupted by the
+  // splash screen redirect — they run in a popup and need to postMessage + close.
+  const isAuthRoute = router.currentRoute.value.path.startsWith('/auth')
+  if (isAuthRoute) {
+    showSplash.value = false
+    return
+  }
+
   setTimeout(() => {
     showSplash.value = false
     void router.push('/onboard')
