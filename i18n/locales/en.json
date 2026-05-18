@@ -68,7 +68,10 @@
         "apiConnect": "API Connect",
         "apiKeyLabel": "API Key",
         "apiKeyPlaceholder": "Insert your RetroAchievements API Key",
-        "connect": "Connect"
+        "connect": "Connect",
+        "connected": "API Key connected",
+        "disconnect": "Disconnect",
+        "connectError": "Invalid or expired API Key"
       }
     }
   },

@@ -15,6 +15,37 @@ const isLoggedIn = ref(false)
 const profile = ref<any | null>(null)
 const loggedUsername = ref<string | null>(null)
 
+const SS_KEY = 'etern:screenscraper'
+if (typeof localStorage !== 'undefined') {
+  try {
+    const raw = localStorage.getItem(SS_KEY)
+    if (raw) {
+      const s = JSON.parse(raw) as Record<string, unknown>
+      if (s.isLoggedIn === true && typeof s.username === 'string') {
+        isLoggedIn.value = true
+        loggedUsername.value = s.username
+        profile.value = (s.profile as any) ?? null
+      }
+    }
+  } catch { /* corrupt storage — use defaults */ }
+}
+
+function _persistSS() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (isLoggedIn.value) {
+        localStorage.setItem(SS_KEY, JSON.stringify({
+          isLoggedIn: true,
+          username:   loggedUsername.value,
+          profile:    profile.value,
+        }))
+      } else {
+        localStorage.removeItem(SS_KEY)
+      }
+    }
+  } catch { /* ignore */ }
+}
+
 function _buildUrl(path: string, params: Record<string, string>) {
   const url = new URL(`${BASE}/${path}`)
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v))
@@ -42,6 +73,7 @@ export async function loginScreenscraper(username: string, password: string): Pr
     profile.value = json.response?.ssuser ?? json.response
     isLoggedIn.value = true
     loggedUsername.value = username
+    _persistSS()
     return { success: true, profile: profile.value }
   } catch (err: any) {
     return { success: false, error: err?.message ?? String(err) }
@@ -52,6 +84,7 @@ export function logoutScreenscraper() {
   isLoggedIn.value = false
   profile.value = null
   loggedUsername.value = null
+  _persistSS()
 }
 
 export function useScreenscraper() {
