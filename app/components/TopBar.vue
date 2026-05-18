@@ -12,10 +12,17 @@
           </svg>
         </div>
       </button>
-      <div class="topbar-profile-hint">
-        <kbd class="topbar-hint-key">P</kbd>
-        <span class="topbar-hint-sep">·</span>
-        <kbd class="topbar-hint-key">START+SELECT</kbd>
+      <div v-if="input.activeInput.value !== 'touch'" class="topbar-profile-hint">
+        <!-- Keyboard: P key -->
+        <template v-if="input.activeInput.value === 'keyboard'">
+          <span class="hint-glyph-key">P</span>
+        </template>
+        <!-- Gamepad: START + SELECT circles -->
+        <template v-else>
+          <span class="hint-glyph-btn">{{ startLabel }}</span>
+          <span class="topbar-hint-sep">+</span>
+          <span class="hint-glyph-btn">{{ selectLabel }}</span>
+        </template>
       </div>
     </div>
 
@@ -133,6 +140,11 @@ const batteryIconLevel = computed(() =>
     ? 1
     : Math.max(1, Math.min(6, Math.ceil(batteryLevel.value / (100 / 6))))
 )
+
+const GAMEPAD_START:  Record<string, string> = { xbox: '\u2630', playstation: 'Opt', switch: '+', gamepad: 'St' }
+const GAMEPAD_SELECT: Record<string, string> = { xbox: '\u22ef', playstation: '\u22ef', switch: '\u2212', gamepad: 'Se' }
+const startLabel  = computed(() => GAMEPAD_START[input.activeInput.value]  ?? 'St')
+const selectLabel = computed(() => GAMEPAD_SELECT[input.activeInput.value] ?? 'Se')
 </script>
 
 <style scoped>
