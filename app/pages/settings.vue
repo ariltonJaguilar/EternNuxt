@@ -1,18 +1,48 @@
 <script setup lang="ts">
+import { watch } from 'vue'
 import { useUserSettings } from '~/composables/useUserSettings'
 import { useGoogleDrive } from '~/composables/useGoogleDrive'
 import { useScreenscraper } from '~/composables/useScreenscraper'
 import { useRetroAchievements } from '~/composables/useRetroAchievements'
+import { useRomScanner } from '~/composables/useRomScanner'
+import { useAppToast } from '~/composables/useAppToast'
 
 const settings = useUserSettings()
 const gdrive   = useGoogleDrive()
 const ss       = useScreenscraper()
 const ra       = useRetroAchievements()
 const router   = useRouter()
+const scanner  = useRomScanner()
+const toast    = useAppToast()
 
 function goToOnboard() {
   settings.setOnboardCompleted(false)
   void router.push('/onboard')
+}
+
+function runManualScan() {
+  toast.show('Scanning games…', 'Preparing…', 0)
+
+  const stopWatch = watch(
+    [scanner.isScanning, scanner.message, scanner.progress, scanner.done],
+    () => {
+      if (scanner.isScanning.value) {
+        toast.update(scanner.message.value, scanner.progress.value)
+      } else if (scanner.done.value) {
+        const total   = scanner.results.value.reduce((a, r) => a + r.romCount, 0)
+        const systems = scanner.results.value.length
+        toast.show(
+          'Scan complete',
+          `${total} game${total !== 1 ? 's' : ''} across ${systems} system${systems !== 1 ? 's' : ''}`,
+          4000,
+        )
+        stopWatch()
+      }
+    },
+    { immediate: false },
+  )
+
+  void scanner.scan()
 }
 </script>
 
@@ -115,6 +145,13 @@ function goToOnboard() {
             <path d="M18 12H5.5M11.5 18L5.5 12L11.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           Run onboarding again
+        </button>
+        <button type="button" class="settings-btn-scan" @click="runManualScan">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M21 12A9 9 0 1 1 12 3v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 3v6h-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Reescanear pastas
         </button>
       </div>
 
