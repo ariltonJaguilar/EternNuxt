@@ -1,0 +1,60 @@
+{
+  "onboard": {
+    "index": {
+      "logoAlt": "Etern",
+      "title": "Welcome to Etern.",
+      "subtitle": "A platform to connect, organize and play {bold} like never before.",
+      "subtitleBold": "your games",
+      "cta": "Get Started",
+      "ctaAriaLabel": "Get Started"
+    }
+  },
+  "home": {
+    "badgeLabel": "Universal Emulator Frontend",
+    "title": "Hello",
+    "titleHighlight": "Emulator Frontend",
+    "tagline": "One codebase · Every platform · Fully offline",
+    "detectedPlatform": "Detected Platform",
+    "launch": "Launch Future Emulator",
+    "launching": "Launching…",
+    "launched": "Emulator Ready",
+    "footer": "Offline-first · No backend · Capacitor + Tauri",
+    "stack": {
+      "nuxt": "Nuxt",
+      "tailwind": "Tailwind",
+      "capacitor": "Capacitor",
+      "tauri": "Tauri"
+    }
+  },
+  "status": {
+    "ready": "Ready",
+    "pending": "Pending",
+    "error": "Error"
+  },
+  "platform": {
+    "web": {
+      "label": "Web Browser",
+      "description": "Running in a standard web browser"
+    },
+    "android": {
+      "label": "Android",
+      "description": "Running as a native Android app via Capacitor"
+    },
+    "ios": {
+      "label": "iOS",
+      "description": "Running as a native iOS app via Capacitor"
+    },
+    "windows": {
+      "label": "Windows",
+      "description": "Running as a Windows desktop app via Tauri"
+    },
+    "macos": {
+      "label": "macOS",
+      "description": "Running as a macOS desktop app via Tauri"
+    },
+    "linux": {
+      "label": "Linux",
+      "description": "Running as a Linux desktop app via Tauri"
+    }
+  }
+}

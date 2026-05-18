@@ -13,7 +13,17 @@ export default defineNuxtConfig({
   },
 
   // Modules
-  modules: ['@nuxtjs/tailwindcss'],
+  modules: ['@nuxtjs/tailwindcss', '@nuxtjs/i18n'],
+
+  // i18n — single locale for now, ready to expand
+  i18n: {
+    strategy: 'no_prefix',
+    locales: [
+      { code: 'en', language: 'en-US', file: 'en.json' },
+    ],
+    defaultLocale: 'en',
+    langDir: 'locales/',
+  },
 
   // Global CSS
   css: ['~/assets/css/main.css'],

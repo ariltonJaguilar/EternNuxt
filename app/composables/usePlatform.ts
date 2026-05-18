@@ -9,24 +9,20 @@
 
 export type Platform = 'web' | 'android' | 'ios' | 'windows' | 'macos' | 'linux'
 
-const PLATFORM_META: Record<
-  Platform,
-  { label: string; icon: string; description: string }
-> = {
-  web:     { label: 'Web Browser', icon: '🌐', description: 'Running in a standard web browser' },
-  android: { label: 'Android',     icon: '🤖', description: 'Running as a native Android app via Capacitor' },
-  ios:     { label: 'iOS',         icon: '🍎', description: 'Running as a native iOS app via Capacitor' },
-  windows: { label: 'Windows',     icon: '🪟', description: 'Running as a Windows desktop app via Tauri' },
-  macos:   { label: 'macOS',       icon: '🍎', description: 'Running as a macOS desktop app via Tauri' },
-  linux:   { label: 'Linux',       icon: '🐧', description: 'Running as a Linux desktop app via Tauri' },
-}
-
 export const usePlatform = () => {
+  const { t } = useI18n()
   const platform = ref<Platform>('web')
 
-  const platformLabel      = computed(() => PLATFORM_META[platform.value].label)
-  const platformIcon       = computed(() => PLATFORM_META[platform.value].icon)
-  const platformDescription = computed(() => PLATFORM_META[platform.value].description)
+  const platformLabel       = computed(() => t(`platform.${platform.value}.label`))
+  const platformIcon        = computed(() => ({
+    web:     '🌐',
+    android: '🤖',
+    ios:     '🍎',
+    windows: '🪟',
+    macos:   '🍎',
+    linux:   '🐧',
+  }[platform.value]))
+  const platformDescription = computed(() => t(`platform.${platform.value}.description`))
 
   const isNative = computed(() => platform.value === 'android' || platform.value === 'ios')
   const isTauri  = computed(() => ['windows', 'macos', 'linux'].includes(platform.value))

@@ -48,25 +48,25 @@ function handleLaunch() {
           class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-400 text-xs font-medium tracking-widest uppercase"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse" />
-          Universal Emulator Frontend
+          {{ $t('home.badgeLabel') }}
         </span>
       </div>
 
       <!-- Title -->
       <h1 class="text-center text-4xl sm:text-5xl font-bold tracking-tight leading-tight mb-3">
-        Hello<br />
-        <span class="text-violet-400">Emulator Frontend</span>
+        {{ $t('home.title') }}<br />
+        <span class="text-violet-400">{{ $t('home.titleHighlight') }}</span>
       </h1>
       <p class="text-center text-slate-400 text-base mb-10">
-        One codebase &middot; Every platform &middot; Fully offline
+        {{ $t('home.tagline') }}
       </p>
 
       <!-- Status grid -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        <StatusBadge label="Nuxt" status="ready" />
-        <StatusBadge label="Tailwind" status="ready" />
-        <StatusBadge label="Capacitor" status="ready" />
-        <StatusBadge label="Tauri" status="ready" />
+        <StatusBadge :label="$t('home.stack.nuxt')" status="ready" />
+        <StatusBadge :label="$t('home.stack.tailwind')" status="ready" />
+        <StatusBadge :label="$t('home.stack.capacitor')" status="ready" />
+        <StatusBadge :label="$t('home.stack.tauri')" status="ready" />
       </div>
 
       <!-- Platform detection card -->
@@ -74,7 +74,7 @@ function handleLaunch() {
         class="bg-slate-900/80 backdrop-blur-sm border border-slate-800 rounded-2xl p-5 mb-6"
       >
         <p class="text-slate-500 text-xs uppercase tracking-widest font-medium mb-3">
-          Detected Platform
+          {{ $t('home.detectedPlatform') }}
         </p>
         <div class="flex items-center gap-4">
           <span class="text-4xl leading-none select-none">{{ platformIcon }}</span>
@@ -95,7 +95,7 @@ function handleLaunch() {
         <!-- Default state -->
         <template v-if="!launching && !launched">
           <span>🎮</span>
-          <span>Launch Future Emulator</span>
+          <span>{{ $t('home.launch') }}</span>
         </template>
 
         <!-- Launching spinner -->
@@ -103,19 +103,19 @@ function handleLaunch() {
           <span
             class="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin"
           />
-          <span>Launching…</span>
+          <span>{{ $t('home.launching') }}</span>
         </template>
 
         <!-- Done state -->
         <template v-else>
           <span>✅</span>
-          <span>Emulator Ready</span>
+          <span>{{ $t('home.launched') }}</span>
         </template>
       </button>
 
       <!-- Footer note -->
       <p class="text-center text-slate-700 text-xs mt-6 select-none">
-        Offline-first · No backend · Capacitor + Tauri
+        {{ $t('home.footer') }}
       </p>
     </div>
   </main>

@@ -18,11 +18,9 @@ const dotClass = computed(() => ({
   'bg-red-400':                 props.status === 'error',
 }))
 
-const statusLabel = computed(() => ({
-  ready:   'Ready',
-  pending: 'Pending',
-  error:   'Error',
-}[props.status]))
+const { t } = useI18n()
+
+const statusLabel = computed(() => t(`status.${props.status}`))
 </script>
 
 <template>
