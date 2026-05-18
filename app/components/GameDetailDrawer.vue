@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { useGameScraper, ssRegionText, ssLangText, ssMediaUrl, ssRating } from '~/composables/useGameScraper'
+import { ref, computed } from 'vue'
+import {
+  useGameScraper,
+  ssRegionText, ssLangText, ssMedia, ssRating,
+  type ScrapedGameData,
+} from '~/composables/useGameScraper'
 import { useFavorites } from '~/composables/useFavorites'
 
 const props = defineProps<{
-  systemId: string
+  systemId:   string
   systemName: string
-  romName:   string
+  romName:    string
 }>()
 
 const emit = defineEmits<{ (e: 'close'): void }>()
@@ -14,9 +18,9 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 const scraper = useGameScraper()
 const fav     = useFavorites()
 
-// ── State ────────────────────────────────────────────────────────────────────
+// ── State ─────────────────────────────────────────────────────────────────────
 
-const jeu     = ref<any | null>(scraper.getCached(props.systemId, props.romName))
+const data    = ref<ScrapedGameData | null>(scraper.getCached(props.systemId, props.romName))
 const loading = ref(false)
 const error   = ref<string | null>(null)
 
@@ -25,62 +29,85 @@ async function load(force = false) {
   error.value   = null
   try {
     const result = await scraper.scrapeGame(props.systemId, props.romName, force)
-    if (result) jeu.value = result
-    else error.value = scraper.getError(props.systemId, props.romName) ?? 'Not found'
+    if (result) {
+      data.value  = result
+      error.value = null
+    } else {
+      error.value = scraper.getError(props.systemId, props.romName) ?? 'Not found on Screenscraper'
+    }
   } finally {
     loading.value = false
   }
 }
 
-// Auto-load if not cached yet
-if (!jeu.value) load()
+if (!data.value) load()
 
-// ── Derived helpers ──────────────────────────────────────────────────────────
+// ── Derived ───────────────────────────────────────────────────────────────────
 
-const title = computed(() =>
-  jeu.value ? ssRegionText(jeu.value.noms, ['wor', 'us', 'eu', 'jp']) || displayName.value : displayName.value,
-)
-
-/** ROM filename without extension, prettified. */
 const displayName = computed(() =>
   props.romName.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '),
 )
 
+const title = computed(() =>
+  data.value
+    ? (ssRegionText(data.value.names) || displayName.value)
+    : displayName.value,
+)
+
 const description = computed(() =>
-  jeu.value ? ssLangText(jeu.value.synopsis, ['en', 'fr', 'es', 'de']) : '',
+  data.value ? ssLangText(data.value.descriptions) : '',
 )
 
 const year = computed(() => {
-  if (!jeu.value?.dates?.length) return ''
-  const dateStr = ssRegionText(jeu.value.dates, ['wor', 'us', 'eu'])
-  return dateStr ? dateStr.substring(0, 4) : ''
+  if (!data.value?.releaseDates?.length) return ''
+  return ssRegionText(data.value.releaseDates).substring(0, 4)
 })
 
-const publisher  = computed(() => jeu.value?.editeur?.text  ?? '')
-const developer  = computed(() => jeu.value?.developpeur?.text ?? '')
-const players    = computed(() => jeu.value?.joueurs?.text   ?? '')
-const rating     = computed(() => ssRating(jeu.value?.note))
+const genres = computed<string[]>(() =>
+  (data.value?.genres ?? [])
+    .map((g: any) => ssLangText(g.noms ?? g.names))
+    .filter(Boolean),
+)
+
+const families = computed<string[]>(() =>
+  (data.value?.families ?? [])
+    .map((f: any) => ssLangText(f.noms ?? f.names))
+    .filter(Boolean),
+)
+
+const rating = computed(() => ssRating(data.value))
 const ratingStars = computed(() => {
   const r = rating.value
   if (r === null) return ''
   return '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r))
 })
 
-const genres = computed<string[]>(() => {
-  if (!jeu.value?.genres?.length) return []
-  return jeu.value.genres
-    .map((g: any) => ssLangText(g.noms, ['en', 'fr']))
-    .filter(Boolean)
-})
+// ── Media ─────────────────────────────────────────────────────────────────────
 
-const boxArtUrl = computed(() => ssMediaUrl(jeu.value?.medias, 'box-2D'))
-const screenshotUrl = computed(() => ssMediaUrl(jeu.value?.medias, 'ss'))
-const wheelUrl  = computed(() => ssMediaUrl(jeu.value?.medias, 'wheel'))
-const fanartUrl = computed(() => ssMediaUrl(jeu.value?.medias, 'fanart'))
+const mixUrl      = computed(() => ssMedia(data.value, 'mixrbv2') || ssMedia(data.value, 'mixrbv1'))
+const fanartUrl   = computed(() => ssMedia(data.value, 'fanart'))
+const boxArtUrl   = computed(() => ssMedia(data.value, 'box-2D'))
+const box3dUrl    = computed(() => ssMedia(data.value, 'box-3D'))
+const wheelUrl    = computed(() => ssMedia(data.value, 'wheel-hd') || ssMedia(data.value, 'wheel'))
+const discUrl     = computed(() => ssMedia(data.value, 'disc') || ssMedia(data.value, 'support-texture'))
+const marqueeUrl  = computed(() => ssMedia(data.value, 'screenmarquee') || ssMedia(data.value, 'steamgrid'))
+const heroImg     = computed(() => mixUrl.value || fanartUrl.value)
 
-const screenshots = computed<string[]>(() => {
-  const medias: Array<{ type: string; url: string; region?: string }> = jeu.value?.medias ?? []
-  return medias.filter(m => m.type === 'ss').map(m => m.url).slice(0, 6)
+const screenshots = computed<string[]>(() =>
+  (data.value?.allMediaItems ?? [])
+    .filter(m => m.type === 'ss' || m.type === 'ss-reg' || m.type === 'sstitle')
+    .map(m => m.url)
+    .slice(0, 8),
+)
+
+// Extra artworks row (box-3D, wheel, disc, marquee)
+const extraArts = computed(() => {
+  const items: Array<{ label: string; url: string }> = []
+  if (box3dUrl.value)   items.push({ label: 'Box 3D',  url: box3dUrl.value })
+  if (wheelUrl.value)   items.push({ label: 'Wheel',   url: wheelUrl.value })
+  if (discUrl.value)    items.push({ label: 'Disc',    url: discUrl.value })
+  if (marqueeUrl.value) items.push({ label: 'Marquee', url: marqueeUrl.value })
+  return items
 })
 
 const isFav = computed(() => fav.isGameFavorited(props.systemId, props.romName))
@@ -90,7 +117,7 @@ const isFav = computed(() => fav.isGameFavorited(props.systemId, props.romName))
   <div class="gd-overlay" @click.self="emit('close')">
     <div class="gd-drawer">
 
-      <!-- Header bar -->
+      <!-- ── Header ─────────────────────────────────────────────────────── -->
       <div class="gd-header">
         <button class="gd-back-btn" @click="emit('close')" aria-label="Back">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
@@ -120,17 +147,17 @@ const isFav = computed(() => fav.isGameFavorited(props.systemId, props.romName))
         </div>
       </div>
 
-      <!-- Scrollable content -->
+      <!-- ── Scrollable body ────────────────────────────────────────────── -->
       <div class="gd-body">
 
-        <!-- Loading state -->
-        <div v-if="loading && !jeu" class="gd-loading">
+        <!-- Loading (no cached data yet) -->
+        <div v-if="loading && !data" class="gd-loading">
           <div class="gd-loading-spinner" />
           <span class="gd-loading-text">Fetching from Screenscraper…</span>
         </div>
 
-        <!-- Error state (no cached data) -->
-        <div v-else-if="error && !jeu" class="gd-error">
+        <!-- Error (and no cached data) -->
+        <div v-else-if="error && !data" class="gd-error">
           <svg viewBox="0 0 24 24" width="40" height="40" fill="none" class="gd-error-icon">
             <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
             <path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
@@ -140,11 +167,12 @@ const isFav = computed(() => fav.isGameFavorited(props.systemId, props.romName))
           <button class="gd-retry-btn" @click="load(true)">Try again</button>
         </div>
 
-        <!-- Game data -->
-        <template v-else-if="jeu">
+        <!-- ── Rich game data ──────────────────────────────────────────── -->
+        <template v-else-if="data">
 
-          <!-- Hero: box art + fanart -->
-          <div class="gd-hero" :style="fanartUrl ? `background-image: url('${fanartUrl}')` : ''">
+          <!-- Hero: mix/fanart bg + box art -->
+          <div class="gd-hero" :style="heroImg ? `background-image:url('${heroImg}')` : ''">
+            <div class="gd-hero-overlay" />
             <img v-if="boxArtUrl" :src="boxArtUrl" class="gd-box-art" :alt="title" />
             <div v-else class="gd-box-art-placeholder">
               <svg viewBox="0 0 24 24" width="48" height="48" fill="none">
@@ -155,17 +183,28 @@ const isFav = computed(() => fav.isGameFavorited(props.systemId, props.romName))
             </div>
           </div>
 
-          <!-- Title + meta row -->
+          <!-- Wheel logo (if available) -->
+          <div v-if="wheelUrl" class="gd-wheel-row">
+            <img :src="wheelUrl" class="gd-wheel-img" :alt="title + ' logo'" />
+          </div>
+
+          <!-- Title + chips -->
           <div class="gd-title-block">
-            <h2 class="gd-game-title">{{ title }}</h2>
+            <h2 v-if="!wheelUrl" class="gd-game-title">{{ title }}</h2>
             <div class="gd-meta-row">
-              <span v-if="year" class="gd-meta-chip">{{ year }}</span>
-              <span v-if="publisher" class="gd-meta-chip">{{ publisher }}</span>
-              <span v-if="players" class="gd-meta-chip">{{ players }}P</span>
-              <span v-if="rating !== null" class="gd-meta-chip gd-rating">{{ ratingStars }}</span>
+              <span v-if="year"              class="gd-meta-chip">{{ year }}</span>
+              <span v-if="data.publisher"    class="gd-meta-chip">{{ data.publisher }}</span>
+              <span v-if="data.players"      class="gd-meta-chip">{{ data.players }}P</span>
+              <span v-if="rating !== null"   class="gd-meta-chip gd-rating">{{ ratingStars }}</span>
             </div>
             <div v-if="genres.length" class="gd-genres-row">
               <span v-for="g in genres" :key="g" class="gd-genre-tag">{{ g }}</span>
+            </div>
+            <div v-if="families.length" class="gd-families-row">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" class="gd-family-icon">
+                <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+              <span v-for="f in families" :key="f" class="gd-family-tag">{{ f }}</span>
             </div>
           </div>
 
@@ -174,36 +213,36 @@ const isFav = computed(() => fav.isGameFavorited(props.systemId, props.romName))
 
           <!-- Details table -->
           <div class="gd-details-table">
-            <div v-if="developer" class="gd-detail-row">
+            <div v-if="data.developer" class="gd-detail-row">
               <span class="gd-detail-label">Developer</span>
-              <span class="gd-detail-value">{{ developer }}</span>
+              <span class="gd-detail-value">{{ data.developer }}</span>
             </div>
-            <div v-if="publisher" class="gd-detail-row">
+            <div v-if="data.publisher" class="gd-detail-row">
               <span class="gd-detail-label">Publisher</span>
-              <span class="gd-detail-value">{{ publisher }}</span>
+              <span class="gd-detail-value">{{ data.publisher }}</span>
             </div>
             <div v-if="year" class="gd-detail-row">
               <span class="gd-detail-label">Released</span>
               <span class="gd-detail-value">{{ year }}</span>
             </div>
-            <div v-if="players" class="gd-detail-row">
+            <div v-if="data.players" class="gd-detail-row">
               <span class="gd-detail-label">Players</span>
-              <span class="gd-detail-value">{{ players }}</span>
+              <span class="gd-detail-value">{{ data.players }}</span>
             </div>
             <div v-if="rating !== null" class="gd-detail-row">
               <span class="gd-detail-label">Rating</span>
-              <span class="gd-detail-value">{{ rating }}/5</span>
+              <span class="gd-detail-value">{{ rating }} / 5</span>
             </div>
-            <div v-if="systemName" class="gd-detail-row">
+            <div class="gd-detail-row">
               <span class="gd-detail-label">System</span>
-              <span class="gd-detail-value">{{ systemName }}</span>
+              <span class="gd-detail-value">{{ data.ssSystemName || systemName }}</span>
             </div>
           </div>
 
-          <!-- Screenshot strip -->
-          <div v-if="screenshots.length > 1" class="gd-screenshots">
+          <!-- Screenshots -->
+          <div v-if="screenshots.length" class="gd-screenshots">
             <h3 class="gd-section-title">Screenshots</h3>
-            <div class="gd-screenshots-strip">
+            <div class="gd-art-strip">
               <img
                 v-for="(url, i) in screenshots"
                 :key="i"
@@ -214,9 +253,27 @@ const isFav = computed(() => fav.isGameFavorited(props.systemId, props.romName))
             </div>
           </div>
 
+          <!-- Extra artwork row: box-3D, wheel, disc, marquee -->
+          <div v-if="extraArts.length" class="gd-extra-arts">
+            <h3 class="gd-section-title">Artwork</h3>
+            <div class="gd-art-strip">
+              <div v-for="art in extraArts" :key="art.label" class="gd-art-item">
+                <img :src="art.url" class="gd-art-img" :alt="art.label" />
+                <span class="gd-art-label">{{ art.label }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inline re-scrape indicator -->
+          <div v-if="loading" class="gd-refresh-indicator">
+            <div class="gd-loading-spinner gd-loading-spinner--sm" />
+            <span>Refreshing…</span>
+          </div>
+          <div v-if="error && data" class="gd-refresh-error">{{ error }}</div>
+
         </template>
 
-        <!-- Not yet scraped (cached null / not attempted) -->
+        <!-- Not yet scraped -->
         <div v-else class="gd-empty">
           <svg viewBox="0 0 24 24" width="40" height="40" fill="none" class="gd-empty-icon">
             <path d="M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z" stroke="currentColor" stroke-width="1.5"/>
@@ -224,20 +281,12 @@ const isFav = computed(() => fav.isGameFavorited(props.systemId, props.romName))
             <circle cx="12" cy="17" r="0.75" fill="currentColor"/>
           </svg>
           <p class="gd-empty-text">No data scraped yet</p>
-          <p class="gd-empty-sub">Tap the refresh button to fetch from Screenscraper</p>
+          <p class="gd-empty-sub">Tap the refresh button to fetch artwork from Screenscraper</p>
         </div>
-
-        <!-- Inline loading overlay (re-scraping while showing cached data) -->
-        <div v-if="loading && jeu" class="gd-refresh-indicator">
-          <div class="gd-loading-spinner gd-loading-spinner--sm" />
-          <span>Refreshing…</span>
-        </div>
-
-        <!-- Inline error (re-scraping failed but cached data still shown) -->
-        <div v-if="error && jeu" class="gd-refresh-error">{{ error }}</div>
 
         <div class="gd-bottom-spacer" />
       </div>
+
     </div>
   </div>
 </template>

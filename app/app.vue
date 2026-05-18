@@ -69,7 +69,7 @@ function runAutoScan() {
     [scanner.isScanning, scanner.message, scanner.progress, scanner.done],
     () => {
       if (scanner.isScanning.value) {
-        toast.update(scanner.message.value, scanner.progress.value)
+        toast.update('This may take a while', scanner.progress.value)
       } else if (scanner.done.value) {
         const total   = scanner.results.value.reduce((a, r) => a + r.romCount, 0)
         const systems = scanner.results.value.length

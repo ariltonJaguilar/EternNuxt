@@ -40,9 +40,9 @@ const toast = useAppToast()
                 </svg>
               </button>
             </div>
-            <!-- Fixed subtitle during scan; dynamic message for plain notifications and completion -->
-            <p v-if="toast.progress.value !== null || toast.message.value" class="app-toast-message">
-              {{ (toast.progress.value !== null && toast.progress.value < 100) ? 'This may take a while' : toast.message.value }}
+            <!-- Subtitle: always shows the current message value -->
+            <p v-if="toast.message.value" class="app-toast-message">
+              {{ toast.message.value }}
             </p>
           </div>
 

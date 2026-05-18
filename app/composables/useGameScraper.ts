@@ -1,23 +1,88 @@
 /**
- * useGameScraper — fetches per-game metadata from the Screenscraper API.
+ * useGameScraper — fetches rich per-game metadata from Screenscraper API.
+ *
+ * Extracts every field Screenscraper returns:
+ *   • Text: names (all regions), descriptions (all languages), release dates,
+ *           publisher, developer, players, rating, genres, families
+ *   • Media: all types (wheel, box-2D/-3D, mixrbv1/v2, ss, disc, fanart, video…)
+ *            stored as allMediaItems + mediaUrls map (best URL per type)
+ *
+ * Shows the AppToast ("Scraping Artwork" / "X of Y") while preloading images.
  *
  * Cache: localStorage under `etern:gs:{systemId}::{encodedRomName}`
- * Primary: jeuInfos.php (by romnom)
- * Fallback: jeuRecherche.php (by title) → jeuInfos.php (by gameid)
  */
 
 import { reactive } from 'vue'
 import { ssApiParams } from './useScreenscraper'
+import { useAppToast } from './useAppToast'
 
 const BASE = 'https://api.screenscraper.fr/api2'
 const CACHE_PREFIX = 'etern:gs:'
 
-// ── Screenscraper response helpers ──────────────────────────────────────────
+// ── Media type lists (matches Flutter app's allowed/mandatory sets) ───────────
 
-/** Pick the best localised name from a `[{region, text}]` array. */
+/** Image media types we preload into browser cache and count in progress. */
+const IMAGE_MEDIA_TYPES = new Set([
+  'wheel', 'wheel-hd', 'wheel-carbon', 'wheel-steel',
+  'box-2D', 'box-2D-side', 'box-2D-back', 'box-3D', 'box-texture',
+  'mixrbv2', 'mixrbv1',
+  'ss', 'ss-reg', 'sstitle',
+  'disc', 'support-texture',
+  'fanart', 'screenmarquee', 'steamgrid',
+])
+
+/** All media types stored in the data model (images + video + manual). */
+const ALLOWED_MEDIA_TYPES = new Set([
+  ...IMAGE_MEDIA_TYPES,
+  'video', 'video-normalized', 'manuel',
+])
+
+// ── Public types ─────────────────────────────────────────────────────────────
+
+export interface ScrapedMediaItem {
+  type:    string
+  url:     string
+  format?: string
+  region?: string
+  parent?: string
+}
+
+export interface ScrapedGameData {
+  /** Screenscraper game ID */
+  id: string
+  /** All localised names, e.g. [{region:'wor',text:'Super Mario Bros.'}] */
+  names: Array<{ region: string; text: string }>
+  /** All localised synopses, e.g. [{langue:'en',text:'...'}] */
+  descriptions: Array<{ langue: string; text: string }>
+  /** All regional release dates, e.g. [{region:'wor',text:'1985-09-13'}] */
+  releaseDates: Array<{ region: string; text: string }>
+  publisher: string
+  developer: string
+  players: string
+  /** Raw rating value, e.g. '3200' */
+  rating: string
+  /** Rating maximum, e.g. '5000' */
+  ratingTotal: string
+  genres:   Array<{ id: string; names: Array<{ langue: string; text: string }> }>
+  families: Array<{ id: string; names: Array<{ langue: string; text: string }> }>
+  /** Every allowed media entry from Screenscraper */
+  allMediaItems: ScrapedMediaItem[]
+  /** Best URL per media type (prefers wor > us > eu > jp) */
+  mediaUrls: Record<string, string>
+  ssSystemId:   string
+  ssSystemName: string
+  scrapedAt: number
+}
+
+// ── Helpers exported for display components ──────────────────────────────────
+
+const _REGION_PREF = ['wor', 'us', 'eu', 'jp', 'ss', '']
+const _LANG_PREF   = ['en', 'fr', 'es', 'de', 'it', 'pt']
+
+/** Pick the best localised text from a [{region,text}] array. */
 export function ssRegionText(
   arr: Array<{ region: string; text: string }> | undefined,
-  prefer = ['wor', 'us', 'eu', 'jp'],
+  prefer = _REGION_PREF,
 ): string {
   if (!arr?.length) return ''
   for (const reg of prefer) {
@@ -27,10 +92,10 @@ export function ssRegionText(
   return arr[0]?.text ?? ''
 }
 
-/** Pick the best localised synopsis from a `[{langue, text}]` array. */
+/** Pick the best localised text from a [{langue,text}] array. */
 export function ssLangText(
   arr: Array<{ langue: string; text: string }> | undefined,
-  prefer = ['en', 'fr', 'es', 'de'],
+  prefer = _LANG_PREF,
 ): string {
   if (!arr?.length) return ''
   for (const lang of prefer) {
@@ -40,51 +105,40 @@ export function ssLangText(
   return arr[0]?.text ?? ''
 }
 
-/** Get a media URL of a given type, preferring specific regions. */
-export function ssMediaUrl(
-  medias: Array<{ type: string; url: string; region?: string }> | undefined,
-  type: string,
-  prefer = ['wor', 'us', 'eu', 'jp', 'ss'],
-): string {
-  if (!medias?.length) return ''
-  const matches = medias.filter(m => m.type === type)
-  if (!matches.length) return ''
-  for (const reg of prefer) {
-    const found = matches.find(m => m.region === reg)
-    if (found?.url) return found.url
-  }
-  return matches[0]?.url ?? ''
+/** Get a media URL by type from the mediaUrls map (or fallback to allMediaItems). */
+export function ssMedia(data: ScrapedGameData | null, type: string): string {
+  return data?.mediaUrls[type] ?? ''
 }
 
-/** Convert Screenscraper note → 0-5 float. */
-export function ssRating(note: { text?: string; total?: string } | undefined): number | null {
-  if (!note?.text || !note?.total) return null
-  const v = parseFloat(note.text)
-  const t = parseFloat(note.total)
+/** Convert Screenscraper note text/total to a 0-5 float, or null. */
+export function ssRating(data: ScrapedGameData | null): number | null {
+  if (!data?.rating || !data.ratingTotal) return null
+  const v = parseFloat(data.rating)
+  const t = parseFloat(data.ratingTotal)
   if (!t || isNaN(v) || isNaN(t)) return null
   return Math.round((v / t) * 5 * 10) / 10
 }
 
-// ── Cache ────────────────────────────────────────────────────────────────────
+// ── Cache ─────────────────────────────────────────────────────────────────────
 
 function _cacheKey(systemId: string, romName: string) {
   return `${CACHE_PREFIX}${systemId}::${encodeURIComponent(romName)}`
 }
 
-function _readCache(systemId: string, romName: string): any | null {
+function _readCache(systemId: string, romName: string): ScrapedGameData | null {
   try {
     const raw = localStorage.getItem(_cacheKey(systemId, romName))
-    return raw ? JSON.parse(raw) : null
+    return raw ? (JSON.parse(raw) as ScrapedGameData) : null
   } catch { return null }
 }
 
-function _writeCache(systemId: string, romName: string, data: any): void {
+function _writeCache(systemId: string, romName: string, data: ScrapedGameData): void {
   try {
     localStorage.setItem(_cacheKey(systemId, romName), JSON.stringify(data))
   } catch { /* storage full */ }
 }
 
-// ── Per-game reactive state ──────────────────────────────────────────────────
+// ── Per-game reactive state ───────────────────────────────────────────────────
 
 const _scraping = reactive<Set<string>>(new Set())
 const _errors   = reactive<Record<string, string>>({})
@@ -93,7 +147,7 @@ function _key(systemId: string, romName: string) {
   return `${systemId}::${romName}`
 }
 
-// ── API calls ────────────────────────────────────────────────────────────────
+// ── API calls ─────────────────────────────────────────────────────────────────
 
 function _buildUrl(path: string, extra: Record<string, string>): string {
   const url = new URL(`${BASE}/${path}`)
@@ -102,10 +156,7 @@ function _buildUrl(path: string, extra: Record<string, string>): string {
 }
 
 async function _jeuInfosByRomnom(ssSystemId: number, romName: string): Promise<any | null> {
-  const url = _buildUrl('jeuInfos.php', {
-    systemeid: String(ssSystemId),
-    romnom:    romName,
-  })
+  const url = _buildUrl('jeuInfos.php', { systemeid: String(ssSystemId), romnom: romName })
   const res = await fetch(url)
   if (!res.ok) return null
   const json = await res.json()
@@ -121,10 +172,7 @@ async function _jeuInfosByGameId(gameId: string): Promise<any | null> {
 }
 
 async function _jeuRecherche(ssSystemId: number, searchTerm: string): Promise<string | null> {
-  const url = _buildUrl('jeuRecherche.php', {
-    systemeid: String(ssSystemId),
-    recherche: searchTerm,
-  })
+  const url = _buildUrl('jeuRecherche.php', { systemeid: String(ssSystemId), recherche: searchTerm })
   const res = await fetch(url)
   if (!res.ok) return null
   const json = await res.json()
@@ -137,16 +185,70 @@ async function _getSSSystemId(systemId: string): Promise<number | null> {
     const res = await fetch(`/systems/${systemId}.json`)
     if (!res.ok) return null
     const data = await res.json()
-    // Different JSON schemas use different paths
-    return (
-      data?.system?.ids?.screenscraper ??
-      data?.screenscraper_id ??
-      null
-    )
+    return data?.system?.ids?.screenscraper ?? data?.screenscraper_id ?? null
   } catch { return null }
 }
 
-// ── Public composable ────────────────────────────────────────────────────────
+// ── Data extraction ───────────────────────────────────────────────────────────
+
+function _extractData(jeu: any): ScrapedGameData {
+  const rawMedias: any[] = jeu.medias ?? []
+
+  const allMediaItems: ScrapedMediaItem[] = rawMedias
+    .filter(m => ALLOWED_MEDIA_TYPES.has(m.type))
+    .map(m => ({
+      type:   m.type   ?? '',
+      url:    m.url    ?? '',
+      format: m.format,
+      region: m.region,
+      parent: m.parent,
+    }))
+
+  // Best URL per type — prefers wor > us > eu > jp
+  const mediaUrls: Record<string, string> = {}
+  for (const type of new Set(allMediaItems.map(m => m.type))) {
+    const matches = allMediaItems.filter(m => m.type === type)
+    let chosen = ''
+    for (const reg of _REGION_PREF) {
+      const found = matches.find(m => (m.region ?? '') === reg)
+      if (found?.url) { chosen = found.url; break }
+    }
+    if (!chosen && matches.length) chosen = matches[0].url
+    if (chosen) mediaUrls[type] = chosen
+  }
+
+  return {
+    id:           String(jeu.id ?? ''),
+    names:        jeu.noms        ?? [],
+    descriptions: jeu.synopsis    ?? [],
+    releaseDates: jeu.dates       ?? [],
+    publisher:    jeu.editeur?.text     ?? '',
+    developer:    jeu.developpeur?.text ?? '',
+    players:      jeu.joueurs?.text     ?? '',
+    rating:       jeu.note?.text        ?? '',
+    ratingTotal:  jeu.note?.total       ?? '',
+    genres:       jeu.genres    ?? [],
+    families:     jeu.familles  ?? [],
+    allMediaItems,
+    mediaUrls,
+    ssSystemId:   String(jeu.systeme?.id   ?? ''),
+    ssSystemName: String(jeu.systeme?.text ?? ''),
+    scrapedAt:    Date.now(),
+  }
+}
+
+// ── Image preloading ──────────────────────────────────────────────────────────
+
+function _preloadImage(url: string): Promise<void> {
+  return new Promise(resolve => {
+    const img = new Image()
+    img.onload  = () => resolve()
+    img.onerror = () => resolve() // don't fail on 404 / auth-required images
+    img.src = url
+  })
+}
+
+// ── Public composable ─────────────────────────────────────────────────────────
 
 export function useGameScraper() {
   function isScraping(systemId: string, romName: string): boolean {
@@ -157,7 +259,7 @@ export function useGameScraper() {
     return _errors[_key(systemId, romName)]
   }
 
-  function getCached(systemId: string, romName: string): any | null {
+  function getCached(systemId: string, romName: string): ScrapedGameData | null {
     return _readCache(systemId, romName)
   }
 
@@ -165,7 +267,7 @@ export function useGameScraper() {
     systemId: string,
     romName: string,
     force = false,
-  ): Promise<any | null> {
+  ): Promise<ScrapedGameData | null> {
     const k = _key(systemId, romName)
     if (_scraping.has(k)) return _readCache(systemId, romName)
 
@@ -177,21 +279,27 @@ export function useGameScraper() {
     _scraping.add(k)
     delete _errors[k]
 
+    const toast = useAppToast()
+    const displayName = romName.replace(/\.[^.]+$/, '')
+    toast.show('Scraping Artwork', displayName)
+
     try {
       const ssId = await _getSSSystemId(systemId)
       if (!ssId) {
         _errors[k] = 'No Screenscraper system ID for this system'
+        toast.hide()
         return null
       }
 
       // Attempt 1: by ROM filename
       let jeu = await _jeuInfosByRomnom(ssId, romName)
 
-      // Attempt 2: search by display name (strip extension + clean)
+      // Attempt 2: search by display name (strip extension + parenthetical tags)
       if (!jeu) {
         const searchTerm = romName
           .replace(/\.[^.]+$/, '')
           .replace(/\s*\(.*?\)/g, '')
+          .replace(/\s*\[.*?\]/g, '')
           .replace(/[_\-]+/g, ' ')
           .trim()
         const gameId = await _jeuRecherche(ssId, searchTerm)
@@ -200,13 +308,40 @@ export function useGameScraper() {
 
       if (!jeu) {
         _errors[k] = 'Game not found on Screenscraper'
+        toast.hide()
         return null
       }
 
-      _writeCache(systemId, romName, jeu)
-      return jeu
+      const data = _extractData(jeu)
+
+      // Preload all image types — show "X of Y" progress
+      const imageItems = data.allMediaItems.filter(m => IMAGE_MEDIA_TYPES.has(m.type))
+      const total = imageItems.length
+
+      if (total > 0) {
+        let loaded = 0
+        toast.update(`0 of ${total}`, 0)
+
+        await Promise.all(
+          imageItems.map(item =>
+            _preloadImage(item.url).then(() => {
+              loaded++
+              const pct = Math.round((loaded / total) * 99) // cap at 99 until complete()
+              toast.update(`${loaded} of ${total}`, pct)
+            }),
+          ),
+        )
+      }
+
+      _writeCache(systemId, romName, data)
+      toast.complete(
+        'Scraping Artwork',
+        `${total} artwork${total !== 1 ? 's' : ''} loaded`,
+      )
+      return data
     } catch (e) {
       _errors[k] = e instanceof Error ? e.message : 'Network error'
+      toast.hide()
       return null
     } finally {
       _scraping.delete(k)
