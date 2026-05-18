@@ -1953,18 +1953,332 @@ body::before {
   opacity: 0;
 }
 
-/* ── HomeGamePanel — floating left-side quick-action panel ───────────────────── */
+/* ── HomeGamePanel — floating right-side quick-action panel ──────────────────── */
 
-/* Full-screen backdrop — dims grid, closes panel on tap */
+/* Full-screen overlay — blurs/dims everything behind the panel */
 .hgp-overlay {
   position: fixed;
   inset: 0;
   z-index: 160;
-  background: rgba(0,0,0,0.45);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  background: rgba(0,0,0,0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   animation: hgp-fade-in 0.18s ease;
 }
+
+/* Panel — right side, 8px margin from right/top/bottom, fully rounded */
+.hgp-panel {
+  position: fixed;
+  top: calc(var(--topbar-h) + 8px);
+  bottom: calc(var(--bottombar-h) + 8px);
+  right: 8px;
+  width: min(320px, calc(100vw - 16px));
+  z-index: 161;
+  display: flex;
+  flex-direction: column;
+  background: rgba(14, 14, 18, 0.82);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: hgp-slide-in 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes hgp-fade-in  { from { opacity: 0 } to { opacity: 1 } }
+@keyframes hgp-slide-in { from { transform: translateX(110%); opacity: 0 } to { transform: translateX(0); opacity: 1 } }
+
+/* ── Hero art — absolute top, dissolves into panel bg ───────────────────── */
+.hgp-hero {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 150px;
+  pointer-events: none;
+  z-index: 0;
+}
+.hgp-hero-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  filter: brightness(0.45) saturate(1.2);
+}
+/* Eased fade: hero dissolves gradually into panel background */
+.hgp-hero-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(14,14,18,0.00)  0%,
+    rgba(14,14,18,0.05) 15%,
+    rgba(14,14,18,0.18) 30%,
+    rgba(14,14,18,0.40) 45%,
+    rgba(14,14,18,0.65) 60%,
+    rgba(14,14,18,0.84) 74%,
+    rgba(14,14,18,0.95) 86%,
+    rgba(14,14,18,1.00) 96%
+  );
+}
+
+/* Close button — absolute top-left of panel, sits above hero */
+.hgp-close-btn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 5;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: rgba(255,255,255,0.6);
+  transition: background 0.12s, color 0.12s;
+}
+.hgp-close-btn:hover { background: rgba(0,0,0,0.5); color: #fff; }
+
+/* ── Scrollable content — pushed below hero ──────────────────────────────── */
+.hgp-content {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  padding-top: 100px; /* hero is 150px tall; start content slightly inside it */
+}
+
+/* ── Header: cover + info ────────────────────────────────────────────────── */
+.hgp-header {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 0 12px 12px;
+  flex-shrink: 0;
+}
+
+/* Cover: natural proportions, fully visible */
+.hgp-cover-wrap {
+  flex-shrink: 0;
+  align-self: flex-end;
+  border-radius: 7px;
+  overflow: hidden;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  line-height: 0;
+}
+.hgp-cover {
+  display: block;
+  max-width: 74px;
+  max-height: 120px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.hgp-cover-empty {
+  width: 60px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255,255,255,0.2);
+}
+
+.hgp-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 2px;
+}
+.hgp-chip {
+  display: inline-block;
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accentColor);
+  background: rgba(236,124,13,0.12);
+  border: 1px solid rgba(236,124,13,0.30);
+  border-radius: 4px;
+  padding: 2px 6px;
+  align-self: flex-start;
+}
+.hgp-title {
+  font-family: FractulLocal, ui-sans-serif, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hgp-system {
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 12px;
+  color: rgba(255,255,255,0.45);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hgp-divider {
+  height: 1px;
+  background: rgba(255,255,255,0.07);
+  margin: 0 12px;
+  flex-shrink: 0;
+}
+
+/* ── Action row: Play Now + 3-dot menu ────────────────────────────────────── */
+.hgp-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 4px;
+  flex-shrink: 0;
+}
+.hgp-play-btn {
+  flex: 1;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: var(--accentColor);
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-family: FractulLocal, ui-sans-serif, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.12s, outline 0.08s;
+}
+.hgp-play-btn:hover  { filter: brightness(1.1); }
+.hgp-play-btn:active { filter: brightness(0.92); }
+.hgp-play-btn:disabled { opacity: 0.5; cursor: default; }
+
+.hgp-more-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.hgp-more-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px;
+  color: rgba(255,255,255,0.7);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.hgp-more-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+
+/* Dropdown */
+.hgp-dropdown-inner {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 210px;
+  background: rgba(24, 24, 30, 0.98);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  z-index: 10;
+}
+.hgp-drop-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.85);
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.1s;
+}
+.hgp-drop-item:last-child { border-bottom: none; }
+.hgp-drop-item:hover { background: rgba(255,255,255,0.07); }
+.hgp-drop-item--danger { color: #f87171; }
+.hgp-drop-item--danger:hover { background: rgba(248,113,113,0.08); }
+
+/* Dropdown show/hide transition */
+.hgp-drop-enter-active { transition: opacity 0.12s ease, transform 0.12s ease; }
+.hgp-drop-leave-active { transition: opacity 0.08s ease; }
+.hgp-drop-enter-from  { opacity: 0; transform: translateY(-6px) scale(0.97); }
+.hgp-drop-leave-to    { opacity: 0; }
+
+/* ── Menu items ──────────────────────────────────────────────────────────── */
+.hgp-menu {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px 12px;
+  gap: 2px;
+}
+.hgp-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 10px;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  color: rgba(255,255,255,0.85);
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s;
+}
+.hgp-menu-item:hover { background: rgba(255,255,255,0.06); }
+.hgp-menu-icon { color: rgba(255,255,255,0.45); flex-shrink: 0; }
+.hgp-menu-item span { flex: 1; }
+.hgp-menu-item--arrow .hgp-menu-arrow { color: rgba(255,255,255,0.3); flex-shrink: 0; }
+
+/* ── Keyboard/gamepad focus highlight ───────────────────────────────────── */
+.hgp-item-focused.hgp-play-btn {
+  outline: 2px solid rgba(255,255,255,0.6);
+  outline-offset: 2px;
+}
+.hgp-item-focused.hgp-menu-item {
+  background: rgba(255,255,255,0.09);
+}
+.hgp-item-focused.hgp-menu-item .hgp-menu-icon {
+  color: var(--accentColor);
+}
+
+@screen lg {
+  .hgp-panel   { width: min(360px, 45vw); right: 12px; top: calc(var(--topbar-h) + 12px); bottom: calc(var(--bottombar-h) + 12px); }
+  .hgp-hero    { height: 170px; }
+  .hgp-cover   { max-width: 84px; max-height: 136px; }
+  .hgp-title   { font-size: 16px; }
+  .hgp-play-btn { height: 44px; font-size: 15px; }
+}
+
 
 /* The panel itself — flush left, full content-area height */
 .hgp-panel {

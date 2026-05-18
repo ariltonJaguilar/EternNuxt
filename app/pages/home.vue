@@ -152,11 +152,8 @@ function nextPage() {
 
 function onKeyDown(e: KeyboardEvent) {
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return
-  // If panel is open, only handle close keys
-  if (panelGame.value) {
-    if (e.code === 'Escape') { e.preventDefault(); panelGame.value = null }
-    return
-  }
+  // Panel is open — it handles its own keys via capture listener; ignore here
+  if (panelGame.value) return
   switch (e.code) {
     case 'ArrowRight': e.preventDefault(); navigate(0,  1); break
     case 'ArrowLeft':  e.preventDefault(); navigate(0, -1); break
@@ -175,8 +172,7 @@ const _prevButtons = ref<Set<number>>(new Set())
 watch(input.pressedButtons, (buttons) => {
   const newPresses = [...buttons].filter(b => !_prevButtons.value.has(b))
   for (const btn of newPresses) {
-    if (btn === 1 && panelGame.value) { panelGame.value = null; continue }  // B = close panel
-    if (panelGame.value) continue                                             // block grid nav while panel open
+    if (panelGame.value) continue   // panel handles its own gamepad input
     if (btn === 0)  openSelected()         // A / Cross
     if (btn === 12) navigate(-1, 0)        // D-pad Up
     if (btn === 13) navigate(1,  0)        // D-pad Down
