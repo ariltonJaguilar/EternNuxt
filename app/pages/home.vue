@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useFavorites }   from '~/composables/useFavorites'
 import { useGameScraper } from '~/composables/useGameScraper'
 import { useInputManager } from '~/composables/useInputManager'
@@ -13,9 +13,7 @@ const scanner = useRomScanner()
 const bar     = useBottomBar()
 
 // ── Search overlay ────────────────────────────────────────────────────────────
-const searchOpen     = ref(false)
-const searchInputRef = ref<HTMLInputElement | null>(null)
-watch(searchOpen, (open) => { if (open) nextTick(() => searchInputRef.value?.focus()) })
+const searchOpen = ref(false)
 
 // ── Bottom bar hints ──────────────────────────────────────────────────────────
 bar.setNavMenu(true)
@@ -222,11 +220,8 @@ function nextPage() {
 // ── Keyboard handling ─────────────────────────────────────────────────────────
 
 function onKeyDown(e: KeyboardEvent) {
-  // Close search overlay with Escape
-  if (searchOpen.value) {
-    if (e.code === 'Escape') { e.preventDefault(); searchOpen.value = false }
-    return
-  }
+  // HomeSearch component handles keys while open
+  if (searchOpen.value) return
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return
   // Panel is open — it handles its own keys via capture listener; ignore here
   if (panelGame.value) return
@@ -410,8 +405,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
 <template>
   <main class="app-page home-page">
 
-    <!-- Title bar: full-bleed accent strip with selected game info -->
-    <div class="home-titlebar">
+    <!-- Title bar: full-bleed accent strip with selected game info.
+         Always rendered to reserve the 36px slot; hidden via CSS when empty. -->
+    <div class="home-titlebar" :class="{ 'home-titlebar--empty': !selectedMetaParts.length }">
       <div v-if="selectedMetaParts.length" class="home-titlebar-inner">
         <template v-for="(part, i) in selectedMetaParts" :key="i">
           <span v-if="i > 0" class="home-titlebar-dot" aria-hidden="true">●</span>
@@ -559,23 +555,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
   <!-- Search overlay -->
   <Teleport to="body">
     <Transition name="search-fade">
-      <div v-if="searchOpen" class="home-search-overlay" @click.self="searchOpen = false">
-        <div class="home-search-topbar">
-          <button class="home-search-back" @click="searchOpen = false" aria-label="Back">
-            <svg viewBox="0 0 24 24" fill="none" width="22" height="22">
-              <path d="M15 19l-7-7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
-          <input
-            ref="searchInputRef"
-            class="home-search-input"
-            type="text"
-            placeholder="Search for a game..."
-            autocomplete="off"
-            spellcheck="false"
-          />
-        </div>
-      </div>
+      <HomeSearch v-if="searchOpen" @close="searchOpen = false" />
     </Transition>
   </Teleport>
 </template>
