@@ -99,7 +99,7 @@
     </div>
 
     <!-- Step content — fills remaining height, centred vertically -->
-    <div class="flex-1 flex items-center justify-center px-6 pb-16">
+    <div class="flex-1 flex items-center justify-center px-6 pt-8 pb-16 lg:pt-0">
       <div class="w-full" style="max-width: 720px;">
 
         <!-- ── Step 0: Folders ───────────────────────────────────────────── -->
