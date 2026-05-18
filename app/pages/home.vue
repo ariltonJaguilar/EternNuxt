@@ -181,6 +181,39 @@ watch(input.pressedButtons, (buttons) => {
   _prevButtons.value = new Set(buttons)
 })
 
+// ── Title bar helpers ─────────────────────────────────────────────────────────
+
+/** Returns the best display name for a game (scraped world name → first scraped name → stripped romName). */
+function gameDisplayName(item: { systemId: string; romName: string }): string {
+  const cached = scraper.getCached(item.systemId, item.romName)
+  if (cached?.names?.length) {
+    const name = cached.names.find(n => n.region === 'wor')?.text ?? cached.names[0]?.text
+    if (name) return name
+  }
+  return item.romName.replace(/\.\w+$/, '')
+}
+
+const selectedItem = computed(() => pageItems.value[selectedIndex.value] ?? null)
+
+/**
+ * Ordered info parts for the title bar: [title, year?, systemName?]
+ * Separated by dots in the template.
+ */
+const selectedMetaParts = computed((): string[] => {
+  const item = selectedItem.value
+  if (!item) return []
+  const cached = scraper.getCached(item.systemId, item.romName)
+  const name = cached?.names?.length
+    ? (cached.names.find(n => n.region === 'wor')?.text ?? cached.names[0]?.text ?? item.romName.replace(/\.\w+$/, ''))
+    : item.romName.replace(/\.\w+$/, '')
+  const dateEntry = cached?.releaseDates?.find(d => d.region === 'wor') ?? cached?.releaseDates?.[0]
+  const year = dateEntry?.text?.split('-')[0]
+  const parts: string[] = [name]
+  if (year) parts.push(year)
+  if (item.systemName) parts.push(item.systemName)
+  return parts
+})
+
 // ── Game detail drawer ────────────────────────────────────────────────────────
 
 const openGame = ref<{ systemId: string; systemName: string; romName: string } | null>(null)
@@ -194,6 +227,23 @@ function openItem(i: number) {
   selectedIndex.value = i
   const item = pageItems.value[i]
   if (item) openGame.value = { ...item }
+}
+
+// ── Touch swipe for page change ───────────────────────────────────────────────
+
+let _touchStartX: number | null = null
+
+function onTouchStart(e: TouchEvent) {
+  _touchStartX = e.touches[0]?.clientX ?? null
+}
+
+function onTouchEnd(e: TouchEvent) {
+  if (_touchStartX === null) return
+  const dx = (e.changedTouches[0]?.clientX ?? _touchStartX) - _touchStartX
+  _touchStartX = null
+  if (Math.abs(dx) < 40) return   // ignore taps / tiny movements
+  if (dx < 0) nextPage()           // swipe left  → next page
+  else         prevPage()           // swipe right → previous page
 }
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────────
@@ -221,13 +271,21 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
 <template>
   <main class="app-page home-page">
 
-    <!-- Header (badge only when paginated) -->
-    <div v-if="totalPages > 1" class="home-header">
-      <span class="home-pg-badge">{{ page + 1 }} / {{ totalPages }}</span>
+    <!-- Title bar: full-bleed accent strip with selected game info -->
+    <div class="home-titlebar">
+      <div v-if="selectedMetaParts.length" class="home-titlebar-inner">
+        <template v-for="(part, i) in selectedMetaParts" :key="i">
+          <span v-if="i > 0" class="home-titlebar-dot" aria-hidden="true">●</span>
+          <span :class="i === 0 ? 'home-titlebar-name' : 'home-titlebar-meta'">{{ part }}</span>
+        </template>
+      </div>
     </div>
 
     <!-- Grid area — always rendered so ResizeObserver connects immediately at mount -->
-    <div ref="gridAreaRef" class="home-grid-wrap">
+    <div ref="gridAreaRef" class="home-grid-wrap"
+      @touchstart.passive="onTouchStart"
+      @touchend.passive="onTouchEnd"
+    >
 
       <!-- Empty state -->
       <div v-if="allFavGames.length === 0" class="home-empty">
@@ -241,6 +299,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
 
       <!-- Grid -->
       <template v-else>
+        <div class="home-grid-canvas">
         <Transition name="hg-fade" mode="out-in">
           <div
             :key="page"
@@ -275,6 +334,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
                   <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
                   <path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                 </svg>
+                <div class="fav-cell-label">
+                  <span class="fav-cell-name">{{ gameDisplayName(item) }}</span>
+                </div>
               </div>
 
               <!-- Selection ring -->
@@ -282,6 +344,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
             </div>
           </div>
         </Transition>
+        </div>
 
         <!-- Page dots -->
         <div v-if="totalPages > 1" class="home-dots">

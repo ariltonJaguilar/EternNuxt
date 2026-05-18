@@ -84,6 +84,7 @@
   --accentColorBg: rgba(236,124,13,0.96); /* 96% transparency background */
   --topbar-h: 56px;   /* matches TopBar h-14 */
   --bottombar-h: 60px; /* default BottomBar height */
+  --home-hpad: clamp(16px, calc(26vw - 180px), 150px); /* home page horizontal padding = first card left edge */
 }
 
 /* Onboard CTA button */
@@ -1701,25 +1702,86 @@ body::before {
   align-items: stretch;
   justify-content: flex-start;
   /* top: TopBar height + 8px breathing. bottom: BottomBar height + 8px breathing. */
-  padding: calc(var(--topbar-h) + 8px) clamp(16px, calc(26vw - 180px), 150px) calc(var(--bottombar-h) + 8px);
+  padding: calc(var(--topbar-h) + 8px) var(--home-hpad) calc(var(--bottombar-h) + 8px);
   box-sizing: border-box;
   height: 100dvh;
   overflow: hidden;
 }
 
-.home-header {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
+/* ── Title bar (selected game info — full-bleed accent strip) ──────────────── */
+.home-titlebar {
   flex-shrink: 0;
-  min-height: 24px;
+  /* Bleed to viewport edges by negating the page's horizontal padding */
+  margin: 0 calc(-1 * var(--home-hpad));
   margin-bottom: 8px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  /* Base accent at 50% opacity. Mask fades to fully transparent at viewport edges. */
+  background-color: rgba(236,124,13,0.5);
+  /* Use mask so the element itself becomes transparent at the left/right edges
+     (transparent at 0 and 100%), reaching opaque at the grid inset defined
+     by --home-hpad. -webkit-mask-image for Safari/WebKit. */
+  -webkit-mask-image: linear-gradient(
+    to right,
+    rgba(0,0,0,0) 0%,
+    rgba(0,0,0,1) var(--home-hpad),
+    rgba(0,0,0,1) calc(100% - var(--home-hpad)),
+    rgba(0,0,0,0) 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black var(--home-hpad),
+    black calc(100% - var(--home-hpad)),
+    transparent 100%
+  );
+  /* Solid top/bottom borders using the accent color (no gradient) */
+  border-top: 1px solid var(--accentColor);
+  border-bottom: 1px solid var(--accentColor);
+  overflow: hidden;
 }
 
-.home-pg-badge {
+.home-titlebar-inner {
+  /* Pad content to align with the grid's left/right edges */
+  padding: 0 var(--home-hpad);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.home-titlebar-name {
   font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
-  font-size: 13px;
-  color: rgba(255,255,255,0.4);
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.home-titlebar-dot {
+  font-size: 5px;
+  color: rgba(255,255,255,0.7);
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.home-titlebar-meta {
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 12px;
+  color: rgba(255,255,255,0.8);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@screen lg {
+  .home-titlebar-name { font-size: 14px; }
+  .home-titlebar-meta { font-size: 13px; }
 }
 
 /* ── Empty state ──────────────────────────────────────────────────────────────── */
@@ -1761,6 +1823,15 @@ body::before {
 }
 
 /* ── Grid ─────────────────────────────────────────────────────────────────────── */
+
+/* Canvas fills all remaining space so the dots always sit at the very bottom.
+   No overflow: hidden here — the parent's padding: 6px absorbs the scale(1.05)
+   bleed on edge cells before the parent's own overflow: hidden clips it. */
+.home-grid-canvas {
+  flex: 1;
+  min-height: 0;
+}
+
 .home-grid {
   display: grid;
   /* columns & gap set inline */
