@@ -1,9 +1,9 @@
 import { ref } from 'vue'
 
 const BASE = 'https://api.screenscraper.fr/api2'
-const DEV_ID = process.env.SCREENSCRAPER_DEV_ID ?? 'retroquest'
-const DEV_PW = process.env.SCREENSCRAPER_DEV_PASSWORD ?? '1npkHveJFkq'
-const SOFT = process.env.SCREENSCRAPER_SOFT_NAME ?? 'etern'
+const DEV_ID = (import.meta.env as any).VITE_SCREENSCRAPER_DEV_ID      ?? 'retroquest'
+const DEV_PW = (import.meta.env as any).VITE_SCREENSCRAPER_DEV_PASSWORD ?? '1npkHveJFkq'
+const SOFT   = (import.meta.env as any).VITE_SCREENSCRAPER_SOFT_NAME    ?? 'etern'
 
 type LoginResult = {
   success: boolean
@@ -11,9 +11,11 @@ type LoginResult = {
   error?: string
 }
 
-const isLoggedIn = ref(false)
-const profile = ref<any | null>(null)
+const isLoggedIn     = ref(false)
+const profile        = ref<any | null>(null)
 const loggedUsername = ref<string | null>(null)
+/** Password stored locally — same approach as the reference Flutter app. */
+const loggedPassword = ref<string | null>(null)
 
 const SS_KEY = 'etern:screenscraper'
 if (typeof localStorage !== 'undefined') {
@@ -22,9 +24,10 @@ if (typeof localStorage !== 'undefined') {
     if (raw) {
       const s = JSON.parse(raw) as Record<string, unknown>
       if (s.isLoggedIn === true && typeof s.username === 'string') {
-        isLoggedIn.value = true
+        isLoggedIn.value     = true
         loggedUsername.value = s.username
-        profile.value = (s.profile as any) ?? null
+        profile.value        = (s.profile as any) ?? null
+        loggedPassword.value = typeof s.password === 'string' ? s.password : null
       }
     }
   } catch { /* corrupt storage — use defaults */ }
@@ -37,6 +40,7 @@ function _persistSS() {
         localStorage.setItem(SS_KEY, JSON.stringify({
           isLoggedIn: true,
           username:   loggedUsername.value,
+          password:   loggedPassword.value,
           profile:    profile.value,
         }))
       } else {
@@ -66,13 +70,13 @@ export async function loginScreenscraper(username: string, password: string): Pr
     const res = await fetch(url, { method: 'GET' })
     if (!res.ok) return { success: false, error: `HTTP ${res.status}` }
     const json = await res.json()
-    // Typical payload: { header: { success: 'true' }, response: { ssuser: { ... } } }
     const ok = json?.header?.success === 'true' || json?.response?.ssuser
     if (!ok) return { success: false, error: json?.header?.message ?? 'Login failed' }
 
-    profile.value = json.response?.ssuser ?? json.response
-    isLoggedIn.value = true
+    profile.value        = json.response?.ssuser ?? json.response
+    isLoggedIn.value     = true
     loggedUsername.value = username
+    loggedPassword.value = password
     _persistSS()
     return { success: true, profile: profile.value }
   } catch (err: any) {
@@ -81,10 +85,25 @@ export async function loginScreenscraper(username: string, password: string): Pr
 }
 
 export function logoutScreenscraper() {
-  isLoggedIn.value = false
-  profile.value = null
+  isLoggedIn.value     = false
+  profile.value        = null
   loggedUsername.value = null
+  loggedPassword.value = null
   _persistSS()
+}
+
+/** Dev credentials + optional user credentials for API calls. */
+export function ssApiParams(extra: Record<string, string> = {}): Record<string, string> {
+  const p: Record<string, string> = {
+    devid:       DEV_ID,
+    devpassword: DEV_PW,
+    softname:    SOFT,
+    output:      'json',
+    ...extra,
+  }
+  if (loggedUsername.value) p.ssid       = loggedUsername.value
+  if (loggedPassword.value) p.sspassword = loggedPassword.value
+  return p
 }
 
 export function useScreenscraper() {
@@ -92,6 +111,7 @@ export function useScreenscraper() {
     isLoggedIn,
     profile,
     loggedUsername,
+    loggedPassword,
     loginScreenscraper,
     logoutScreenscraper,
   }
