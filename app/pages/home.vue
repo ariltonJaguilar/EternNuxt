@@ -45,7 +45,16 @@ const GAP = 12
 const DOTS_RESERVE = 28
 
 // Base target cell size: 100px on small screens, 200px on large
-const baseCellSize = computed(() => containerWidth.value < 480 ? 100 : 200)
+// Target cell size based on available content width:
+//   < 900px  → 100px  (phones, small tablets — ~6 cols at 700px)
+//   < 1400px → 150px  (standard laptops — ~6 cols at 1280px)
+//   ≥ 1400px → 200px  (large desktops — ~7 cols at 1920px)
+const baseCellSize = computed(() => {
+  const w = containerWidth.value
+  if (w < 900)  return 100
+  if (w < 1400) return 150
+  return 200
+})
 
 // How many cells fit in each dimension at the target size
 const cols = computed(() =>
