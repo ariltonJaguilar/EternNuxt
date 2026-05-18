@@ -277,7 +277,21 @@ function toggleEditMode() {
 }
 
 function grabDrop(i: number) {
-  grabbedIndex.value = grabbedIndex.value === i ? null : i
+  if (grabbedIndex.value === null) {
+    // Nothing grabbed yet — pick this item up
+    grabbedIndex.value = i
+  } else if (grabbedIndex.value === i) {
+    // Tapped the grabbed item again — drop it in place
+    grabbedIndex.value = null
+  } else {
+    // Tapped a different item — swap with the grabbed one then clear
+    fav.swapHomeGames(
+      page.value * itemsPerPage.value + grabbedIndex.value,
+      page.value * itemsPerPage.value + i,
+    )
+    grabbedIndex.value = null
+  }
+  selectedIndex.value = grabbedIndex.value ?? i
 }
 
 function openSelected() {
@@ -305,9 +319,10 @@ function onTouchEnd(e: TouchEvent) {
   if (_touchStartX === null) return
   const dx = (e.changedTouches[0]?.clientX ?? _touchStartX) - _touchStartX
   _touchStartX = null
-  if (Math.abs(dx) < 40) return   // ignore taps / tiny movements
-  if (dx < 0) nextPage()           // swipe left  → next page
-  else         prevPage()           // swipe right → previous page
+  if (Math.abs(dx) < 40) return    // ignore taps / tiny movements
+  if (editMode.value) return        // no page swipe during edit mode
+  if (dx < 0) nextPage()            // swipe left  → next page
+  else         prevPage()            // swipe right → previous page
 }
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────────
