@@ -2998,14 +2998,18 @@ right: 0;
   position: relative;
   transition: color 0.15s;
 }
-.ach-tab--active { color: var(--accentColor, #EC7C0D); }
+.ach-tab--active {
+  color: var(--accentColor, #EC7C0D);
+  background: linear-gradient(to top, rgba(236, 124, 13, 0.18) 0%, transparent 100%);
+  border-radius: 6px 6px 0 0;
+}
 .ach-tab--active::after {
   content: '';
   position: absolute;
-  bottom: 0; left: 0; right: 0;
-  height: 2px;
-  background: var(--accentColor, #EC7C0D);
-  border-radius: 2px 2px 0 0;
+  bottom: 0; left: 8px; right: 8px;
+  height: 3px;
+  background:  #eca414;
+  border-radius: 3px 3px 0 0;
 }
 
 .ach-tabs-rule {
