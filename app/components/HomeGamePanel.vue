@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { useGameScraper } from '~/composables/useGameScraper'
+import { useGameScraper, ssLangText } from '~/composables/useGameScraper'
 import { useFavorites }   from '~/composables/useFavorites'
 import { useEmulator }    from '~/composables/useEmulator'
 import { useInputManager } from '~/composables/useInputManager'
@@ -66,6 +66,10 @@ const gameTitle = computed(() => {
 
 const systemLabel = computed(() =>
   scraped.value?.ssSystemName ?? props.systemName,
+)
+
+const gameDescription = computed(() =>
+  ssLangText(scraped.value?.descriptions ?? []) || null,
 )
 
 // ── Hero video (2 s delay, same pattern as GameDetailDrawer) ─────────────────
@@ -316,6 +320,9 @@ function removeFromHome() {
         </div>
 
         <div class="hgp-divider" />
+
+        <!-- Game description (truncated to 3 lines max) -->
+        <p v-if="gameDescription" class="hgp-description">{{ gameDescription }}</p>
 
         <!-- Play Now + 3-dot -->
         <div class="hgp-actions">

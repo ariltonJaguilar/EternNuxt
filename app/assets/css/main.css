@@ -1455,6 +1455,33 @@ body::before {
   font-size: 10px; color: rgba(255,255,255,0.35); text-align: center;
 }
 
+/* Videos section */
+.gd-videos { padding: 0 16px 16px; }
+.gd-videos-list { display: flex; flex-direction: column; gap: 10px; }
+.gd-video-player {
+  width: 100%;
+  border-radius: 8px;
+  background: #000;
+  max-height: 220px;
+  object-fit: contain;
+}
+
+/* Manual section */
+.gd-manual { padding: 0 16px 16px; }
+.gd-manual-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px;
+  color: rgba(255,255,255,0.8);
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 14px;
+  text-decoration: none;
+}
+
 /* Families row */
 .gd-families-row {
   display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 4px;
@@ -2211,6 +2238,20 @@ body::before {
   flex-shrink: 0;
 }
 
+.hgp-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255,255,255,0.5);
+  padding: 8px 14px 0;
+  margin: 0;
+  flex-shrink: 0;
+}
+
 /* ── Action row: Play Now + 3-dot menu ────────────────────────────────────── */
 .hgp-actions {
   display: flex;
@@ -2294,7 +2335,11 @@ body::before {
 .hgp-drop-item:last-child { border-bottom: none; }
 .hgp-drop-item:hover { background: rgba(255,255,255,0.07); }
 /* Keyboard/gamepad focus state for dropdown items */
-.hgp-drop-item--focused { box-shadow: inset 0 0 0 2px var(--accentColor); }
+.hgp-drop-item--focused {
+  border-radius: 8px;
+  outline: 2px solid var(--accentColor);
+  outline-offset: -2px;
+}
 /* Focus state for the ... (more) button itself */
 .hgp-more-btn.hgp-item-focused { color: #fff; border-color: var(--accentColor); }
 .hgp-drop-icon { filter: brightness(0) invert(1); opacity: 0.7; flex-shrink: 0; }
@@ -2339,7 +2384,8 @@ body::before {
 
 /* ── Keyboard/gamepad focus highlight ───────────────────────────────────── */
 .hgp-item-focused.hgp-play-btn {
-  box-shadow: inset 0 0 0 2px var(--accentColor);
+  outline: 2px solid var(--accentColor);
+  outline-offset: 4px;
 }
 .hgp-item-focused.hgp-menu-item {
   border-color: var(--accentColor);

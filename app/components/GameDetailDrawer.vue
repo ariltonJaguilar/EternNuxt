@@ -142,6 +142,16 @@ const extraArts = computed(() => {
 })
 
 const isFav = computed(() => fav.isGameFavorited(props.systemId, props.romName))
+
+const videos = computed<string[]>(() =>
+  (data.value?.allMediaItems ?? [])
+    .filter(m => m.type === 'video' || m.type === 'video-normalized')
+    .map(m => m.url)
+)
+
+const manualUrl = computed(() =>
+  data.value?.mediaUrls?.['manuel'] ?? null
+)
 </script>
 
 <template>
@@ -302,6 +312,35 @@ const isFav = computed(() => fav.isGameFavorited(props.systemId, props.romName))
                 <span class="gd-art-label">{{ art.label }}</span>
               </div>
             </div>
+          </div>
+
+          <!-- Videos -->
+          <div v-if="videos.length" class="gd-videos">
+            <h3 class="gd-section-title">Videos</h3>
+            <div class="gd-videos-list">
+              <video
+                v-for="(url, i) in videos"
+                :key="i"
+                :src="url"
+                class="gd-video-player"
+                controls
+                muted
+                playsinline
+              />
+            </div>
+          </div>
+
+          <!-- Manual -->
+          <div v-if="manualUrl" class="gd-manual">
+            <h3 class="gd-section-title">Manual</h3>
+            <a :href="manualUrl" target="_blank" class="gd-manual-link">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+                <path d="M4 4h10l6 6v10H4V4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M14 4v6h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M8 13h8M8 17h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+              Open Manual (PDF)
+            </a>
           </div>
 
           <!-- Inline re-scrape indicator -->
