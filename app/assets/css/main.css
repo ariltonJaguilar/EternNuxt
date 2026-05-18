@@ -2011,6 +2011,7 @@ body::before {
 
 /* ── Hero section — scrolls with content; image bg → video after 2 s ───────────── */
 .hgp-hero-section {
+  margin-bottom: -80px;;
   position: relative;
   width: 100%;
   height: 170px;
@@ -2035,21 +2036,9 @@ body::before {
 .hgp-hero-video-enter-active { transition: opacity 0.5s ease; }
 .hgp-hero-video-enter-from   { opacity: 0; }
 
-/* Bottom gradient: fades hero into the panel’s dark background */
-.hgp-hero-bottom-fade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(14,14,18,0.00)  0%,
-    rgba(14,14,18,0.00) 30%,
-    rgba(14,14,18,0.55) 65%,
-    rgba(14,14,18,0.88) 85%,
-    rgba(14,14,18,1.00) 100%
-  );
-  pointer-events: none;
-  z-index: 2;
-}
+/* .hgp-hero-bottom-fade unused — fade handled by mask-image on .hgp-hero-section */
+.hgp-hero-bottom-fade { display: none; }
+
 
 /* Close button — absolute top-left, sits above the hero art area */
 .hgp-close-btn {
@@ -2084,6 +2073,7 @@ body::before {
 
 /* ── Header: cover + info ────────────────────────────────────────────────── */
 .hgp-header {
+  z-index: 10;
   display: flex;
   align-items: flex-end;
   gap: 12px;
