@@ -26,6 +26,7 @@
           <path d="M8 8l8 8M16 8l-8 8" stroke="white" stroke-width="2" stroke-linecap="round"/>
         </svg>
         <p class="text-white text-lg" style="font-family: ClashGroteskLocal, sans-serif">Connection failed.</p>
+        <p v-if="gdriveError" class="text-red-400 text-sm mt-1 max-w-xs">{{ gdriveError }}</p>
         <button class="onboard-cta mt-2" @click="router.replace('/onboard/setup')">
           <span class="onboard-cta-text">Back to Setup</span>
         </button>
@@ -37,7 +38,7 @@
 <script setup lang="ts">
 const route  = useRoute()
 const router = useRouter()
-const { handleCallback } = useGoogleDrive()
+const { handleCallback, error: gdriveError } = useGoogleDrive()
 
 const status = ref<'loading' | 'success' | 'error'>('loading')
 
@@ -45,23 +46,8 @@ onMounted(async () => {
   const code  = route.query.code as string | undefined
   const error = route.query.error as string | undefined
 
-  // Is this page running inside a popup opened by the main app?
-  const isPopup = typeof window !== 'undefined'
-    && !!window.opener
-    && !window.opener.closed
-
-  function notifyParent(type: 'gdrive:connected' | 'gdrive:error', message?: string) {
-    if (!isPopup) return
-    window.opener.postMessage({ type, message }, window.location.origin)
-  }
-
   if (error || !code) {
     status.value = 'error'
-    if (isPopup) {
-      await new Promise(r => setTimeout(r, 700))
-      notifyParent('gdrive:error', error ?? 'Access denied')
-      window.close()
-    }
     return
   }
 
@@ -69,22 +55,11 @@ onMounted(async () => {
   status.value = ok ? 'success' : 'error'
 
   if (ok) {
-    await new Promise(r => setTimeout(r, 500))
-    if (isPopup) {
-      notifyParent('gdrive:connected')
-      window.close()
-      return
-    }
-    // Fallback: full-redirect flow (popup was blocked)
+    // Brief success flash, then return to where the user was
+    await new Promise(r => setTimeout(r, 700))
     const returnPath = localStorage.getItem('etern:gdrive:return_path') ?? '/onboard/setup'
     localStorage.removeItem('etern:gdrive:return_path')
     void router.replace(returnPath)
-  } else {
-    if (isPopup) {
-      await new Promise(r => setTimeout(r, 800))
-      notifyParent('gdrive:error', 'Token exchange failed')
-      window.close()
-    }
   }
 })
 </script>

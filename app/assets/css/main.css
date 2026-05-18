@@ -543,6 +543,12 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+html {
+  /* Reserve space for fixed TopBar (top) and BottomBar (bottom) when
+     scrollIntoView is used for keyboard/controller navigation. */
+  scroll-padding-top: 60px;
+  scroll-padding-bottom: 72px;
+}
 body {
   @apply text-slate-50;
   min-height: 100%;

@@ -123,10 +123,9 @@
           <div class="input-row mt-2">
             <div class="input-field">
               <svg class="folder-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="currentColor"/></svg>
-              <input ref="romInput" class="input-text" type="text" placeholder="Choose a folder" readonly tabindex="-1" />
+              <input class="input-text" type="text" :value="romsFolder?.name ?? ''" placeholder="Choose a folder" readonly tabindex="-1" />
             </div>
-            <button type="button" class="browse-btn" :class="{ 'nav-focused': focusedRow === 1 }" @click="romFile?.click()">Browse</button>
-            <input ref="romFile" type="file" style="display:none" @change="onRomPicked" />
+            <button type="button" class="browse-btn" :class="{ 'nav-focused': focusedRow === 1 }" @click="browseRoms">Browse</button>
           </div>
 
           <!-- Google Drive connect (below ROMS input) -->
@@ -145,13 +144,7 @@
                 :disabled="gdrive.loading.value"
                 @click="gdrive.connect()"
               >
-                <!-- Google Drive icon (simplified) -->
-                <svg width="20" height="18" viewBox="0 0 87 77" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M6.5 64.5L22 38.5L37.5 64.5H6.5Z" fill="#4285F4"/>
-                  <path d="M49.5 64.5L65 38.5L80.5 64.5H49.5Z" fill="#34A853"/>
-                  <path d="M22 38.5L37.5 12.5H49.5L65 38.5H22Z" fill="#FBBC05"/>
-                  <path d="M37.5 64.5H49.5L65 38.5H22L37.5 64.5Z" fill="#EA4335"/>
-                </svg>
+                <img src="/google-drive.svg" width="20" height="20" alt="" aria-hidden="true" />
                 <span>{{ gdrive.loading.value ? 'Connecting…' : 'Connect Google Drive' }}</span>
               </button>
               <p class="gdrive-desc">Access your ROMS from Google Drive on every device</p>
@@ -159,7 +152,10 @@
             </template>
 
             <template v-else>
-              <div class="gdrive-connected">
+              <div
+                class="gdrive-connected"
+                :class="{ 'nav-focused': focusedRow === 2 }"
+              >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#22c55e"/><path d="M7 12.5l3.5 3.5L17 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span class="gdrive-connected-label">Google Drive connected</span>
                 <button type="button" class="gdrive-disconnect" @click="gdrive.disconnect()">Disconnect</button>
@@ -171,17 +167,16 @@
           </div>
 
           <!-- BIOS folder -->
-          <label class="folder-label mt-4">
+          <label class="folder-label mt-8">
             Add your <strong>BIOS</strong> folder
             <svg class="label-help-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="8.5" stroke="#9D9EA2" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-size="10" fill="#9D9EA2" font-family="InterLocal">?</text></svg>
           </label>
           <div class="input-row mt-2">
             <div class="input-field">
               <svg class="folder-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="currentColor"/></svg>
-              <input ref="biosInput" class="input-text" type="text" placeholder="Choose a folder" readonly tabindex="-1" />
+              <input class="input-text" type="text" :value="biosFolder?.name ?? ''" placeholder="Choose a folder" readonly tabindex="-1" />
             </div>
-            <button type="button" class="browse-btn" :class="{ 'nav-focused': focusedRow === 3 }" @click="biosFile?.click()">Browse</button>
-            <input ref="biosFile" type="file" style="display:none" @change="onBiosPicked" />
+            <button type="button" class="browse-btn" :class="{ 'nav-focused': focusedRow === 3 }" @click="browseBios">Browse</button>
           </div>
 
           <div class="step-spacer" />
@@ -261,6 +256,14 @@ const ROW_COUNT  = 5
 const focusedRow = ref(0)
 const focusedCol = ref(1)   // 0 = Back, 1 = Continue (only on row 4)
 
+// Scroll focused element into view whenever focus moves
+watch([focusedRow, focusedCol], () => {
+  nextTick(() => {
+    const el = document.querySelector<HTMLElement>('.nav-focused')
+    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  })
+})
+
 watch(focusedRow, (row) => {
   const isBrowse = row === 1 || row === 3
   setHints([
@@ -273,9 +276,9 @@ watch(focusedRow, (row) => {
 function navConfirm() {
   switch (focusedRow.value) {
     case 0: break                              // help link — future modal
-    case 1: romFile.value?.click(); break
-    case 2: gdrive.connect(); break
-    case 3: biosFile.value?.click(); break
+    case 1: browseRoms(); break
+    case 2: gdrive.isConnected.value ? gdrive.disconnect() : gdrive.connect(); break
+    case 3: browseBios(); break
     case 4: focusedCol.value === 0 ? goBack() : goNext(); break
   }
 }
@@ -291,21 +294,16 @@ setCustomNav({
   extra()   { /* help modal — future */ },
 })
 
-// ── Browse refs (file inputs hidden behind buttons) ───────────────────────────
-const romInput  = ref<HTMLInputElement | null>(null)
-const biosInput = ref<HTMLInputElement | null>(null)
-const romFile   = ref<HTMLInputElement | null>(null)
-const biosFile  = ref<HTMLInputElement | null>(null)
+// ── File picker + settings persistence ───────────────────────────────────────
+const { romsFolder, biosFolder, setRomsFolder, setBiosFolder } = useUserSettings()
 
-function onRomPicked(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (romInput.value && file)
-    romInput.value.value = file.webkitRelativePath || file.name
+async function browseRoms() {
+  const picked = await pickFolder()
+  if (picked) setRomsFolder(picked)
 }
 
-function onBiosPicked(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (biosInput.value && file)
-    biosInput.value.value = file.webkitRelativePath || file.name
+async function browseBios() {
+  const picked = await pickFolder()
+  if (picked) setBiosFolder(picked)
 }
 </script>

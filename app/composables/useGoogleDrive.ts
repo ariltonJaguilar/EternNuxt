@@ -22,8 +22,9 @@
  *                   in Capacitor's server config and in Google Console)
  */
 
-const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
-const SCOPE     = 'https://www.googleapis.com/auth/drive.readonly'
+const CLIENT_ID     = import.meta.env.VITE_GOOGLE_CLIENT_ID     as string | undefined
+const CLIENT_SECRET = import.meta.env.VITE_GOOGLE_CLIENT_SECRET as string | undefined
+const SCOPE         = 'https://www.googleapis.com/auth/drive.readonly'
 
 function getRedirectUri(): string {
   if (typeof window === 'undefined') return ''
@@ -97,6 +98,7 @@ async function getValidToken(): Promise<string | null> {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         client_id:     CLIENT_ID ?? '',
+        ...(CLIENT_SECRET ? { client_secret: CLIENT_SECRET } : {}),
         grant_type:    'refresh_token',
         refresh_token: tokens.refreshToken,
       }),
@@ -128,6 +130,8 @@ async function connect(): Promise<void> {
   try {
     const { verifier, challenge } = await generatePKCE()
     localStorage.setItem(K_VERIFIER, verifier)
+    // Store current path so the callback page can redirect back here
+    localStorage.setItem(K_RETURN, window.location.pathname + window.location.search)
 
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
     url.searchParams.set('client_id',             CLIENT_ID)
@@ -139,54 +143,8 @@ async function connect(): Promise<void> {
     url.searchParams.set('code_challenge',        challenge)
     url.searchParams.set('code_challenge_method', 'S256')
 
-    // Open as a popup so the user stays in the app
-    const w = screen.width  / 2
-    const h = screen.height / 2
-    const left = Math.round((screen.width  - 500) / 2)
-    const top  = Math.round((screen.height - 660) / 2)
-    const popup = window.open(
-      url.toString(),
-      'gdrive-oauth',
-      `width=500,height=660,left=${left},top=${top},scrollbars=yes,resizable=yes`,
-    )
-
-    if (!popup) {
-      // Popup blocked — fall back to full redirect
-      localStorage.setItem(K_RETURN, window.location.pathname + window.location.search)
-      window.location.href = url.toString()
-      return
-    }
-
-    function cleanup() {
-      clearInterval(timer)
-      window.removeEventListener('message', onMessage)
-      try { if (!popup.closed) popup.close() } catch { /* ignore */ }
-    }
-
-    function onMessage(ev: MessageEvent) {
-      if (ev.origin !== window.location.origin) return
-      if (ev.data?.type === 'gdrive:connected') {
-        cleanup()
-        _isConnected.value = true
-        _loading.value = false
-        try {
-          const f = localStorage.getItem(K_FOLDER)
-          if (f) _folder.value = JSON.parse(f)
-        } catch { /* ignore */ }
-      } else if (ev.data?.type === 'gdrive:error') {
-        cleanup()
-        _error.value = (ev.data as { message?: string }).message ?? 'Authentication failed'
-        _loading.value = false
-      }
-    }
-
-    window.addEventListener('message', onMessage)
-
-    // Detect if user closes the popup manually (no postMessage received)
-    const timer = setInterval(() => {
-      try { if (popup.closed) { cleanup(); _loading.value = false } }
-      catch { cleanup(); _loading.value = false }
-    }, 500)
+    // Full-page redirect — Google's COOP headers break popup flows
+    window.location.href = url.toString()
   } catch {
     _error.value = 'Failed to start Google authentication'
     _loading.value = false
@@ -199,7 +157,10 @@ async function connect(): Promise<void> {
  */
 async function handleCallback(code: string): Promise<boolean> {
   const verifier = localStorage.getItem(K_VERIFIER)
-  if (!verifier || !CLIENT_ID) return false
+  if (!verifier || !CLIENT_ID) {
+    _error.value = 'Missing PKCE verifier or client ID — please try connecting again'
+    return false
+  }
   try {
     const res = await fetch('https://oauth2.googleapis.com/token', {
       method:  'POST',
@@ -207,6 +168,7 @@ async function handleCallback(code: string): Promise<boolean> {
       body: new URLSearchParams({
         code,
         client_id:     CLIENT_ID,
+        ...(CLIENT_SECRET ? { client_secret: CLIENT_SECRET } : {}),
         redirect_uri:  getRedirectUri(),
         code_verifier: verifier,
         grant_type:    'authorization_code',
@@ -214,11 +176,15 @@ async function handleCallback(code: string): Promise<boolean> {
     })
     const data = await res.json() as {
       error?: string
+      error_description?: string
       access_token?: string
       refresh_token?: string
       expires_in?: number
     }
-    if (data.error || !data.access_token) return false
+    if (data.error || !data.access_token) {
+      _error.value = data.error_description ?? data.error ?? 'Token exchange failed'
+      return false
+    }
 
     const tokens: TokenSet = {
       accessToken:  data.access_token,
@@ -229,7 +195,8 @@ async function handleCallback(code: string): Promise<boolean> {
     localStorage.removeItem(K_VERIFIER)
     _isConnected.value = true
     return true
-  } catch {
+  } catch (e) {
+    _error.value = e instanceof Error ? e.message : 'Network error during token exchange'
     return false
   }
 }
