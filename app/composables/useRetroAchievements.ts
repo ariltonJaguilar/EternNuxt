@@ -212,6 +212,48 @@ export async function fetchGameAchievements(
 }
 
 
+export interface RaRecentGame {
+  gameId:          string
+  title:           string
+  consoleName:     string
+  imageIcon:       string   // full URL
+  lastPlayed:      string   // ISO-like date string
+  numAchievements: number   // total in game
+  numAchieved:     number   // earned by user (softcore)
+  score:           number   // points earned
+  maxScore:        number   // possible score
+}
+
+/**
+ * Fetch the logged-in user's recently played games from RetroAchievements.
+ * @param count how many to return (default 20)
+ */
+export async function fetchRecentlyPlayedGames(count = 20): Promise<RaRecentGame[]> {
+  const username = raLoggedUsername.value
+  const apiKey   = resolvedRaApiKey()
+  if (!isRaLoggedIn.value || !username || !apiKey) return []
+
+  try {
+    const url = `${RA_BASE}/API_GetUserRecentlyPlayedGames.php`
+      + `?u=${encodeURIComponent(username)}&c=${count}&y=${encodeURIComponent(apiKey)}`
+    const res = await fetch(url)
+    if (!res.ok) return []
+    const data = await res.json() as Array<Record<string, unknown>>
+    if (!Array.isArray(data)) return []
+    return data.map(g => ({
+      gameId:          String(g.GameID ?? ''),
+      title:           String(g.Title ?? ''),
+      consoleName:     String(g.ConsoleName ?? ''),
+      imageIcon:       `https://retroachievements.org${g.ImageIcon ?? ''}`,
+      lastPlayed:      String(g.LastPlayed ?? ''),
+      numAchievements: Number(g.NumPossibleAchievements ?? g.NumAchievements ?? 0),
+      numAchieved:     Number(g.NumAchievedSoftcore ?? g.NumAchieved ?? 0),
+      score:           Number(g.ScoreAchievedSoftcore ?? g.ScoreAchieved ?? 0),
+      maxScore:        Number(g.PossibleScore ?? 0),
+    }))
+  } catch { return [] }
+}
+
 /** Silently re-fetches the logged-in user's RA profile to update avatar / username. */
 export async function refreshRaProfile(): Promise<void> {
   if (!isRaLoggedIn.value || !raLoggedUsername.value) return
@@ -241,6 +283,7 @@ export function useRetroAchievements() {
     connectRaApiKey,
     disconnectRaApiKey,
     refreshRaProfile,
+    fetchRecentlyPlayedGames,
   }
 }
 
