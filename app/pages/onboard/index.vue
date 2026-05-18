@@ -19,7 +19,7 @@
           :aria-label="t('onboard.index.ctaAriaLabel')"
         >
           <span class="onboard-cta-text">{{ t('onboard.index.cta') }}</span>
-          <img src="/buttom-chevron-right.svg" alt="chevron" />
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M6 12H18.5M12.5 18L18.5 12L12.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
     </div>

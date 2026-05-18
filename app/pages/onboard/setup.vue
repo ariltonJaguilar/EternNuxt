@@ -98,9 +98,67 @@
       </div>
     </div>
 
-    <!-- Step content area (populated per step in future) -->
-    <div class="px-6 mt-8">
-      <!-- Step {{ currentStep + 1 }} content goes here -->
+    <!-- Step content — centred below the timeline, same padding on every step -->
+    <div class="flex flex-col items-center justify-center px-6 mt-8 pb-20">
+      <div class="w-full" style="max-width: 720px;">
+
+        <!-- ── Step 0: Folders ───────────────────────────────────────────── -->
+        <template v-if="isActive(0)">
+          <h2 class="step-title">Let's find your games</h2>
+
+          <p class="step-subtitle mt-3">First, we need to locate the location of your legally obtained retro games backups folder.</p>
+
+          <div class="flex items-center gap-3 mt-3">
+            <div class="help-circle !text-[#FCB27F] !border-[#FCB27F]">?</div>
+            <a class="help-link" href="#">How to organize my roms for Etern?</a>
+          </div>
+
+          <div class="step-spacer" />
+
+          <!-- ROMS folder -->
+          <label class="folder-label">
+            Add your <strong>ROMS</strong> folder
+            <svg class="label-help-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="8.5" stroke="#9D9EA2" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-size="10" fill="#9D9EA2" font-family="InterLocal">?</text></svg>
+          </label>
+          <div class="input-row mt-2">
+            <div class="input-field">
+              <svg class="folder-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="currentColor"/></svg>
+              <input ref="romInput" class="input-text" type="text" placeholder="Choose a folder" readonly tabindex="-1" />
+            </div>
+            <button type="button" class="browse-btn" @click="romFile?.click()">Browse</button>
+            <input ref="romFile" type="file" style="display:none" @change="onRomPicked" />
+          </div>
+
+          <!-- BIOS folder -->
+          <label class="folder-label mt-4">
+            Add your <strong>BIOS</strong> folder
+            <svg class="label-help-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="8.5" stroke="#9D9EA2" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-size="10" fill="#9D9EA2" font-family="InterLocal">?</text></svg>
+          </label>
+          <div class="input-row mt-2">
+            <div class="input-field">
+              <svg class="folder-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="currentColor"/></svg>
+              <input ref="biosInput" class="input-text" type="text" placeholder="Choose a folder" readonly tabindex="-1" />
+            </div>
+            <button type="button" class="browse-btn" @click="biosFile?.click()">Browse</button>
+            <input ref="biosFile" type="file" style="display:none" @change="onBiosPicked" />
+          </div>
+
+          <div class="step-spacer" />
+
+          <!-- Action buttons -->
+          <div class="step-buttons">
+            <button type="button" class="btn-back" @click="goBack">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M18 12H5.5M11.5 18L5.5 12L11.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Back
+            </button>
+            <button type="button" class="btn-continue" @click="goNext">
+              Continue
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M6 12H18.5M12.5 18L18.5 12L12.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </template>
+
+      </div>
     </div>
 
   </div>
@@ -160,4 +218,22 @@ setHints([
 ])
 setItems(1, goNext, goBack)
 // Escape and B/Circle are handled globally by useNavigation
+
+// ── Browse refs (file inputs hidden behind buttons) ───────────────────────────
+const romInput  = ref<HTMLInputElement | null>(null)
+const biosInput = ref<HTMLInputElement | null>(null)
+const romFile   = ref<HTMLInputElement | null>(null)
+const biosFile  = ref<HTMLInputElement | null>(null)
+
+function onRomPicked(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (romInput.value && file)
+    romInput.value.value = file.webkitRelativePath || file.name
+}
+
+function onBiosPicked(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (biosInput.value && file)
+    biosInput.value.value = file.webkitRelativePath || file.name
+}
 </script>

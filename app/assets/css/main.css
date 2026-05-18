@@ -284,6 +284,159 @@
   .timeline-step-label { display: inline-block; }
 }
 
+/* ─── Setup Step content ──────────────────────────────────────────────────── */
+
+.step-title {
+  font-family: FractulLocal, InterLocal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 32px;
+  color: #ffffff;
+  font-weight: 700;
+  line-height: 1.05;
+  margin: 0;
+}
+@screen lg { .step-title { font-size: 48px; } }
+
+.step-subtitle {
+  font-family: ClashGroteskLocal, InterLocal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  color: #9D9EA2;
+  line-height: 1.45;
+  margin: 0;
+}
+@screen lg { .step-subtitle { font-size: 20px; } }
+
+/* Help row: orange circle + underlined link */
+.help-circle {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1.5px solid #9D9EA2;
+  color: #9D9EA2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: InterLocal, monospace;
+  font-weight: 600;
+  font-size: 9px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.help-link {
+  font-family: ClashGroteskLocal, InterLocal, ui-sans-serif, sans-serif;
+  font-size: 14px;
+  color: var(--accentColor);
+  text-decoration: underline;
+  cursor: pointer;
+}
+@screen lg { .help-link { font-size: 16px; } }
+
+.step-spacer { height: 20px; }
+
+/* Folder label + inline help icon */
+.folder-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: InterLocal, ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  color: #D0D2D5;
+  line-height: 1;
+}
+.folder-label strong { font-weight: 700; color: #ffffff; }
+.label-help-icon { flex-shrink: 0; }
+
+/* Input row: text field + browse button side by side */
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.input-field {
+  flex: 1;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 8px;
+  min-width: 0;
+}
+.folder-icon {
+  width: 18px;
+  height: 18px;
+  color: rgba(255, 255, 255, 0.55);
+  flex-shrink: 0;
+}
+.input-text {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: InterLocal, ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  color: #64676C;
+  min-width: 0;
+}
+.input-text::placeholder { color: #64676C; }
+
+.browse-btn {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(236, 124, 13, 0.60);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accentColor);
+  font-family: FractulLocal, InterLocal, ui-sans-serif, sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Action buttons row */
+.step-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 20px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  color: #ffffff;
+  font-family: FractulLocal, InterLocal, ui-sans-serif, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-continue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 20px;
+  background: var(--accentColorBg);
+  border: 1px solid rgba(236, 124, 13, 0.12);
+  border-radius: 10px;
+  color: #ffffff;
+  font-family: FractulLocal, InterLocal, ui-sans-serif, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@screen lg {
+  .btn-back, .btn-continue { font-size: 22px; height: 52px; }
+}
+
 @screen lg {
   .timeline-step-label { font-size: 16px; }
 }
