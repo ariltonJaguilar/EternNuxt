@@ -31,10 +31,9 @@ function syncRaGameLists() {
       if (raLists.isSyncing.value) {
         toast.update(raLists.message.value, raLists.progress.value)
       } else if (raLists.done.value) {
-        toast.show(
+        toast.complete(
           'RA sync complete',
           `${raLists.syncedCount.value} systems updated`,
-          4000,
         )
         stopWatch()
       }
@@ -56,10 +55,9 @@ function runManualScan() {
       } else if (scanner.done.value) {
         const total   = scanner.results.value.reduce((a, r) => a + r.romCount, 0)
         const systems = scanner.results.value.length
-        toast.show(
+        toast.complete(
           'Scan complete',
           `${total} game${total !== 1 ? 's' : ''} across ${systems} system${systems !== 1 ? 's' : ''}`,
-          4000,
         )
         stopWatch()
       }

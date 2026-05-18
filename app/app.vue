@@ -73,10 +73,9 @@ function runAutoScan() {
       } else if (scanner.done.value) {
         const total   = scanner.results.value.reduce((a, r) => a + r.romCount, 0)
         const systems = scanner.results.value.length
-        toast.show(
+        toast.complete(
           'Scan complete',
           `${total} game${total !== 1 ? 's' : ''} across ${systems} system${systems !== 1 ? 's' : ''}`,
-          4000,
         )
         stopWatch()
       }
