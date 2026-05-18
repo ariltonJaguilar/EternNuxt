@@ -20,7 +20,7 @@
     <!-- ══ Retroachievements tab ══ -->
     <div v-if="activeTab === 'retro'" class="ach-retro">
 
-      <!-- Info row: user · score · recent game -->
+      <!-- Info row: user · softcore score · hardcore score · recent game -->
       <div class="ach-info-row">
 
         <!-- User card -->
@@ -37,43 +37,64 @@
               <path d="M4 20c0-4 3.58-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
             </svg>
           </div>
-          <div class="ach-user-info">
-            <div class="ach-user-name">{{ ra.raProfile.value?.User ?? ra.raLoggedUsername.value ?? '—' }}</div>
-          </div>
+          <div class="ach-user-name">{{ ra.raProfile.value?.User ?? ra.raLoggedUsername.value ?? '—' }}</div>
         </div>
 
-        <!-- Score card -->
+        <!-- Softcore score card -->
         <div class="ach-card ach-score-card">
+          <div class="ach-score-type">Softcore</div>
           <div class="ach-score-value">
-            <svg class="ach-score-icon" viewBox="0 0 16 16" fill="none" width="18" height="18">
+            <svg class="ach-score-icon" viewBox="0 0 16 16" fill="none" width="16" height="16">
               <path d="M8 1l1.96 3.97 4.38.64-3.17 3.09.75 4.35L8 10.77l-3.92 2.28.75-4.35L1.66 5.61l4.38-.64L8 1z" fill="var(--accentColor)"/>
             </svg>
-            {{ ra.raProfile.value?.TotalPoints ?? '—' }}
+            {{ Number(ra.raProfile.value?.TotalSoftcorePoints ?? ra.raProfile.value?.TotalPoints ?? 0).toLocaleString() }}
           </div>
           <div class="ach-score-label">Points</div>
           <div v-if="ra.raProfile.value?.Rank" class="ach-score-rank">
-            #{{ Number(ra.raProfile.value.Rank).toLocaleString() }} softscore rank
+            Rank #{{ Number(ra.raProfile.value.Rank).toLocaleString() }}
+          </div>
+        </div>
+
+        <!-- Hardcore score card -->
+        <div class="ach-card ach-score-card ach-score-card--hardcore">
+          <div class="ach-score-type">Hardcore</div>
+          <div class="ach-score-value ach-score-value--hc">
+            <svg class="ach-score-icon" viewBox="0 0 16 16" fill="none" width="16" height="16">
+              <path d="M8 1l1.96 3.97 4.38.64-3.17 3.09.75 4.35L8 10.77l-3.92 2.28.75-4.35L1.66 5.61l4.38-.64L8 1z" fill="rgba(255,255,255,0.7)"/>
+            </svg>
+            {{ Number(ra.raProfile.value?.TotalPoints ?? 0).toLocaleString() }}
+          </div>
+          <div class="ach-score-label">True Points</div>
+          <div v-if="ra.raProfile.value?.TotalRanked" class="ach-score-rank">
+            {{ Number(ra.raProfile.value.TotalRanked).toLocaleString() }} ranked users
           </div>
         </div>
 
         <!-- Recent game card -->
-        <div v-if="recentGames.length" class="ach-card ach-recent-card">
+        <div v-if="mostRecentGame" class="ach-card ach-recent-card">
           <div class="ach-recent-meta">
             <span class="ach-recent-badge">Played Recently</span>
-            <span class="ach-recent-date">{{ formatDate(recentGames[0].lastPlayed) }}</span>
+            <span class="ach-recent-date">{{ formatDate(mostRecentGame.lastPlayed) }}</span>
           </div>
           <div class="ach-recent-body">
-            <img :src="recentGames[0].imageIcon" class="ach-recent-cover" alt="Cover" />
+            <img :src="mostRecentGame.imageIcon" class="ach-recent-cover" alt="Cover" />
             <div class="ach-recent-info">
-              <div class="ach-recent-name">{{ recentGames[0].title }}</div>
-              <div class="ach-recent-console">{{ recentGames[0].consoleName }}</div>
+              <div class="ach-recent-name">{{ mostRecentGame.title }}</div>
+              <div class="ach-recent-console">{{ mostRecentGame.consoleName }}</div>
+              <!-- Progress bar -->
+              <div class="ach-game-bar-wrap" style="margin-top: 6px;">
+                <div class="ach-game-bar-fill" :style="{ width: gameProgress(mostRecentGame) + '%' }" />
+              </div>
               <div class="ach-recent-progress">
                 <span class="ach-recent-progress-count">
-                  {{ recentGames[0].numAchieved }}/{{ recentGames[0].numAchievements }} achievements
+                  {{ mostRecentGame.numAchieved }}/{{ mostRecentGame.numAchievements }}
                 </span>
-                <span class="ach-recent-progress-pts">{{ recentGames[0].score }} pts</span>
+                <span class="ach-recent-progress-pts">{{ mostRecentGame.score }} pts</span>
               </div>
             </div>
+            <svg class="ach-recent-arrow" viewBox="0 0 8 14" fill="none" width="8" height="14">
+              <path d="M1 1l6 6-6 6" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </div>
         </div>
         <div v-else-if="loadingRecent" class="ach-card ach-recent-card ach-card--loading">
@@ -85,7 +106,7 @@
 
       </div><!-- /ach-info-row -->
 
-      <!-- Recently Played section -->
+      <!-- Recently Played grid -->
       <div class="ach-section">
         <div class="ach-section-header">
           <h2 class="ach-section-title">Recently Played</h2>
@@ -98,21 +119,27 @@
         <div v-else-if="recentGames.length === 0" class="ach-games-empty">
           <p>No recently played games found.</p>
         </div>
-        <div v-else class="ach-games-row">
+        <div
+          v-else
+          ref="gridRef"
+          class="ach-games-grid"
+          :style="{ '--ach-cols': cols }"
+        >
           <div
-            v-for="game in recentGames"
+            v-for="(game, idx) in recentGames"
             :key="game.gameId"
+            :data-game-idx="idx"
             class="ach-game-card"
+            :class="{ 'ach-game-card--selected': selectedIdx === idx }"
+            @mouseenter="selectedIdx = idx"
+            @click="selectedIdx = idx"
           >
             <img :src="game.imageIcon" class="ach-game-cover" :alt="game.title" />
             <div class="ach-game-info">
               <div class="ach-game-title">{{ game.title }}</div>
               <div class="ach-game-console">{{ game.consoleName }}</div>
               <div class="ach-game-bar-wrap">
-                <div
-                  class="ach-game-bar-fill"
-                  :style="{ width: gameProgress(game) + '%' }"
-                />
+                <div class="ach-game-bar-fill" :style="{ width: gameProgress(game) + '%' }" />
               </div>
               <div class="ach-game-stats">
                 <span>{{ game.numAchieved }}/{{ game.numAchievements }}</span>
@@ -138,25 +165,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRetroAchievements, type RaRecentGame } from '~/composables/useRetroAchievements'
-import { useBottomBar } from '~/composables/useBottomBar'
+import { useBottomBar }    from '~/composables/useBottomBar'
+import { useInputManager } from '~/composables/useInputManager'
 
-const ra  = useRetroAchievements()
-const bar = useBottomBar()
+const ra    = useRetroAchievements()
+const bar   = useBottomBar()
+const input = useInputManager()
 
 bar.setNavMenu(true)
 bar.setHints([
-  { action: 'info',    label: 'Search',  side: 'left'  },
-  { action: 'options', label: 'Profile', side: 'left'  },
-  { action: 'confirm', label: 'Select',  side: 'right' },
-  { action: 'cancel',  label: 'Back',    side: 'right' },
+  { action: 'confirm', label: 'Select', side: 'right' },
+  { action: 'cancel',  label: 'Back',   side: 'right' },
 ])
 
 // ── Tabs ──────────────────────────────────────────────────────────────────────
 const TABS = [
   { id: 'retro', label: 'Retroachievements'    },
-  { id: 'steam', label: 'Steam Achievements'         },
+  { id: 'steam', label: 'Steam Achievements'   },
   { id: 'psn',   label: 'Playstation Trophies' },
   { id: 'xbox',  label: 'XBOX Achievements'    },
 ] as const
@@ -172,14 +199,7 @@ const avatarUrl = computed(() => {
   return pic ? `https://retroachievements.org${pic}` : null
 })
 
-const subtitle = computed(() => {
-  const pts  = ra.raProfile.value?.TotalPoints
-  const rank = ra.raProfile.value?.Rank
-  if (pts == null) return ''
-  const parts: string[] = [`${Number(pts).toLocaleString()} pts`]
-  if (rank) parts.push(`Rank #${Number(rank).toLocaleString()}`)
-  return parts.join(' · ')
-})
+const mostRecentGame = computed(() => recentGames.value[0] ?? null)
 
 function gameProgress(game: RaRecentGame): number {
   if (!game.numAchievements) return 0
@@ -193,10 +213,98 @@ function formatDate(raw: string): string {
   } catch { return raw }
 }
 
+// ── Responsive grid ───────────────────────────────────────────────────────────
+const gridRef      = ref<HTMLElement | null>(null)
+const gridWidth    = ref(360)
+
+const cols = computed(() => {
+  const w = gridWidth.value
+  if (w < 500)  return 1
+  if (w < 780)  return 2
+  if (w < 1100) return 3
+  return 4
+})
+
+let _resizeObs: ResizeObserver | null = null
+
+watch(gridRef, (el) => {
+  _resizeObs?.disconnect()
+  if (!el) return
+  _resizeObs = new ResizeObserver(entries => {
+    gridWidth.value = entries[0]?.contentRect.width ?? el.clientWidth
+  })
+  _resizeObs.observe(el)
+  gridWidth.value = el.clientWidth
+})
+
+// ── Grid navigation ───────────────────────────────────────────────────────────
+const selectedIdx = ref(0)
+
+watch(recentGames, () => { selectedIdx.value = 0 })
+
+function navigate(rowD: number, colD: number) {
+  const c     = cols.value
+  const total = recentGames.value.length
+  if (total === 0) return
+
+  const row = Math.floor(selectedIdx.value / c)
+  const col = selectedIdx.value % c
+
+  if (colD !== 0) {
+    const newCol = col + colD
+    if (newCol < 0 || newCol >= c) return
+    const ni = row * c + newCol
+    if (ni < total) { selectedIdx.value = ni; scrollToSelected() }
+    return
+  }
+
+  if (rowD !== 0) {
+    const ni = (row + rowD) * c + col
+    if (ni >= 0 && ni < total) { selectedIdx.value = ni; scrollToSelected() }
+  }
+}
+
+async function scrollToSelected() {
+  await nextTick()
+  const el = document.querySelector<HTMLElement>(`[data-game-idx="${selectedIdx.value}"]`)
+  el?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+}
+
+// ── Keyboard ──────────────────────────────────────────────────────────────────
+function onKey(e: KeyboardEvent) {
+  if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+  switch (e.code) {
+    case 'ArrowRight': e.preventDefault(); navigate(0,  1); break
+    case 'ArrowLeft':  e.preventDefault(); navigate(0, -1); break
+    case 'ArrowDown':  e.preventDefault(); navigate(1,  0); break
+    case 'ArrowUp':    e.preventDefault(); navigate(-1, 0); break
+  }
+}
+
+// ── Gamepad ───────────────────────────────────────────────────────────────────
+const _prevBtns = ref<Set<number>>(new Set())
+watch(input.pressedButtons, (buttons) => {
+  const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
+  for (const btn of newPresses) {
+    if (btn === 12) navigate(-1, 0)
+    if (btn === 13) navigate(1,  0)
+    if (btn === 14) navigate(0, -1)
+    if (btn === 15) navigate(0,  1)
+  }
+  _prevBtns.value = new Set(buttons)
+})
+
+// ── Lifecycle ─────────────────────────────────────────────────────────────────
 onMounted(async () => {
+  window.addEventListener('keydown', onKey)
   if (!ra.isRaLoggedIn.value) return
   loadingRecent.value = true
-  recentGames.value = await ra.fetchRecentlyPlayedGames(20)
+  recentGames.value = await ra.fetchRecentlyPlayedGames(100)
   loadingRecent.value = false
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKey)
+  _resizeObs?.disconnect()
 })
 </script>
