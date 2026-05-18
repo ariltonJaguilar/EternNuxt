@@ -1,16 +1,23 @@
 <template>
   <div class="topbar fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-3 lg:pr-10 h-14 bg-gradient-to-b from-black/40 to-transparent backdrop-blur-md">
 
-    <!-- Left: RA avatar button (or gray placeholder when not logged in) -->
-    <button class="topbar-avatar-btn" @click="profilePanel.open()" aria-label="Profile">
-      <img v-if="avatarUrl" :src="avatarUrl" class="topbar-avatar-img" :alt="username" />
-      <div v-else class="topbar-avatar-placeholder">
-        <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
-          <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M4 20c0-4 3.58-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-        </svg>
+    <!-- Left: RA avatar button + keyboard hint -->
+    <div class="flex items-center gap-2">
+      <button class="topbar-avatar-btn" @click="profilePanel.open()" aria-label="Profile">
+        <img v-if="avatarUrl" :src="avatarUrl" class="topbar-avatar-img" :alt="username" />
+        <div v-else class="topbar-avatar-placeholder">
+          <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+            <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M4 20c0-4 3.58-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </button>
+      <div class="topbar-profile-hint">
+        <kbd class="topbar-hint-key">P</kbd>
+        <span class="topbar-hint-sep">·</span>
+        <kbd class="topbar-hint-key">START+SELECT</kbd>
       </div>
-    </button>
+    </div>
 
     <!-- Right: time + network + battery -->
     <div class="flex items-center gap-5 md:gap-8 lg:gap-10">
@@ -77,14 +84,38 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useDeviceStatus }    from '~/composables/useDeviceStatus'
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
+import { useDeviceStatus }      from '~/composables/useDeviceStatus'
 import { useRetroAchievements } from '~/composables/useRetroAchievements'
-import { useProfilePanel }    from '~/composables/useProfilePanel'
+import { useProfilePanel }      from '~/composables/useProfilePanel'
+import { useInputManager }      from '~/composables/useInputManager'
 
 const { currentTime, batteryLevel, isCharging, wifiLevel, connectionType } = useDeviceStatus()
 const ra           = useRetroAchievements()
 const profilePanel = useProfilePanel()
+const input        = useInputManager()
+
+// ── Global profile panel toggle: P key + START+SELECT ─────────────────────────
+function onGlobalKey(e: KeyboardEvent) {
+  if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+  if (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault()
+    profilePanel.isOpen.value ? profilePanel.close() : profilePanel.open()
+  }
+}
+onMounted(() => window.addEventListener('keydown', onGlobalKey, true))
+onUnmounted(() => window.removeEventListener('keydown', onGlobalKey, true))
+
+const _startSelectActive = ref(false)
+watch(input.pressedButtons, (buttons) => {
+  const both = buttons.has(8) && buttons.has(9) // Select + Start
+  if (both && !_startSelectActive.value) {
+    _startSelectActive.value = true
+    profilePanel.isOpen.value ? profilePanel.close() : profilePanel.open()
+  } else if (!both) {
+    _startSelectActive.value = false
+  }
+})
 
 const avatarUrl = computed(() => {
   if (!ra.isRaLoggedIn.value || !ra.raLoggedUsername.value) return null
