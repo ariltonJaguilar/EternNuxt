@@ -152,6 +152,11 @@ function nextPage() {
 
 function onKeyDown(e: KeyboardEvent) {
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+  // If panel is open, only handle close keys
+  if (panelGame.value) {
+    if (e.code === 'Escape') { e.preventDefault(); panelGame.value = null }
+    return
+  }
   switch (e.code) {
     case 'ArrowRight': e.preventDefault(); navigate(0,  1); break
     case 'ArrowLeft':  e.preventDefault(); navigate(0, -1); break
@@ -170,6 +175,8 @@ const _prevButtons = ref<Set<number>>(new Set())
 watch(input.pressedButtons, (buttons) => {
   const newPresses = [...buttons].filter(b => !_prevButtons.value.has(b))
   for (const btn of newPresses) {
+    if (btn === 1 && panelGame.value) { panelGame.value = null; continue }  // B = close panel
+    if (panelGame.value) continue                                             // block grid nav while panel open
     if (btn === 0)  openSelected()         // A / Cross
     if (btn === 12) navigate(-1, 0)        // D-pad Up
     if (btn === 13) navigate(1,  0)        // D-pad Down
@@ -214,19 +221,20 @@ const selectedMetaParts = computed((): string[] => {
   return parts
 })
 
-// ── Game detail drawer ────────────────────────────────────────────────────────
+// ── Game panel + detail drawer ───────────────────────────────────────────────
 
-const openGame = ref<{ systemId: string; systemName: string; romName: string } | null>(null)
+const panelGame = ref<{ systemId: string; systemName: string; romName: string } | null>(null)
+const openGame  = ref<{ systemId: string; systemName: string; romName: string } | null>(null)
 
 function openSelected() {
   const item = pageItems.value[selectedIndex.value]
-  if (item) openGame.value = { ...item }
+  if (item) panelGame.value = { ...item }
 }
 
 function openItem(i: number) {
   selectedIndex.value = i
   const item = pageItems.value[i]
-  if (item) openGame.value = { ...item }
+  if (item) panelGame.value = { ...item }
 }
 
 // ── Touch swipe for page change ───────────────────────────────────────────────
@@ -361,7 +369,20 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
 
     </div>
 
-    <!-- Game detail drawer -->
+    <!-- Home game panel (quick-action side panel) -->
+    <Teleport to="body">
+      <HomeGamePanel
+        v-if="panelGame"
+        :system-id="panelGame.systemId"
+        :system-name="panelGame.systemName"
+        :rom-name="panelGame.romName"
+        @close="panelGame = null"
+        @open-detail="openGame = { ...panelGame! }; panelGame = null"
+        @achievements="navigateTo('/achievements'); panelGame = null"
+      />
+    </Teleport>
+
+    <!-- Game detail drawer (opened from panel → View in Library) -->
     <Teleport to="body">
       <GameDetailDrawer
         v-if="openGame"
