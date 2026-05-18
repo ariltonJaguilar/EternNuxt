@@ -2,6 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Remove browser focus ring on mouse/touch clicks; keep it for keyboard navigation */
+*:focus:not(:focus-visible) {
+  outline: none !important;
+}
+
+/* WebKit/Capacitor fallback: suppress native outline on all interactive elements
+   (the app has its own custom focus indicators) */
+button:focus,
+a:focus,
+input:focus,
+select:focus,
+textarea:focus,
+[tabindex]:focus {
+  outline: none;
+}
+
 /* Local Inter font for TopBar time and battery percent */
 @font-face {
   font-family: 'InterLocal';
