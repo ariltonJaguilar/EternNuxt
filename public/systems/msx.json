@@ -1,0 +1,191 @@
+{
+    "system": {
+        "id": "msx",
+        "name": "MSX",
+        "short_name": "MSX",
+        "details": {
+            "manufacturer": "Various",
+            "release_date": "1983-06-27",
+            "description": {
+                "enEN": "MSX is a standardized home computer architecture, announced by Microsoft and ASCII Corporation on June 16, 1983."
+            },
+            "generation": null,
+            "type": "computer"
+        },
+        "ids": {
+            "screenscraper": 113,
+            "retroachievements": 29
+        },
+        "folders": [
+            "msx"
+        ],
+        "colors": [
+            "#30343f",
+            "#d5d0cd"
+        ],
+        "extensions": [
+            "cas",
+            "col",
+            "dsk",
+            "fdi",
+            "m3u",
+            "mx1",
+            "mx2",
+            "ri",
+            "rom",
+            "sc",
+            "sg",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "Standalone MsxEmu",
+            "unique_id": "msx.com.explusalpha.MsxEmu",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.explusalpha.MsxEmu/com.imagine.BaseActivity -a android.intent.action.VIEW -d {file.path} -t application/zip --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 fMSX",
+            "unique_id": "msx.ra64.fmsx",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"fmsx\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 blueMSX",
+            "unique_id": "msx.ra64.bluemsx",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"bluemsx\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 fMSX",
+            "unique_id": "msx.ra32.fmsx",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"fmsx\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 blueMSX",
+            "unique_id": "msx.ra32.bluemsx",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"bluemsx\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch fMSX",
+            "unique_id": "msx.ra.fmsx",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"fmsx\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L fmsx_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L fmsx_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L fmsx_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch blueMSX",
+            "default": true,
+            "unique_id": "msx.ra.bluemsx",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"bluemsx\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L bluemsx_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L bluemsx_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L bluemsx_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch FBNeo",
+            "unique_id": "msx.ra.fbneo",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"fbneo\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L fbneo_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L fbneo_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L fbneo_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 FBNeo",
+            "unique_id": "msx.ra64.fbneo",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"fbneo\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 FBNeo",
+            "unique_id": "msx.ra32.fbneo",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"fbneo\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "msx.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

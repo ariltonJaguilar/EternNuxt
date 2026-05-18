@@ -540,7 +540,7 @@
         <template v-if="isActive(3)">
           <div class="flex flex-col items-center justify-center text-center gap-6 py-8">
 
-            <!-- Joystick image -->
+            <!-- Joystick image (always visible) -->
             <img
               src="/onboard-joystick.png"
               width="160"
@@ -550,24 +550,51 @@
               draggable="false"
             />
 
-            <!-- Title -->
-            <h2 class="step-title mt-2">{{ t('onboard.setup.scanLibrary.title') }}</h2>
+            <!-- ── IDLE: title + subtitle + button ── -->
+            <template v-if="scanState === 'idle'">
+              <h2 class="step-title mt-2">{{ t('onboard.setup.scanLibrary.title') }}</h2>
+              <p class="step-subtitle" style="max-width:560px;">{{ t('onboard.setup.scanLibrary.subtitle') }}</p>
+              <button
+                type="button"
+                class="btn-finish mt-4"
+                :class="{ 'nav-focused': focusedRow === 0 }"
+                @click="startScan"
+              >
+                {{ t('onboard.setup.scanLibrary.finish') }}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M6 12H18.5M12.5 18L18.5 12L12.5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </template>
 
-            <!-- Subtitle -->
-            <p class="step-subtitle" style="max-width:560px;">{{ t('onboard.setup.scanLibrary.subtitle') }}</p>
+            <!-- ── SCANNING: progress bar ── -->
+            <template v-else-if="scanState === 'scanning'">
+              <p class="step-subtitle" style="max-width:480px;">{{ t('onboard.setup.scanLibrary.scanning') }}</p>
 
-            <!-- Finish CTA -->
-            <button
-              type="button"
-              class="btn-finish mt-4"
-              :class="{ 'nav-focused': focusedRow === 0 }"
-              @click="goNext"
-            >
-              {{ t('onboard.setup.scanLibrary.finish') }}
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-                <path d="M6 12H18.5M12.5 18L18.5 12L12.5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
+              <!-- Track -->
+              <div style="width:480px; max-width:100%; height:8px; border-radius:4px; background:rgba(255,255,255,0.1); overflow:hidden;">
+                <div
+                  :style="{
+                    width: scanner.progress.value + '%',
+                    height: '100%',
+                    background: 'var(--accentColorBg)',
+                    borderRadius: '4px',
+                    transition: 'width 0.4s ease',
+                  }"
+                />
+              </div>
+
+              <!-- Current system message -->
+              <p style="font-family: InterLocal, ui-sans-serif, sans-serif; font-size:13px; color:#64676C; max-width:480px; min-height:20px;">
+                {{ scanner.message.value }}
+              </p>
+            </template>
+
+            <!-- ── DONE: summary ── -->
+            <template v-else>
+              <h2 class="step-title mt-2">{{ scanSummaryTitle }}</h2>
+              <p class="step-subtitle" style="max-width:560px;">{{ scanSummarySubtitle }}</p>
+            </template>
 
           </div>
         </template>
@@ -617,6 +644,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { usePlatform } from '~/composables/usePlatform'
+import { useRomScanner } from '~/composables/useRomScanner'
 
 const { t } = useI18n()
 const { platform, detectPlatform } = usePlatform()
@@ -714,6 +742,34 @@ const raError        = ref<string | null>(null)
 // ── Step 3 — Scan Library ─────────────────────────────────────────────────────
 // Rows: 0=finish button
 const ROW_COUNT_3 = 1
+
+const scanner = useRomScanner()
+type ScanState = 'idle' | 'scanning' | 'done'
+const scanState = ref<ScanState>('idle')
+
+const scanSummaryTitle = computed(() => {
+  const total = scanner.results.value.reduce((a, r) => a + r.romCount, 0)
+  return total === 0
+    ? t('onboard.setup.scanLibrary.scanNone')
+    : t('onboard.setup.scanLibrary.scanDone', {
+        count:   total,
+        systems: scanner.results.value.length,
+      })
+})
+const scanSummarySubtitle = computed(() =>
+  scanner.results.value
+    .map(r => `${r.systemName}: ${r.romCount}`)
+    .join(' · '),
+)
+
+async function startScan() {
+  if (scanState.value !== 'idle') return
+  scanState.value = 'scanning'
+  await scanner.scan()
+  scanState.value = 'done'
+  // Auto-navigate to home after showing summary
+  setTimeout(() => goNext(), 2000)
+}
 
 // ── Virtual keyboard (gamepad only) ──────────────────────────────────────────
 type EditingField = 'username' | 'password' | 'ra-username' | 'ra-apikey'
@@ -974,7 +1030,10 @@ setCustomNav({
     if (currentStep.value === 0) navConfirmStep0()
     else if (currentStep.value === 1) navConfirmStep1()
     else if (currentStep.value === 2) navConfirmStep2()
-    else if (currentStep.value === 3) goNext()
+    else if (currentStep.value === 3) {
+      if (scanState.value === 'idle') startScan()
+      else if (scanState.value === 'done') goNext()
+    }
   },
   cancel() {
     if (editingField.value) { editingField.value = null; return }

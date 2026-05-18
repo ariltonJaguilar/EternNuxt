@@ -1,0 +1,203 @@
+{
+    "system": {
+        "id": "c64",
+        "name": "Commodore 64",
+        "short_name": "C64",
+        "details": {
+            "manufacturer": "Commodore",
+            "release_date": "1982-08-01",
+            "description": {
+                "enEN": "The Commodore 64, also known as the C64 or the CBM 64, is an 8-bit home computer introduced in January 1982 by Commodore International."
+            },
+            "generation": null,
+            "type": "computer"
+        },
+        "ids": {
+            "screenscraper": 66,
+            "retroachievements": null
+        },
+        "folders": [
+            "c64",
+            "Commodore 64"
+        ],
+        "colors": [
+            "#A1887F",
+            "#D7CCC8"
+        ],
+        "extensions": [
+            "bin",
+            "crt",
+            "d64",
+            "d6z",
+            "d71",
+            "d7z",
+            "d80",
+            "d81",
+            "d82",
+            "d8z",
+            "g41",
+            "g4z",
+            "g64",
+            "g6z",
+            "gz",
+            "lnx",
+            "p00",
+            "prg",
+            "t64",
+            "tap",
+            "x64",
+            "x6z",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "Standalone C64.emu",
+            "unique_id": "c64.com.explusalpha.C64Emu",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.explusalpha.C64Emu/com.imagine.BaseActivity -a android.intent.action.VIEW -d {file.path} -t application/zip"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 vice_x64sc",
+            "unique_id": "c64.ra64.vice_x64sc",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"vice_x64sc\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 vice_x64",
+            "unique_id": "c64.ra64.vice_x64",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"vice_x64\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 frodo",
+            "unique_id": "c64.ra64.frodo",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"frodo\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 vice_x64sc",
+            "unique_id": "c64.ra32.vice_x64sc",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"vice_x64sc\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 vice_x64",
+            "unique_id": "c64.ra32.vice_x64",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"vice_x64\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 frodo",
+            "unique_id": "c64.ra32.frodo",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"frodo\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch vice_x64sc",
+            "unique_id": "c64.ra.vice_x64sc",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"vice_x64sc\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L vice_x64sc_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L vice_x64sc_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L vice_x64sc_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch vice_x64",
+            "default": true,
+            "unique_id": "c64.ra.vice_x64",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"vice_x64\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L vice_x64_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L vice_x64_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L vice_x64_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch frodo",
+            "unique_id": "c64.ra.frodo",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"frodo\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L frodo_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L frodo_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L frodo_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "c64.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

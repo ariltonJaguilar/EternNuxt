@@ -1,0 +1,78 @@
+{
+    "system": {
+        "id": "duck",
+        "name": "Mega Duck",
+        "short_name": "Duck",
+        "details": {
+            "manufacturer": "Welback Holdings",
+            "release_date": "1993-01-01",
+            "description": {
+                "enEN": "The Mega Duck (also known as Cougar Boy) is a handheld game console that was produced by Welback Holdings and released in 1993."
+            },
+            "generation": 4,
+            "type": "handheld"
+        },
+        "ids": {
+            "screenscraper": 90,
+            "retroachievements": 69
+        },
+        "folders": [
+            "megaduck",
+            "Mega Duck"
+        ],
+        "colors": [
+            "#FFF176",
+            "#424242"
+        ],
+        "extensions": [
+            "bin",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 SameDuck",
+            "unique_id": "duck.ra64.sameduck",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"sameduck\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 SameDuck",
+            "unique_id": "duck.ra32.sameduck",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"sameduck\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch SameDuck",
+            "default": true,
+            "unique_id": "duck.ra.sameduck",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"sameduck\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L sameduck_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L sameduck_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L sameduck_libretro.dylib \"{file.path}\""
+                }
+            }
+        }
+    ]
+}

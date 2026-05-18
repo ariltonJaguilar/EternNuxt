@@ -1,0 +1,87 @@
+{
+    "system": {
+        "id": "x1",
+        "name": "Sharp X1",
+        "short_name": "X1",
+        "details": {
+            "manufacturer": "Sharp",
+            "release_date": "1982-04-23",
+            "description": {
+                "enEN": "The Sharp X1 is a home computer that was released by Sharp Corporation in 1982. It is a 8-bit computer that was based on the Zilog Z80 processor."
+            },
+            "generation": null,
+            "type": "computer"
+        },
+        "ids": {
+            "screenscraper": 220,
+            "retroachievements": null
+        },
+        "folders": [
+            "x1",
+            "Sharp X1"
+        ],
+        "colors": [
+            "#F44336",
+            "#000000"
+        ],
+        "extensions": [
+            "2hd",
+            "88d",
+            "cmd",
+            "d88",
+            "dim",
+            "dup",
+            "hdf",
+            "hdm",
+            "img",
+            "m3u",
+            "xdf",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 X1",
+            "unique_id": "x1.ra64.x1",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO x1  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 X1",
+            "unique_id": "x1.ra32.x1",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO x1  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch X1",
+            "unique_id": "x1.ra.x1",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO x1  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L x1_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L x1_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L x1_libretro.dylib \"{file.path}\""
+                }
+            }
+        }
+    ]
+}

@@ -1,0 +1,78 @@
+{
+    "system": {
+        "id": "pico",
+        "name": "Sega Pico",
+        "short_name": "Pico",
+        "details": {
+            "manufacturer": "Sega",
+            "release_date": "1993-10-01",
+            "description": {
+                "enEN": "The Sega Pico is a home video game console released by Sega in 1993."
+            },
+            "generation": 4,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 250,
+            "retroachievements": null
+        },
+        "folders": [
+            "pico",
+            "Sega Pico"
+        ],
+        "colors": [
+            "#FFEB3B",
+            "#42A5F5"
+        ],
+        "extensions": [
+            "md",
+            "7z",
+            "zip"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 Picodrive",
+            "unique_id": "pico.ra64.picodrive",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO picodrive  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Picodrive",
+            "unique_id": "pico.ra32.picodrive",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO picodrive  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch Picodrive",
+            "default": true,
+            "unique_id": "pico.ra.picodrive",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO picodrive  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L picodrive_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L picodrive_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L picodrive_libretro.dylib \"{file.path}\""
+                }
+            }
+        }
+    ]
+}

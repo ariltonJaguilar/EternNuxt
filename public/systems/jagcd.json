@@ -1,0 +1,51 @@
+{
+    "system": {
+        "id": "jagcd",
+        "name": "Atari Jaguar CD",
+        "short_name": "JCD",
+        "details": {
+            "manufacturer": "Atari",
+            "release_date": "1995-09-21",
+            "description": {
+                "enEN": ""
+            },
+            "generation": 5,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 171,
+            "retroachievements": null
+        },
+        "folders": [
+            "jagcd",
+            "atarijaguarcd",
+            "Atari Jaguar CD"
+        ],
+        "colors": [
+            "#424242",
+            "#9E9E9E"
+        ],
+        "extensions": [
+            "cue",
+            "cdi"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "Standalone BigPEmu",
+            "default": true,
+            "unique_id": "jagcd.jaguarcd.bigpe.bigpemu",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "windows": {
+                    "executable": "bigpemu.exe",
+                    "args": "\"{file.path}\""
+                },
+                "linux": {
+                    "executable": "bigpemu",
+                    "args": "\"{file.path}\""
+                }
+            }
+        }
+    ]
+}

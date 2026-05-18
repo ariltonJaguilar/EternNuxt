@@ -77,7 +77,10 @@
       "scanLibrary": {
         "title": "All done. Now go Eternalize your Gaming",
         "subtitle": "Your library will be scanned and matched with artwork, metadata and achievements. This may take a few minutes.",
-        "finish": "Finish and Scan Library"
+        "finish": "Finish and Scan Library",
+        "scanning": "Scanning your library…",
+        "scanDone": "Found {count} games across {systems} systems",
+        "scanNone": "No games found. You can add games to any console later."
       }
     }
   },

@@ -1,0 +1,111 @@
+{
+    "system": {
+        "id": "aw",
+        "name": "Atomiswave",
+        "short_name": "AW",
+        "details": {
+            "manufacturer": "Sammy",
+            "release_date": "2003-01-01",
+            "description": {
+                "enEN": "The Atomiswave is a custom arcade system board and cabinet from Sammy Corporation."
+            },
+            "generation": 6,
+            "type": "arcade"
+        },
+        "ids": {
+            "screenscraper": 53,
+            "retroachievements": 27
+        },
+        "folders": [
+            "aw",
+            "Atomiswave"
+        ],
+        "colors": [
+            "#FFAB91",
+            "#1E88E5"
+        ],
+        "extensions": [
+            "zip",
+            "7z",
+            "lst",
+            "bin",
+            "dat",
+            "chd"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "Standalone Redream",
+            "unique_id": "aw.io.recompiled.redream",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n io.recompiled.redream/.MainActivity -a android.intent.action.VIEW -d \"{file.uri}\""
+                }
+            }
+        },
+        {
+            "name": "Standalone Reicast",
+            "unique_id": "aw.com.reicast.emulator",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.reicast.emulator/.MainActivity -a android.intent.action.VIEW -d \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "Standalone Flycast",
+            "unique_id": "aw.com.flycast.emulator",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.flycast.emulator/com.flycast.emulator.MainActivity -a android.intent.action.VIEW -d \"{file.uri}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Flycast",
+            "unique_id": "aw.ra64.flycast",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"flycast\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Flycast",
+            "unique_id": "aw.ra32.flycast",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"flycast\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Flycast",
+            "default": true,
+            "unique_id": "aw.ra.flycast",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"flycast\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L flycast_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L flycast_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L flycast_libretro.dylib \"{file.path}\""
+                }
+            }
+        }
+    ]
+}

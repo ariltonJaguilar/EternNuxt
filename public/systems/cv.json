@@ -1,0 +1,195 @@
+{
+    "system": {
+        "id": "cv",
+        "name": "ColecoVision",
+        "short_name": "CV",
+        "details": {
+            "manufacturer": "Coleco",
+            "release_date": "1982-08-01",
+            "description": {
+                "enEN": "The ColecoVision is a second-generation home video-game console developed by Coleco Industries and released in August 1982."
+            },
+            "generation": 2,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 48,
+            "retroachievements": 44
+        },
+        "folders": [
+            "cv",
+            "coleco",
+            "ColecoVision"
+        ],
+        "colors": [
+            "#424242",
+            "#FAFAFA"
+        ],
+        "extensions": [
+            "cas",
+            "col",
+            "dsk",
+            "m3u",
+            "mx1",
+            "mx2",
+            "ri",
+            "rom",
+            "sc",
+            "sg",
+            "cv",
+            "bin",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 BlueMSX",
+            "unique_id": "cv.ra64.bluemsx",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"bluemsx\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 GearColeco",
+            "unique_id": "cv.ra64.gearcoleco",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"gearcoleco\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 BlueMSX",
+            "unique_id": "cv.ra32.bluemsx",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"bluemsx\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 GearColeco",
+            "unique_id": "cv.ra32.gearcoleco",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"gearcoleco\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch BlueMSX",
+            "default": true,
+            "unique_id": "cv.ra.bluemsx",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"bluemsx\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L bluemsx_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L bluemsx_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L bluemsx_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch GearColeco",
+            "unique_id": "cv.ra.gearcoleco",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"gearcoleco\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L gearcoleco_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L gearcoleco_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L gearcoleco_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "Standalone RAMeka",
+            "unique_id": "cv.ramek",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "windows": {
+                    "executable": "RAmeka.exe",
+                    "args": "\"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch FBNeo",
+            "unique_id": "cv.ra.fbneo",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"fbneo\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L fbneo_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L fbneo_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L fbneo_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 FBNeo",
+            "unique_id": "cv.ra64.fbneo",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"fbneo\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 FBNeo",
+            "unique_id": "cv.ra32.fbneo",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"fbneo\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "cv.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}
