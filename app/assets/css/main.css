@@ -1987,7 +1987,7 @@ body::before {
   animation: hgp-fade-in 0.18s ease;
 }
 
-/* Panel — right side, 8px margin, fully rounded; hero image embedded as bg layer */
+/* Panel — right side, 8px margin, fully rounded */
 .hgp-panel {
   position: fixed;
   top: calc(var(--topbar-h) + 8px);
@@ -1997,20 +1997,10 @@ body::before {
   z-index: 161;
   display: flex;
   flex-direction: column;
-  /*
-   * Multi-layer background:
-   *  1) gradient: light at top (shows blurred home art), opaque by 220px
-   *  2) hero image (set via --hgp-hero CSS variable)
-   *  3) fallback glass color (shown where gradient is semi-transparent / no hero)
-   * Because all three are on the SAME element, there is NO seam or sharp line.
-   * backdrop-filter (below) blurs the home content directly (overlay does not
-   * cover this column), creating the true frosted-glass look.
-   */
-  background:
-    rgba(0, 0, 0, 0.407);
+  background: rgba(255, 255, 255, 0.071);
   backdrop-filter: blur(28px) saturate(160%);
   -webkit-backdrop-filter: blur(28px) saturate(160%);
-  border: 1px solid rgba(255,255,255,0.10);
+  border: 1px solid rgba(255, 255, 255, 0);
   border-radius: 16px;
   overflow: hidden;
   animation: hgp-slide-in 0.22s cubic-bezier(0.32, 0.72, 0, 1);
@@ -2019,7 +2009,47 @@ body::before {
 @keyframes hgp-fade-in  { from { opacity: 0 } to { opacity: 1 } }
 @keyframes hgp-slide-in { from { transform: translateX(110%); opacity: 0 } to { transform: translateX(0); opacity: 1 } }
 
-/* ── Hero art — embedded in panel background above; no DOM element needed ───── */
+/* ── Hero section — scrolls with content; image bg → video after 2 s ───────────── */
+.hgp-hero-section {
+  position: relative;
+  width: 100%;
+  height: 170px;
+  flex-shrink: 0;
+  background-size: cover;
+  background-position: center top;
+  /* Fade to transparent at the bottom so the panel's frosted glass shows through */
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 35%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0%, black 35%, transparent 100%);
+}
+
+/* Hero video fills the section, fades in on top of the image */
+.hgp-hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 1;
+}
+.hgp-hero-video-enter-active { transition: opacity 0.5s ease; }
+.hgp-hero-video-enter-from   { opacity: 0; }
+
+/* Bottom gradient: fades hero into the panel’s dark background */
+.hgp-hero-bottom-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(14,14,18,0.00)  0%,
+    rgba(14,14,18,0.00) 30%,
+    rgba(14,14,18,0.55) 65%,
+    rgba(14,14,18,0.88) 85%,
+    rgba(14,14,18,1.00) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
 
 /* Close button — absolute top-left, sits above the hero art area */
 .hgp-close-btn {
@@ -2041,7 +2071,7 @@ body::before {
 }
 .hgp-close-btn:hover { background: rgba(0,0,0,0.5); color: #fff; }
 
-/* ── Scrollable content — pushed below hero art area ────────────────────── */
+/* ── Scrollable content ──────────────────────────────────────────────────── */
 .hgp-content {
   position: relative;
   z-index: 1;
@@ -2050,7 +2080,6 @@ body::before {
   -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
-  padding-top: 120px;  /* clear the hero image gradient area */
 }
 
 /* ── Header: cover + info ────────────────────────────────────────────────── */
@@ -2209,7 +2238,7 @@ body::before {
   background: var(--accentColor);
   border: none;
   border-radius: 10px;
-  color: rgba(236,124,13,0.5);
+  color: #fff;
   font-family: FractulLocal, ui-sans-serif, sans-serif;
   font-size: 18px;
   font-weight: 700;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useGameScraper } from '~/composables/useGameScraper'
 import { useFavorites }   from '~/composables/useFavorites'
 import { useEmulator }    from '~/composables/useEmulator'
@@ -67,6 +67,27 @@ const gameTitle = computed(() => {
 const systemLabel = computed(() =>
   scraped.value?.ssSystemName ?? props.systemName,
 )
+
+// ── Hero video (2 s delay, same pattern as GameDetailDrawer) ─────────────────
+
+const videoUrl = computed(() =>
+  scraped.value?.mediaUrls?.['video'] || scraped.value?.mediaUrls?.['video-normalized'] || null
+)
+const showVideo = ref(false)
+const videoRef  = ref<HTMLVideoElement | null>(null)
+let _videoTimer: ReturnType<typeof setTimeout> | null = null
+
+watch(videoUrl, (url) => {
+  if (_videoTimer) clearTimeout(_videoTimer)
+  showVideo.value = false
+  if (url) {
+    _videoTimer = setTimeout(() => { showVideo.value = true }, 2000)
+  }
+}, { immediate: true })
+
+watch(showVideo, (val) => {
+  if (val) nextTick(() => { videoRef.value?.play().catch(() => {}) })
+})
 
 // ── 3-dot dropdown — open state (behaviour overridden in nav section below) ──
 
@@ -160,7 +181,10 @@ onMounted(() => {
   window.addEventListener('keydown', onKeyDown, true)
   loadAchievements()
 })
-onUnmounted(() => window.removeEventListener('keydown', onKeyDown, true))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeyDown, true)
+  if (_videoTimer) clearTimeout(_videoTimer)
+})
 
 // ── Gamepad ───────────────────────────────────────────────────────────────────
 
@@ -207,24 +231,38 @@ function removeFromHome() {
     <!-- Overlay: right side of screen only, with margins -->
     <div class="hgp-overlay" @click="emit('close')" />
 
-    <!-- Panel: hero art set as CSS background via --hgp-hero variable -->
+    <!-- Panel -->
     <div
       class="hgp-panel"
-      :style="heroUrl ? { '--hgp-hero': `url('${heroUrl}')` } : {}"
       @click.stop="closeDropdown"
     >
 
-      <!-- Close button — absolute top-left, above the hero art -->
+      <!-- Close button — absolute top-right, always visible -->
       <button class="hgp-close-btn" @click="emit('close')" aria-label="Close">
         <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
           <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
       </button>
 
-      <!-- Scrollable content — shifted down below hero -->
+      <!-- Scrollable content -->
       <div class="hgp-content">
 
-        <!-- Cover + info -->
+        <!-- Hero section: image bg → video after 2 s; bottom gradient fuses with panel -->
+        <div
+          class="hgp-hero-section"
+          :style="heroUrl ? { backgroundImage: `url('${heroUrl}')` } : {}"
+        >
+          <Transition name="hgp-hero-video">
+            <video
+              v-if="showVideo && videoUrl"
+              ref="videoRef"
+              :src="videoUrl"
+              class="hgp-hero-video"
+              autoplay loop muted playsinline
+            />
+          </Transition>
+          <div class="hgp-hero-bottom-fade" />
+        </div>
         <div class="hgp-header">
           <div class="hgp-cover-wrap">
             <img v-if="coverUrl" :src="coverUrl" class="hgp-cover" :alt="gameTitle" draggable="false" />
