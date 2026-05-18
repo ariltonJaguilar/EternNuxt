@@ -110,6 +110,12 @@ function _pollGamepadNav() {
     }
   }
 
+  // Right analog stick — proportional page scroll (no cooldown, continuous)
+  const rx = gp.axes[2] ?? 0
+  const ry = gp.axes[3] ?? 0
+  if (Math.abs(ry) > 0.15) window.scrollBy(0, ry * 25)
+  if (Math.abs(rx) > 0.15) window.scrollBy(rx * 15, 0)
+
   _prevGpButtons = buttons
 }
 
@@ -119,6 +125,18 @@ function _initNavigation() {
 
   window.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.repeat) return
+
+    // When a text input or textarea is focused, let it handle its own keys.
+    // Only Escape is forwarded (to allow blurring the field via controller cancel).
+    const target = e.target as HTMLElement
+    if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+      if (e.key === 'Escape') {
+        // Only blur — do NOT call cancel. A second Escape (unfocused) will go back.
+        target.blur()
+      }
+      return
+    }
+
     const custom = _customNav.value
     if (custom) {
       switch (e.key) {

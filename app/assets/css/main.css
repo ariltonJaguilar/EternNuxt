@@ -385,17 +385,20 @@
 
 .browse-btn {
   height: 40px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 1px solid rgba(236, 124, 13, 0.60);
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   color: var(--accentColor);
   font-family: FractulLocal, InterLocal, ui-sans-serif, sans-serif;
-  font-size: 16px;
+  font-size: 18px;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+.login-btn { height: 48px; padding: 0 16px; }
 
 /* ── Google Drive section ──────────────────────────────────────────────────── */
 
@@ -534,6 +537,269 @@
 
 @screen lg {
   .timeline-step-label { font-size: 16px; }
+}
+
+/* ── Screenscraper: editable text fields ────────────────────────────────────── */
+/* Reuse .input-field but allow text editing */
+.input-field--editable {
+  position: relative;
+}
+.input-field--editable .input-text {
+  color: #D0D2D5;  /* lighter when user has typed something */
+}
+
+/* Eye toggle button inside password field */
+.eye-btn {
+  background: transparent;
+  border: none;
+  padding: 0 2px;
+  cursor: pointer;
+  color: #64676C;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: color 0.15s;
+}
+.eye-btn:hover { color: #D0D2D5; }
+
+/* H-key hint badge shown near eye icon on password row */
+.password-hint-badge {
+  font-family: InterLocal, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  color: #9D9EA2;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  padding: 2px 5px;
+  line-height: 1;
+  flex-shrink: 0;
+  letter-spacing: 0.03em;
+}
+
+/* Screenscraper action buttons (Create account / Login) */
+.ss-btn {
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.ss-btn--outline {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #D0D2D5;
+}
+.ss-btn--outline:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.24); }
+.ss-btn--accent {
+  background: rgba(236, 124, 13, 0.12);
+  border: 1px solid rgba(236, 124, 13, 0.40);
+  color: var(--accentColor);
+}
+.ss-btn--accent:hover { background: rgba(236, 124, 13, 0.20); border-color: rgba(236, 124, 13, 0.60); }
+
+/* Screenscraper success state */
+.ss-success-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(89, 174, 15, 0.10);
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: #fff;
+}
+.ss-success-circle {
+  width: 16px; height: 16px; border-radius: 50%;
+  box-sizing: border-box;
+  border: 2px solid #99F364; /* outline */
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ss-success-circle svg { width: 10px; height: 10px; color: #99F364; }
+.ss-username-box {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: rgba(236,124,13,0.10); /* accentColor 10% */
+  border-radius: 8px;
+  color: #fff;
+}
+.ss-username-box.mb-2 { margin-bottom: 8px }
+.logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  color: #ffffff;
+  font-family: FractulLocal, InterLocal, ui-sans-serif, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Error state (login failed) */
+.ss-error-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 99, 99, 0.10);
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: #fff;
+}
+.ss-error-circle {
+  width: 16px; height: 16px; border-radius: 50%;
+  box-sizing: border-box;
+  border: 2px solid #FFB3B3; /* outline */
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ss-error-circle svg { width: 10px; height: 10px; color: #FFB3B3; }
+
+/* Small outline button — same visual as btn-back but input-height (40px) */
+.btn-sm-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  color: #ffffff;
+  font-family: FractulLocal, InterLocal, ui-sans-serif, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.btn-sm-outline:hover { border-color: rgba(255, 255, 255, 0.45); }
+
+/* RetroAchievements two-column layout */
+.ra-section-header {
+  font-family: FractulLocal, InterLocal, ui-sans-serif, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 14px;
+}
+.ra-col-divider {
+  width: 1px;
+  background: rgba(255, 255, 255, 0.10);
+  align-self: stretch;
+  flex-shrink: 0;
+}
+
+/* ── Virtual Keyboard overlay ────────────────────────────────────────────────── */
+.vk-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(0, 0, 0, 0.50);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.vk-panel {
+  width: 100%;
+  max-width: 680px;
+  background: #16181B;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+  padding: 12px 10px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+/* Preview line showing what the user has typed */
+.vk-preview {
+  font-family: InterLocal, sans-serif;
+  font-size: 15px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 38px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  overflow: hidden;
+}
+.vk-preview-placeholder { color: #64676C; }
+.vk-cursor {
+  width: 2px;
+  height: 18px;
+  background: var(--accentColor);
+  border-radius: 1px;
+  animation: vk-blink 1s step-end infinite;
+  flex-shrink: 0;
+  margin-left: 1px;
+}
+@keyframes vk-blink { 0%, 100% { opacity: 1 } 50% { opacity: 0 } }
+
+.vk-row {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.vk-key {
+  min-width: 28px;
+  height: 38px;
+  padding: 0 7px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 7px;
+  color: #C8CAD0;
+  font-family: InterLocal, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.10s, border-color 0.10s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  user-select: none;
+}
+.vk-key:active { background: rgba(255, 255, 255, 0.14); }
+.vk-key--focused {
+  background: rgba(236, 124, 13, 0.22);
+  border-color: var(--accentColor);
+  color: #ffffff;
+}
+.vk-key--wide {
+  flex: 1;
+  max-width: 140px;
+  min-width: 70px;
+}
+.vk-key--done {
+  background: rgba(236, 124, 13, 0.10);
+  border-color: rgba(236, 124, 13, 0.35);
+  color: var(--accentColor);
+  min-width: 50px;
+}
+.vk-key--done.vk-key--focused {
+  background: rgba(236, 124, 13, 0.30);
+}
+.vk-key--shift-on {
+  background: rgba(236, 124, 13, 0.15);
+  color: var(--accentColor);
+}
+@screen lg {
+  .vk-key { height: 42px; font-size: 15px; }
 }
 
 /* ─── Base resets ─────────────────────────────────────────────────────────── */

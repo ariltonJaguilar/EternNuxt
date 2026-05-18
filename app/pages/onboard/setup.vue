@@ -104,35 +104,35 @@
 
         <!-- ── Step 0: Folders ───────────────────────────────────────────── -->
         <template v-if="isActive(0)">
-          <h2 class="step-title">Let's find your games</h2>
+          <h2 class="step-title">{{ t('onboard.setup.folders.title') }}</h2>
 
-          <p class="step-subtitle py-5">First, we need to locate the location of your legally obtained retro games backups folder.</p>
+          <p class="step-subtitle py-5">{{ t('onboard.setup.folders.subtitle') }}</p>
 
           <div class="flex items-center gap-3 mt-3">
             <div class="help-circle !text-[#FCB27F] !border-[#FCB27F]">?</div>
-            <a class="help-link" :class="{ 'nav-focused': focusedRow === 0 }" href="#">How to organize my roms for Etern?</a>
+            <a class="help-link" :class="{ 'nav-focused': focusedRow === 0 }" href="#">{{ t('onboard.setup.folders.helpLink') }}</a>
           </div>
 
           <div class="step-spacer" />
 
           <!-- ROMS folder -->
           <label class="folder-label">
-            Add your <strong>local ROMS</strong> folder
+            {{ t('onboard.setup.folders.romsLabel') }}
             <svg class="label-help-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="8.5" stroke="#9D9EA2" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-size="10" fill="#9D9EA2" font-family="InterLocal">?</text></svg>
           </label>
           <div class="input-row mt-2">
             <div class="input-field">
               <svg class="folder-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="currentColor"/></svg>
-              <input class="input-text" type="text" :value="romsFolder?.name ?? ''" placeholder="Choose a folder" readonly tabindex="-1" />
+              <input class="input-text" type="text" :value="romsFolder?.name ?? ''" :placeholder="t('onboard.setup.folders.choosePlaceholder')" readonly tabindex="-1" />
             </div>
-            <button type="button" class="browse-btn" :class="{ 'nav-focused': focusedRow === 1 }" @click="browseRoms">Browse</button>
+            <button type="button" class="browse-btn" :class="{ 'nav-focused': focusedRow === 1 }" @click="browseRoms">{{ t('onboard.setup.folders.browse') }}</button>
           </div>
 
           <!-- Google Drive connect (below ROMS input) -->
           <div class="gdrive-section">
             <div class="gdrive-divider">
               <div class="gdrive-divider-line" />
-              <span class="gdrive-divider-label">or sync from cloud</span>
+              <span class="gdrive-divider-label">{{ t('onboard.setup.folders.driveOr') }}</span>
               <div class="gdrive-divider-line" />
             </div>
 
@@ -145,38 +145,35 @@
                 @click="gdrive.connect()"
               >
                 <img src="/google-drive.svg" width="20" height="20" alt="" aria-hidden="true" />
-                <span>{{ gdrive.loading.value ? 'Connecting…' : 'Connect Google Drive' }}</span>
+                <span>{{ gdrive.loading.value ? t('onboard.setup.folders.driveConnecting') : t('onboard.setup.folders.driveConnect') }}</span>
               </button>
-              <p class="gdrive-desc">Access your ROMS from Google Drive on every device</p>
+              <p class="gdrive-desc">{{ t('onboard.setup.folders.driveDesc') }}</p>
               <p v-if="gdrive.error.value" class="gdrive-error">{{ gdrive.error.value }}</p>
             </template>
 
             <template v-else>
-              <div
-                class="gdrive-connected"
-                :class="{ 'nav-focused': focusedRow === 2 }"
-              >
+              <div class="gdrive-connected" :class="{ 'nav-focused': focusedRow === 2 }">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#22c55e"/><path d="M7 12.5l3.5 3.5L17 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span class="gdrive-connected-label">Google Drive connected</span>
-                <button type="button" class="gdrive-disconnect" @click="gdrive.disconnect()">Disconnect</button>
+                <span class="gdrive-connected-label">{{ t('onboard.setup.folders.driveConnected') }}</span>
+                <button type="button" class="gdrive-disconnect" @click="gdrive.disconnect()">{{ t('onboard.setup.folders.driveDisconnect') }}</button>
               </div>
               <p v-if="gdrive.folder.value" class="gdrive-folder-name">
-                Folder: <strong>{{ gdrive.folder.value.name }}</strong>
+                {{ t('onboard.setup.folders.driveFolder') }} <strong>{{ gdrive.folder.value.name }}</strong>
               </p>
             </template>
           </div>
 
           <!-- BIOS folder -->
           <label class="folder-label mt-8">
-            Add your <strong>BIOS</strong> folder
+            {{ t('onboard.setup.folders.biosLabel') }}
             <svg class="label-help-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="8.5" stroke="#9D9EA2" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-size="10" fill="#9D9EA2" font-family="InterLocal">?</text></svg>
           </label>
           <div class="input-row mt-2">
             <div class="input-field">
               <svg class="folder-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="currentColor"/></svg>
-              <input class="input-text" type="text" :value="biosFolder?.name ?? ''" placeholder="Choose a folder" readonly tabindex="-1" />
+              <input class="input-text" type="text" :value="biosFolder?.name ?? ''" :placeholder="t('onboard.setup.folders.choosePlaceholder')" readonly tabindex="-1" />
             </div>
-            <button type="button" class="browse-btn" :class="{ 'nav-focused': focusedRow === 3 }" @click="browseBios">Browse</button>
+            <button type="button" class="browse-btn" :class="{ 'nav-focused': focusedRow === 3 }" @click="browseBios">{{ t('onboard.setup.folders.browse') }}</button>
           </div>
 
           <div class="step-spacer" />
@@ -185,10 +182,336 @@
           <div class="step-buttons">
             <button type="button" class="btn-back" :class="{ 'nav-focused': focusedRow === 4 && focusedCol === 0 }" @click="goBack">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M18 12H5.5M11.5 18L5.5 12L11.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              Back
+              {{ t('onboard.setup.back') }}
             </button>
             <button type="button" class="btn-continue" :class="{ 'nav-focused': focusedRow === 4 && focusedCol === 1 }" @click="goNext">
-              Continue
+              {{ t('onboard.setup.continue') }}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M6 12H18.5M12.5 18L18.5 12L12.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </template>
+
+        <!-- ── Step 1: Screenscraper ─────────────────────────────────────── -->
+        <template v-if="isActive(1)">
+          <h2 class="step-title">{{ t('onboard.setup.screenscraper.title') }}</h2>
+
+          <p class="step-subtitle py-5">{{ t('onboard.setup.screenscraper.subtitle') }}</p>
+
+          <div class="flex items-center gap-3 mt-3">
+            <div class="help-circle !text-[#FCB27F] !border-[#FCB27F]">?</div>
+            <a class="help-link" :class="{ 'nav-focused': focusedRow === 0 }" href="#">{{ t('onboard.setup.screenscraper.helpLink') }}</a>
+          </div>
+
+          <div class="step-spacer" />
+
+          <!-- Username -->
+          <label v-if="!isLoggedIn" class="folder-label" for="ss-username">{{ t('onboard.setup.screenscraper.usernameLabel') }}</label>
+          <div v-if="!isLoggedIn" class="input-row mt-2">
+            <div
+              class="input-field input-field--editable flex-1"
+              :class="{ 'nav-focused': focusedRow === 1 && !editingField }"
+              @click="openField('username')"
+            >
+              <input
+                id="ss-username"
+                class="input-text"
+                type="text"
+                v-model="ssUsername"
+                :placeholder="t('onboard.setup.screenscraper.usernamePlaceholder')"
+                autocomplete="username"
+                spellcheck="false"
+              />
+            </div>
+          </div>
+
+          <!-- Password -->
+          <label v-if="!isLoggedIn" class="folder-label mt-4" for="ss-password">{{ t('onboard.setup.screenscraper.passwordLabel') }}</label>
+          <div v-if="!isLoggedIn" class="input-row mt-2">
+            <div
+              class="input-field input-field--editable flex-1"
+              :class="{ 'nav-focused': focusedRow === 2 && !editingField }"
+              @click="openField('password')"
+            >
+              <input
+                id="ss-password"
+                class="input-text"
+                :type="showPassword ? 'text' : 'password'"
+                v-model="ssPassword"
+                :placeholder="t('onboard.setup.screenscraper.passwordPlaceholder')"
+                autocomplete="current-password"
+                spellcheck="false"
+              />
+              <!-- H hint: visible on keyboard/desktop when this row is focused -->
+              <span
+                v-if="focusedRow === 2 && !isGamepadInput && !editingField"
+                class="password-hint-badge"
+                title="Press H to toggle"
+              >H</span>
+              <!-- Eye toggle icon -->
+              <button
+                type="button"
+                class="eye-btn"
+                :title="t('onboard.setup.screenscraper.togglePassword')"
+                @click.stop="showPassword = !showPassword"
+              >
+                <!-- Eye open -->
+                <svg v-if="!showPassword" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+                <!-- Eye crossed -->
+                <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Inline error (close to inputs) -->
+          <div v-if="ssError && !isLoggedIn" class="ss-error-row" style="margin-top:10px; margin-bottom:6px;">
+            <span class="ss-error-circle" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <div style="font-family: ClashGroteskLocal, FractulLocal, InterLocal; font-size:14px">{{ ssError }}</div>
+          </div>
+
+          <div class="step-spacer" />
+
+          <!-- Create account / Login / Logged state -->
+          <div class="mt-2">
+            <template v-if="!isLoggedIn">
+              <div>
+                <div class="flex gap-3 items-center justify-end">
+                  <a
+                    href="https://www.screenscraper.fr/membreinscription.php"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn-sm-outline"
+                    :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 0 }"
+                  >
+                    {{ t('onboard.setup.screenscraper.createAccount') }}
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      <polyline points="15 3 21 3 21 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      <line x1="10" y1="14" x2="21" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </a>
+                  <button
+                    type="button"
+                    class="browse-btn"
+                    :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 1 }"
+                    @click="doLogin"
+                  >{{ t('onboard.setup.screenscraper.login') }}</button>
+                </div>
+              </div>
+            </template>
+
+            <template v-else>
+              <div class="flex flex-col">
+                <!-- removed duplicate ssError here; inline error is shown near inputs when not logged in -->
+
+                <div v-if="isLoggedIn" class="flex items-start justify-between gap-4">
+                  <div class="flex flex-col">
+                    <div class="ss-success-row mb-2" :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 0 }">
+                      <span class="ss-success-circle" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      </span>
+                      <div style="font-family: ClashGroteskLocal, FractulLocal, InterLocal; font-size:14px">{{ t('onboard.setup.screenscraper.loginSuccess') }}</div>
+                    </div>
+                    <div class="ss-username-box mb-2">{{ profile?.id ?? loggedUsername ?? '' }}</div>
+                  </div>
+                  <div class="flex items-start">
+                    <button type="button" class="logout-btn" :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 1 }" @click="doLogout">
+                      {{ t('onboard.setup.screenscraper.logout') }}
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M16 17l5-5-5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M21 12H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M9 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <div class="step-spacer" />
+
+          <!-- Back / Continue -->
+          <div class="step-buttons">
+            <button type="button" class="btn-back" :class="{ 'nav-focused': focusedRow === 4 && focusedCol === 0 }" @click="goBack">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M18 12H5.5M11.5 18L5.5 12L11.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              {{ t('onboard.setup.back') }}
+            </button>
+            <button type="button" class="btn-continue" :class="{ 'nav-focused': focusedRow === 4 && focusedCol === 1 }" @click="goNext">
+              {{ t('onboard.setup.continue') }}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M6 12H18.5M12.5 18L18.5 12L12.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </template>
+
+        <!-- ── Step 2 — RetroAchievements ──────────────────────────────── -->
+        <template v-if="isActive(2)">
+          <h2 class="step-title">{{ t('onboard.setup.ra.title') }}</h2>
+
+          <p class="step-subtitle py-5">{{ t('onboard.setup.ra.subtitle') }}</p>
+
+          <div class="flex items-center gap-3 mt-3">
+            <div class="help-circle !text-[#FCB27F] !border-[#FCB27F]">?</div>
+            <a class="help-link" :class="{ 'nav-focused': focusedRow === 0 }" href="https://retroachievements.org" target="_blank" rel="noopener noreferrer">{{ t('onboard.setup.ra.helpLink') }}</a>
+          </div>
+
+          <div class="step-spacer" />
+
+          <!-- Two-column layout -->
+          <div class="flex flex-col md:flex-row gap-6">
+            <!-- LEFT — User Login -->
+            <div class="flex-1 min-w-0">
+              <div class="ra-section-header">{{ t('onboard.setup.ra.userLogin') }}</div>
+
+              <!-- Login -->
+              <label class="folder-label" for="ra-username-input">{{ t('onboard.setup.ra.loginLabel') }}</label>
+              <div class="input-row mt-2">
+                <div
+                  class="input-field input-field--editable flex-1"
+                  :class="{ 'nav-focused': focusedRow === 1 && !editingField }"
+                  @click="openField('ra-username')"
+                >
+                  <input
+                    id="ra-username-input"
+                    class="input-text"
+                    type="text"
+                    v-model="raUsername"
+                    :placeholder="t('onboard.setup.ra.loginPlaceholder')"
+                    autocomplete="username"
+                    spellcheck="false"
+                  />
+                </div>
+              </div>
+
+              <!-- Password -->
+              <label class="folder-label mt-4" for="ra-password-input">{{ t('onboard.setup.ra.passwordLabel') }}</label>
+              <div class="input-row mt-2">
+                <div
+                  class="input-field input-field--editable flex-1"
+                  :class="{ 'nav-focused': focusedRow === 2 && !editingField }"
+                  @click="openField('ra-password')"
+                >
+                  <input
+                    id="ra-password-input"
+                    class="input-text"
+                    :type="raShowPassword ? 'text' : 'password'"
+                    v-model="raPassword"
+                    :placeholder="t('onboard.setup.ra.passwordPlaceholder')"
+                    autocomplete="current-password"
+                    spellcheck="false"
+                  />
+                  <span
+                    v-if="focusedRow === 2 && !isGamepadInput && !editingField"
+                    class="password-hint-badge"
+                    title="Press H to toggle"
+                  >H</span>
+                  <button
+                    type="button"
+                    class="eye-btn"
+                    :title="t('onboard.setup.ra.togglePassword')"
+                    @click.stop="raShowPassword = !raShowPassword"
+                  >
+                    <svg v-if="!raShowPassword" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                    <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Inline error -->
+              <div v-if="raError" class="ss-error-row" style="margin-top:10px; margin-bottom:6px;">
+                <span class="ss-error-circle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <div style="font-family: ClashGroteskLocal, FractulLocal, InterLocal; font-size:14px">{{ raError }}</div>
+              </div>
+
+              <!-- Create Account + Login buttons -->
+              <div class="flex gap-3 items-center mt-4">
+                <a
+                  href="https://retroachievements.org/createaccount.php"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-sm-outline"
+                  :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 0 }"
+                >
+                  {{ t('onboard.setup.ra.createAccount') }}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <polyline points="15 3 21 3 21 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <line x1="10" y1="14" x2="21" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </a>
+                <button
+                  type="button"
+                  class="browse-btn"
+                  :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 1 }"
+                  @click="doRaLogin"
+                >{{ t('onboard.setup.ra.login') }}</button>
+              </div>
+            </div>
+
+            <!-- Vertical divider -->
+            <div class="ra-col-divider" />
+
+            <!-- RIGHT — API Connect -->
+            <div class="flex-1 min-w-0">
+              <div class="ra-section-header">{{ t('onboard.setup.ra.apiConnect') }}</div>
+
+              <!-- API Key -->
+              <label class="folder-label" for="ra-apikey-input">{{ t('onboard.setup.ra.apiKeyLabel') }}</label>
+              <div class="input-row mt-2">
+                <div
+                  class="input-field input-field--editable flex-1"
+                  :class="{ 'nav-focused': focusedRow === 4 && !editingField }"
+                  @click="openField('ra-apikey')"
+                >
+                  <input
+                    id="ra-apikey-input"
+                    class="input-text"
+                    type="text"
+                    v-model="raApiKey"
+                    :placeholder="t('onboard.setup.ra.apiKeyPlaceholder')"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </div>
+              </div>
+
+              <!-- Connect button -->
+              <div class="flex justify-end mt-4">
+                <button
+                  type="button"
+                  class="browse-btn"
+                  :class="{ 'nav-focused': focusedRow === 5 }"
+                  @click="doRaConnect"
+                >{{ t('onboard.setup.ra.connect') }}</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-spacer" />
+
+          <!-- Back / Continue -->
+          <div class="step-buttons">
+            <button type="button" class="btn-back" :class="{ 'nav-focused': focusedRow === 6 && focusedCol === 0 }" @click="goBack">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M18 12H5.5M11.5 18L5.5 12L11.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              {{ t('onboard.setup.back') }}
+            </button>
+            <button type="button" class="btn-continue" :class="{ 'nav-focused': focusedRow === 6 && focusedCol === 1 }" @click="goNext">
+              {{ t('onboard.setup.continue') }}
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M6 12H18.5M12.5 18L18.5 12L12.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>
@@ -196,6 +519,42 @@
 
       </div>
     </div>
+
+    <!-- ── Virtual Keyboard overlay (gamepad only) ──────────────────────── -->
+    <Teleport to="body">
+      <div v-if="editingField !== null && isGamepadInput" class="vk-overlay" @click.self="editingField = null">
+        <div class="vk-panel">
+          <!-- Preview of what's been typed so far -->
+          <div class="vk-preview">
+            <template v-if="vkIsPassword">
+              <span v-if="vkCurrentValue.length === 0" class="vk-preview-placeholder">{{ t(vkPlaceholderKey) }}</span>
+              <span v-else>{{ '●'.repeat(vkCurrentValue.length) }}</span>
+            </template>
+            <template v-else>
+              <span v-if="vkCurrentValue.length === 0" class="vk-preview-placeholder">{{ t(vkPlaceholderKey) }}</span>
+              <span v-else>{{ vkCurrentValue }}</span>
+            </template>
+            <span class="vk-cursor" />
+          </div>
+          <!-- Key rows -->
+          <div v-for="(row, ri) in VK_ROWS" :key="ri" class="vk-row">
+            <button
+              v-for="(key, ci) in row"
+              :key="ci"
+              type="button"
+              class="vk-key"
+              :class="{
+                'vk-key--focused':   vkRow === ri && vkCol === ci,
+                'vk-key--wide':      key === 'SP',
+                'vk-key--done':      key === '✓',
+                'vk-key--shift-on':  key === '⇧' && vkShift,
+              }"
+              @click="vkPressKey(key)"
+            >{{ vkKeyLabel(key) }}</button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
 
   </div>
 </template>
@@ -205,10 +564,13 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 const router = useRouter()
+const { activeInput } = useInputManager()
+const { setHints, setNavMenu } = useBottomBar()
+const { setCustomNav } = useNavigation()
 
 // ── Step state ────────────────────────────────────────────────────────────────
 const currentStep = ref(0)
-const STEP_COUNT = 4
+const STEP_COUNT  = 4
 
 function isCompleted(i: number) { return i < currentStep.value }
 function isActive(i: number)    { return i === currentStep.value }
@@ -219,20 +581,15 @@ function stepClass(i: number): string {
   return 'timeline-step--upcoming'
 }
 
-/**
- * Segment i is accent-colored if i <= currentStep.
- * Segments 0–N enter the active/completed steps; segments above are upcoming (gray).
- */
 function lineClass(seg: number): string {
   return seg <= currentStep.value ? 'timeline-line--active' : 'timeline-line--inactive'
 }
 
-// ── Navigation ────────────────────────────────────────────────────────────────
-const { setHints, setNavMenu } = useBottomBar()
-const { setCustomNav } = useNavigation()
-
+// ── Page navigation ───────────────────────────────────────────────────────────
 function goNext() {
   if (currentStep.value < STEP_COUNT - 1) {
+    focusedRow.value = 0
+    focusedCol.value = 1
     currentStep.value++
   } else {
     void router.push('/')
@@ -241,6 +598,8 @@ function goNext() {
 
 function goBack() {
   if (currentStep.value > 0) {
+    focusedRow.value = 0
+    focusedCol.value = 1
     currentStep.value--
   } else {
     void router.push('/onboard')
@@ -249,33 +608,28 @@ function goBack() {
 
 // ── Google Drive ──────────────────────────────────────────────────────────────
 const gdrive = useGoogleDrive()
+// ── Screenscraper service
+const { isLoggedIn, profile, loggedUsername, loginScreenscraper, logoutScreenscraper } = useScreenscraper()
 
-// ── Step 0 2D focus state ─────────────────────────────────────────────────────
-// Row 0 = help link | 1 = ROM browse | 2 = GDrive connect | 3 = BIOS browse | 4 = Back/Continue
-const ROW_COUNT  = 5
+// ── Shared 2D focus state (per step, reset on transition) ────────────────────
 const focusedRow = ref(0)
-const focusedCol = ref(1)   // 0 = Back, 1 = Continue (only on row 4)
+const focusedCol = ref(1)   // used on the Back/Continue row
 
-// Scroll focused element into view whenever focus moves
+// Scroll the focused element into view whenever focus moves
 watch([focusedRow, focusedCol], () => {
   nextTick(() => {
-    const el = document.querySelector<HTMLElement>('.nav-focused')
-    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    document.querySelector<HTMLElement>('.nav-focused')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   })
 })
 
-watch(focusedRow, (row) => {
-  const isBrowse = row === 1 || row === 3
-  setHints([
-    { action: 'cancel',  label: t('hints.back'), side: 'left' },
-    ...(isBrowse ? [{ action: 'info' as const, label: t('hints.help'), side: 'left' as const }] : []),
-    { action: 'confirm', label: t('hints.next'), side: 'right' },
-  ])
-}, { immediate: true })
+// ── Step 0 — Folders ─────────────────────────────────────────────────────────
+// Rows: 0=help 1=ROMS browse 2=GDrive 3=BIOS browse 4=Back/Continue
+const ROW_COUNT_0 = 5
 
-function navConfirm() {
+function navConfirmStep0() {
   switch (focusedRow.value) {
-    case 0: break                              // help link — future modal
+    case 0: break   // help link — future modal
     case 1: browseRoms(); break
     case 2: gdrive.isConnected.value ? gdrive.disconnect() : gdrive.connect(); break
     case 3: browseBios(); break
@@ -283,16 +637,304 @@ function navConfirm() {
   }
 }
 
+// ── Step 1 — Screenscraper ───────────────────────────────────────────────────
+// Rows: 0=help 1=username 2=password 3=createAccount 4=login 5=Back/Continue
+const ROW_COUNT_1  = 5   // 0=help 1=username 2=password 3=create/login 4=back/continue
+const ssUsername   = ref('')
+const ssPassword   = ref('')
+const showPassword = ref(false)
+const ssError      = ref<string | null>(null)
+
+// ── Step 2 — RetroAchievements ────────────────────────────────────────────────
+// Rows: 0=help 1=ra-username 2=ra-password 3=create/login 4=ra-apikey 5=connect 6=back/continue
+const ROW_COUNT_2    = 7
+const raUsername     = ref('')
+const raPassword     = ref('')
+const raShowPassword = ref(false)
+const raApiKey       = ref('')
+const raError        = ref<string | null>(null)
+
+// ── Virtual keyboard (gamepad only) ──────────────────────────────────────────
+type EditingField = 'username' | 'password' | 'ra-username' | 'ra-password' | 'ra-apikey'
+const editingField = ref<EditingField | null>(null)
+const vkRow   = ref(0)
+const vkCol   = ref(0)
+const vkShift = ref(false)
+
+const isGamepadInput = computed(() => {
+  const a = activeInput.value
+  return a === 'xbox' || a === 'playstation' || a === 'switch' || a === 'gamepad'
+})
+
+const VK_ROWS = [
+  ['q','w','e','r','t','y','u','i','o','p'],
+  ['a','s','d','f','g','h','j','k','l'],
+  ['z','x','c','v','b','n','m'],
+  ['1','2','3','4','5','6','7','8','9','0'],
+  ['@','_','-','.','⇧','SP','⌫','✓'],
+] as const
+
+function vkKeyLabel(key: string): string {
+  if (key === 'SP') return 'Space'
+  if (key === '⇧')  return vkShift.value ? '⇧↑' : '⇧'
+  return (vkShift.value && key.length === 1) ? key.toUpperCase() : key
+}
+
+function _fieldRef(field: EditingField | null) {
+  switch (field) {
+    case 'username':    return ssUsername
+    case 'password':    return ssPassword
+    case 'ra-username': return raUsername
+    case 'ra-password': return raPassword
+    case 'ra-apikey':   return raApiKey
+    default:            return null
+  }
+}
+
+const vkCurrentValue = computed(() => _fieldRef(editingField.value)?.value ?? '')
+const vkIsPassword   = computed(() =>
+  (editingField.value === 'password'    && !showPassword.value) ||
+  (editingField.value === 'ra-password' && !raShowPassword.value)
+)
+const vkPlaceholderKey = computed(() => {
+  switch (editingField.value) {
+    case 'username':    return 'onboard.setup.screenscraper.usernamePlaceholder'
+    case 'password':    return 'onboard.setup.screenscraper.passwordPlaceholder'
+    case 'ra-username': return 'onboard.setup.ra.loginPlaceholder'
+    case 'ra-password': return 'onboard.setup.ra.passwordPlaceholder'
+    case 'ra-apikey':   return 'onboard.setup.ra.apiKeyPlaceholder'
+    default:            return ''
+  }
+})
+
+function vkPressKey(key: string) {
+  const field = editingField.value
+  if (!field) return
+  const target = _fieldRef(field)
+  if (!target) return
+  switch (key) {
+    case '⇧':  vkShift.value = !vkShift.value; return
+    case '⌫':  target.value  = target.value.slice(0, -1); return
+    case '✓':  editingField.value = null; return
+    case 'SP': target.value += ' '; break
+    default:
+      target.value += (vkShift.value ? key.toUpperCase() : key)
+      vkShift.value = false
+  }
+}
+
+function vkRowLen(ri: number) { return VK_ROWS[ri]?.length ?? 1 }
+
+function vkMoveUp() {
+  if (vkRow.value > 0) {
+    vkRow.value--
+    vkCol.value = Math.min(vkCol.value, vkRowLen(vkRow.value) - 1)
+  }
+}
+function vkMoveDown() {
+  if (vkRow.value < VK_ROWS.length - 1) {
+    vkRow.value++
+    vkCol.value = Math.min(vkCol.value, vkRowLen(vkRow.value) - 1)
+  }
+}
+function vkMoveLeft()  { vkCol.value = (vkCol.value - 1 + vkRowLen(vkRow.value)) % vkRowLen(vkRow.value) }
+function vkMoveRight() { vkCol.value = (vkCol.value + 1) % vkRowLen(vkRow.value) }
+function vkConfirmKey() { vkPressKey(VK_ROWS[vkRow.value]?.[vkCol.value] ?? '') }
+
+function openField(field: EditingField) {
+  if (isGamepadInput.value) {
+    // Gamepad: open the on-screen virtual keyboard
+    editingField.value = field
+    vkRow.value   = 1    // start at 'a' row
+    vkCol.value   = 0
+    vkShift.value = false
+  } else {
+    // Touch / keyboard: focus the native <input> — OS keyboard appears
+    nextTick(() => {
+      const idMap: Record<EditingField, string> = {
+        'username':    'ss-username',
+        'password':    'ss-password',
+        'ra-username': 'ra-username-input',
+        'ra-password': 'ra-password-input',
+        'ra-apikey':   'ra-apikey-input',
+      }
+      ;(document.getElementById(idMap[field]) as HTMLInputElement | null)?.focus()
+    })
+  }
+}
+
+function navConfirmStep1() {
+  switch (focusedRow.value) {
+    case 0: break
+    case 1: openField('username'); break
+    case 2: openField('password'); break
+    case 3:
+      if (!isLoggedIn.value) {
+        // not logged in: col 0 = create account (open external), col1 = login
+        if (focusedCol.value === 0) window.open('https://www.screenscraper.fr/membreinscription.php', '_blank')
+        else doLogin()
+      } else {
+        // logged in: col0 = status (no-op), col1 = logout
+        if (focusedCol.value === 1) doLogout()
+      }
+      break
+    case 4: focusedCol.value === 0 ? goBack() : goNext(); break
+  }
+}
+
+async function doLogin() {
+  ssError.value = null
+  const res = await loginScreenscraper(ssUsername.value, ssPassword.value)
+  if (!res.success) {
+    // Always show the friendly translation instead of raw HTTP errors
+    ssError.value = t('onboard.setup.screenscraper.loginError')
+    // keep focus on login row
+    focusedRow.value = 3
+    focusedCol.value = 1
+    return
+  }
+  // success
+  ssError.value = null
+  editingField.value = null
+  focusedRow.value = 3
+  focusedCol.value = 1
+}
+
+function doLogout() {
+  logoutScreenscraper()
+  // reset selection to login/create
+  focusedRow.value = 3
+  focusedCol.value = 0
+}
+
+function navConfirmStep2() {
+  switch (focusedRow.value) {
+    case 0: break                         // help link
+    case 1: openField('ra-username'); break
+    case 2: openField('ra-password'); break
+    case 3:
+      if (focusedCol.value === 0) window.open('https://retroachievements.org/createaccount.php', '_blank')
+      else void doRaLogin()
+      break
+    case 4: openField('ra-apikey'); break
+    case 5: void doRaConnect(); break
+    case 6: focusedCol.value === 0 ? goBack() : goNext(); break
+  }
+}
+
+async function doRaLogin() {
+  raError.value = null
+  // TODO: implement RetroAchievements login
+}
+
+function doRaConnect() {
+  raError.value = null
+  // TODO: implement RetroAchievements API connect
+}
+
+// H key toggles password visibility (keyboard shortcut, step 1 only)
+onMounted(() => { window.addEventListener('keydown', _onH) })
+onUnmounted(() => { window.removeEventListener('keydown', _onH) })
+function _onH(e: KeyboardEvent) {
+  if (currentStep.value !== 1) return
+  if (e.target instanceof HTMLInputElement) return  // typing in a field — ignore
+  if (e.key === 'h' || e.key === 'H') showPassword.value = !showPassword.value
+}
+
+// ── Unified custom nav (dispatches per step / VK state) ──────────────────────
+const ROW_COUNT = computed(() => {
+  if (currentStep.value === 0) return ROW_COUNT_0
+  if (currentStep.value === 2) return ROW_COUNT_2
+  return ROW_COUNT_1
+})
+
 setNavMenu(false)
 setCustomNav({
-  up()      { focusedRow.value = (focusedRow.value - 1 + ROW_COUNT) % ROW_COUNT },
-  down()    { focusedRow.value = (focusedRow.value + 1) % ROW_COUNT },
-  left()    { if (focusedRow.value === 4) focusedCol.value = 0 },
-  right()   { if (focusedRow.value === 4) focusedCol.value = 1 },
-  confirm() { navConfirm() },
-  cancel()  { goBack() },
-  extra()   { /* help modal — future */ },
+  up() {
+    if (editingField.value) { vkMoveUp(); return }
+    focusedRow.value = (focusedRow.value - 1 + ROW_COUNT.value) % ROW_COUNT.value
+  },
+  down() {
+    if (editingField.value) { vkMoveDown(); return }
+    focusedRow.value = (focusedRow.value + 1) % ROW_COUNT.value
+  },
+  left() {
+    if (editingField.value) { vkMoveLeft(); return }
+    const lastRow = ROW_COUNT.value - 1
+    const isMultiCol = focusedRow.value === lastRow ||
+      (focusedRow.value === 3 && (currentStep.value === 1 || currentStep.value === 2))
+    if (isMultiCol) focusedCol.value = 0
+  },
+  right() {
+    if (editingField.value) { vkMoveRight(); return }
+    const lastRow = ROW_COUNT.value - 1
+    const isMultiCol = focusedRow.value === lastRow ||
+      (focusedRow.value === 3 && (currentStep.value === 1 || currentStep.value === 2))
+    if (isMultiCol) focusedCol.value = 1
+  },
+  confirm() {
+    if (editingField.value) { vkConfirmKey(); return }
+    if (currentStep.value === 0) navConfirmStep0()
+    else if (currentStep.value === 1) navConfirmStep1()
+    else if (currentStep.value === 2) navConfirmStep2()
+  },
+  cancel() {
+    if (editingField.value) { editingField.value = null; return }
+    goBack()
+  },
+  extra() {
+    // Y / △ / X button (or I on keyboard) — toggle password visibility
+    if (currentStep.value === 1 && (focusedRow.value === 2 || editingField.value === 'password')) {
+      showPassword.value = !showPassword.value
+    }
+    if (currentStep.value === 2 && (focusedRow.value === 2 || editingField.value === 'ra-password')) {
+      raShowPassword.value = !raShowPassword.value
+    }
+  },
 })
+
+// Update BottomBar hints based on current context
+watch([currentStep, focusedRow, editingField], () => {
+  const step = currentStep.value
+  const row  = focusedRow.value
+  if (editingField.value) {
+    setHints([
+      { action: 'cancel',  label: t('hints.back'),  side: 'left' },
+      { action: 'info',    label: t('onboard.setup.screenscraper.togglePassword'), side: 'left' },
+      { action: 'confirm', label: t('hints.advance'), side: 'right' },
+    ])
+    return
+  }
+  if (step === 0) {
+    const isBrowse = row === 1 || row === 3
+    setHints([
+      { action: 'cancel',  label: t('hints.back'),  side: 'left' },
+      ...(isBrowse ? [{ action: 'info' as const, label: t('hints.help'), side: 'left' as const }] : []),
+      { action: 'confirm', label: t('hints.next'),  side: 'right' },
+    ])
+  } else if (step === 1) {
+    if (isLoggedIn.value) {
+      setHints([
+        { action: 'cancel', label: t('hints.back'), side: 'left' },
+        { action: 'confirm', label: t('onboard.setup.screenscraper.logout'), side: 'right' },
+      ])
+      return
+    }
+    const isPasswordRow = row === 2
+    setHints([
+      { action: 'cancel',  label: t('hints.back'),  side: 'left' },
+      ...(isPasswordRow ? [{ action: 'info' as const, label: t('onboard.setup.screenscraper.togglePassword'), side: 'left' as const }] : []),
+      { action: 'confirm', label: t('hints.next'),  side: 'right' },
+    ])
+  } else if (step === 2) {
+    const isPasswordRow = row === 2
+    setHints([
+      { action: 'cancel',  label: t('hints.back'),  side: 'left' },
+      ...(isPasswordRow ? [{ action: 'info' as const, label: t('onboard.setup.ra.togglePassword'), side: 'left' as const }] : []),
+      { action: 'confirm', label: t('hints.next'),  side: 'right' },
+    ])
+  }
+}, { immediate: true })
 
 // ── File picker + settings persistence ───────────────────────────────────────
 const { romsFolder, biosFolder, setRomsFolder, setBiosFolder } = useUserSettings()
