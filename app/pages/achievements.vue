@@ -6,14 +6,18 @@
     </div>
 
     <!-- ── Tab bar ── -->
-    <div class="ach-tabs">
-      <button
-        v-for="tab in TABS"
-        :key="tab.id"
-        class="ach-tab"
-        :class="{ 'ach-tab--active': activeTab === tab.id }"
-        @click="activeTab = tab.id"
-      >{{ tab.label }}</button>
+    <div class="ach-tabs-row">
+      <HintGlyph v-if="input.activeInput.value !== 'touch'" action="trigger_l" class="ach-tab-glyph" />
+      <div class="ach-tabs">
+        <button
+          v-for="tab in TABS"
+          :key="tab.id"
+          class="ach-tab"
+          :class="{ 'ach-tab--active': activeTab === tab.id }"
+          @click="activeTab = tab.id"
+        >{{ tab.label }}</button>
+      </div>
+      <HintGlyph v-if="input.activeInput.value !== 'touch'" action="trigger_r" class="ach-tab-glyph" />
     </div>
     <div class="ach-tabs-rule" />
 
@@ -37,34 +41,39 @@
               <path d="M4 20c0-4 3.58-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
             </svg>
           </div>
-          <div class="ach-user-name">{{ ra.raProfile.value?.User ?? ra.raLoggedUsername.value ?? '—' }}</div>
+          <div class="ach-user-info">
+            <div class="ach-user-name">{{ ra.raProfile.value?.User ?? ra.raLoggedUsername.value ?? '—' }}</div>
+            <div v-if="ra.raProfile.value?.RichPresenceMsg" class="ach-rich-presence">
+              {{ ra.raProfile.value.RichPresenceMsg }}
+            </div>
+          </div>
         </div>
 
-        <!-- Softcore score card -->
+        <!-- Points score card -->
         <div class="ach-card ach-score-card">
-          <div class="ach-score-type">Softcore</div>
+          <div class="ach-score-type">Points</div>
           <div class="ach-score-value">
             <svg class="ach-score-icon" viewBox="0 0 16 16" fill="none" width="16" height="16">
               <path d="M8 1l1.96 3.97 4.38.64-3.17 3.09.75 4.35L8 10.77l-3.92 2.28.75-4.35L1.66 5.61l4.38-.64L8 1z" fill="var(--accentColor)"/>
             </svg>
-            {{ Number(ra.raProfile.value?.TotalSoftcorePoints ?? ra.raProfile.value?.TotalPoints ?? 0).toLocaleString() }}
+            {{ Number(ra.raProfile.value?.TotalPoints ?? 0).toLocaleString() }}
           </div>
-          <div class="ach-score-label">Points</div>
+          <div class="ach-score-label">Hardcore</div>
           <div v-if="ra.raProfile.value?.Rank" class="ach-score-rank">
             Rank #{{ Number(ra.raProfile.value.Rank).toLocaleString() }}
           </div>
         </div>
 
-        <!-- Hardcore score card -->
+        <!-- RetroPoints score card -->
         <div class="ach-card ach-score-card ach-score-card--hardcore">
-          <div class="ach-score-type">Hardcore</div>
+          <div class="ach-score-type">RetroPoints</div>
           <div class="ach-score-value ach-score-value--hc">
             <svg class="ach-score-icon" viewBox="0 0 16 16" fill="none" width="16" height="16">
               <path d="M8 1l1.96 3.97 4.38.64-3.17 3.09.75 4.35L8 10.77l-3.92 2.28.75-4.35L1.66 5.61l4.38-.64L8 1z" fill="rgba(255,255,255,0.7)"/>
             </svg>
-            {{ Number(ra.raProfile.value?.TotalPoints ?? 0).toLocaleString() }}
+            {{ Number(ra.raProfile.value?.TotalTruePoints ?? 0).toLocaleString() }}
           </div>
-          <div class="ach-score-label">True Points</div>
+          <div class="ach-score-label">Weighted by rarity</div>
           <div v-if="ra.raProfile.value?.TotalRanked" class="ach-score-rank">
             {{ Number(ra.raProfile.value.TotalRanked).toLocaleString() }} ranked users
           </div>
@@ -92,9 +101,6 @@
                 <span class="ach-recent-progress-pts">{{ mostRecentGame.score }} pts</span>
               </div>
             </div>
-            <svg class="ach-recent-arrow" viewBox="0 0 8 14" fill="none" width="8" height="14">
-              <path d="M1 1l6 6-6 6" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
           </div>
         </div>
         <div v-else-if="loadingRecent" class="ach-card ach-recent-card ach-card--loading">
@@ -169,6 +175,7 @@ import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRetroAchievements, type RaRecentGame } from '~/composables/useRetroAchievements'
 import { useBottomBar }    from '~/composables/useBottomBar'
 import { useInputManager } from '~/composables/useInputManager'
+import HintGlyph from '~/components/HintGlyph.vue'
 
 const ra    = useRetroAchievements()
 const bar   = useBottomBar()
@@ -189,6 +196,17 @@ const TABS = [
 ] as const
 type TabId = typeof TABS[number]['id']
 const activeTab = ref<TabId>('retro')
+
+function prevTab() {
+  const idx = TABS.findIndex(t => t.id === activeTab.value)
+  const prev = TABS[idx - 1]
+  if (prev) activeTab.value = prev.id
+}
+function nextTab() {
+  const idx = TABS.findIndex(t => t.id === activeTab.value)
+  const next = TABS[idx + 1]
+  if (next) activeTab.value = next.id
+}
 
 // ── RA data ───────────────────────────────────────────────────────────────────
 const loadingRecent = ref(false)
@@ -278,6 +296,8 @@ function onKey(e: KeyboardEvent) {
     case 'ArrowLeft':  e.preventDefault(); navigate(0, -1); break
     case 'ArrowDown':  e.preventDefault(); navigate(1,  0); break
     case 'ArrowUp':    e.preventDefault(); navigate(-1, 0); break
+    case 'KeyQ':       e.preventDefault(); prevTab(); break
+    case 'KeyE':       e.preventDefault(); nextTab(); break
   }
 }
 
@@ -286,6 +306,8 @@ const _prevBtns = ref<Set<number>>(new Set())
 watch(input.pressedButtons, (buttons) => {
   const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
   for (const btn of newPresses) {
+    if (btn === 4)  prevTab()
+    if (btn === 5)  nextTab()
     if (btn === 12) navigate(-1, 0)
     if (btn === 13) navigate(1,  0)
     if (btn === 14) navigate(0, -1)
@@ -298,6 +320,8 @@ watch(input.pressedButtons, (buttons) => {
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   if (!ra.isRaLoggedIn.value) return
+  // Log full profile response so we can verify point values
+  console.log('[RA] Profile:', JSON.parse(JSON.stringify(ra.raProfile.value ?? {})))
   loadingRecent.value = true
   recentGames.value = await ra.fetchRecentlyPlayedGames(100)
   loadingRecent.value = false
