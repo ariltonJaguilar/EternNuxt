@@ -1,6 +1,10 @@
 import { ref } from 'vue'
 
-const RA_KEY = 'etern:retroachievements'
+const RA_KEY  = 'etern:retroachievements'
+const RA_BASE = 'https://retroachievements.org/API'
+
+// Internal app API key — set VITE_RETROACHIEVEMENTS_API_KEY in .env
+const _appKey = () => (import.meta.env as any).VITE_RETROACHIEVEMENTS_API_KEY ?? ''
 
 type RaResult = { success: boolean; error?: string }
 
@@ -42,13 +46,29 @@ function _persist() {
   } catch { /* storage full or unavailable */ }
 }
 
-export async function loginRa(username: string, _password: string): Promise<RaResult> {
-  // TODO: call actual RetroAchievements login API
-  isRaLoggedIn.value = true
-  raLoggedUsername.value = username
-  raProfile.value = { username }
-  _persist()
-  return { success: true }
+/** Resolved API key: prefer user-supplied, fall back to app key */
+export function resolvedRaApiKey() {
+  return raStoredApiKey.value || _appKey()
+}
+
+export async function loginRa(username: string): Promise<RaResult> {
+  try {
+    const key = resolvedRaApiKey()
+    const url = `${RA_BASE}/API_GetUserProfile.php?u=${encodeURIComponent(username)}&y=${encodeURIComponent(key)}`
+    const res = await fetch(url)
+    if (!res.ok) return { success: false, error: 'Network error' }
+    const data = await res.json() as Record<string, unknown> | null
+    if (!data || typeof data.User !== 'string') {
+      return { success: false, error: 'User not found' }
+    }
+    isRaLoggedIn.value = true
+    raLoggedUsername.value = (data.User as string) || username
+    raProfile.value = data
+    _persist()
+    return { success: true }
+  } catch {
+    return { success: false, error: 'Network error' }
+  }
 }
 
 export function logoutRa() {
@@ -59,11 +79,23 @@ export function logoutRa() {
 }
 
 export async function connectRaApiKey(apiKey: string): Promise<RaResult> {
-  // TODO: validate key against RetroAchievements API
-  raStoredApiKey.value = apiKey
-  isRaApiConnected.value = true
-  _persist()
-  return { success: true }
+  const username = raLoggedUsername.value
+  try {
+    const key = apiKey || _appKey()
+    if (username) {
+      const url = `${RA_BASE}/API_GetUserProfile.php?u=${encodeURIComponent(username)}&y=${encodeURIComponent(key)}`
+      const res = await fetch(url)
+      if (!res.ok) return { success: false, error: 'Invalid key' }
+      const data = await res.json() as Record<string, unknown> | null
+      if (!data?.User) return { success: false, error: 'Invalid key' }
+    }
+    raStoredApiKey.value = apiKey
+    isRaApiConnected.value = true
+    _persist()
+    return { success: true }
+  } catch {
+    return { success: false, error: 'Network error' }
+  }
 }
 
 export function disconnectRaApiKey() {
@@ -79,6 +111,7 @@ export function useRetroAchievements() {
     raProfile,
     raStoredApiKey,
     isRaApiConnected,
+    resolvedRaApiKey,
     loginRa,
     logoutRa,
     connectRaApiKey,

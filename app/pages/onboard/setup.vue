@@ -391,46 +391,6 @@
                   </div>
                 </div>
 
-                <!-- Password -->
-                <label class="folder-label mt-4" for="ra-password-input">{{ t('onboard.setup.ra.passwordLabel') }}</label>
-                <div class="input-row mt-2">
-                  <div
-                    class="input-field input-field--editable flex-1"
-                    :class="{ 'nav-focused': focusedRow === 2 && !editingField }"
-                    @click="openField('ra-password')"
-                  >
-                    <input
-                      id="ra-password-input"
-                      class="input-text"
-                      :type="raShowPassword ? 'text' : 'password'"
-                      v-model="raPassword"
-                      :placeholder="t('onboard.setup.ra.passwordPlaceholder')"
-                      autocomplete="current-password"
-                      spellcheck="false"
-                    />
-                    <span
-                      v-if="focusedRow === 2 && !isGamepadInput && !editingField"
-                      class="password-hint-badge"
-                      title="Press H to toggle"
-                    >H</span>
-                    <button
-                      type="button"
-                      class="eye-btn"
-                      :title="t('onboard.setup.ra.togglePassword')"
-                      @click.stop="raShowPassword = !raShowPassword"
-                    >
-                      <svg v-if="!raShowPassword" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/>
-                      </svg>
-                      <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                        <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-
                 <!-- Inline error -->
                 <div v-if="raError" class="ss-error-row" style="margin-top:10px; margin-bottom:6px;">
                   <span class="ss-error-circle" aria-hidden="true">
@@ -446,7 +406,7 @@
                     target="_blank"
                     rel="noopener noreferrer"
                     class="btn-sm-outline"
-                    :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 0 }"
+                    :class="{ 'nav-focused': focusedRow === 2 && focusedCol === 0 }"
                   >
                     {{ t('onboard.setup.ra.createAccount') }}
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -458,7 +418,7 @@
                   <button
                     type="button"
                     class="browse-btn"
-                    :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 1 }"
+                    :class="{ 'nav-focused': focusedRow === 2 && focusedCol === 1 }"
                     @click="doRaLogin"
                   >{{ t('onboard.setup.ra.login') }}</button>
                 </div>
@@ -468,7 +428,7 @@
                 <!-- Logged-in state -->
                 <div class="flex items-start justify-between gap-4">
                   <div class="flex flex-col">
-                    <div class="ss-success-row mb-2" :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 0 }">
+                    <div class="ss-success-row mb-2" :class="{ 'nav-focused': focusedRow === 2 && focusedCol === 0 }">
                       <span class="ss-success-circle" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                       </span>
@@ -477,7 +437,7 @@
                     <div class="ss-username-box mb-2">{{ raLoggedUsername ?? '' }}</div>
                   </div>
                   <div class="flex items-start">
-                    <button type="button" class="logout-btn" :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 1 }" @click="doRaLogout">
+                    <button type="button" class="logout-btn" :class="{ 'nav-focused': focusedRow === 2 && focusedCol === 1 }" @click="doRaLogout">
                       {{ t('onboard.setup.ra.logout') }}
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
                         <path d="M16 17l5-5-5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -499,11 +459,14 @@
 
               <template v-if="!isRaApiConnected">
                 <!-- API Key -->
-                <label class="folder-label" for="ra-apikey-input">{{ t('onboard.setup.ra.apiKeyLabel') }}</label>
+                <label class="folder-label" for="ra-apikey-input">
+                  {{ t('onboard.setup.ra.apiKeyLabel') }}
+                  <svg class="label-help-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="8.5" stroke="#9D9EA2" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-size="10" fill="#9D9EA2" font-family="InterLocal">?</text></svg>
+                </label>
                 <div class="input-row mt-2">
                   <div
                     class="input-field input-field--editable flex-1"
-                    :class="{ 'nav-focused': focusedRow === 4 && !editingField }"
+                    :class="{ 'nav-focused': focusedRow === 3 && !editingField }"
                     @click="openField('ra-apikey')"
                   >
                     <input
@@ -523,7 +486,7 @@
                   <button
                     type="button"
                     class="browse-btn"
-                    :class="{ 'nav-focused': focusedRow === 5 }"
+                    :class="{ 'nav-focused': focusedRow === 4 }"
                     @click="doRaConnect"
                   >{{ t('onboard.setup.ra.connect') }}</button>
                 </div>
@@ -531,7 +494,7 @@
 
               <template v-else>
                 <!-- Connected state -->
-                <div class="ss-success-row mb-2" :class="{ 'nav-focused': focusedRow === 4 }">
+                <div class="ss-success-row mb-2" :class="{ 'nav-focused': focusedRow === 3 }">
                   <span class="ss-success-circle" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </span>
@@ -541,7 +504,7 @@
                   <button
                     type="button"
                     class="logout-btn"
-                    :class="{ 'nav-focused': focusedRow === 5 }"
+                    :class="{ 'nav-focused': focusedRow === 4 }"
                     @click="doRaDisconnect"
                   >
                     {{ t('onboard.setup.ra.disconnect') }}
@@ -560,11 +523,11 @@
 
           <!-- Back / Continue -->
           <div class="step-buttons">
-            <button type="button" class="btn-back" :class="{ 'nav-focused': focusedRow === 6 && focusedCol === 0 }" @click="goBack">
+            <button type="button" class="btn-back" :class="{ 'nav-focused': focusedRow === 5 && focusedCol === 0 }" @click="goBack">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M18 12H5.5M11.5 18L5.5 12L11.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               {{ t('onboard.setup.back') }}
             </button>
-            <button type="button" class="btn-continue" :class="{ 'nav-focused': focusedRow === 6 && focusedCol === 1 }" @click="goNext">
+            <button type="button" class="btn-continue" :class="{ 'nav-focused': focusedRow === 5 && focusedCol === 1 }" @click="goNext">
               {{ t('onboard.setup.continue') }}
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M6 12H18.5M12.5 18L18.5 12L12.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
@@ -702,16 +665,14 @@ const showPassword = ref(false)
 const ssError      = ref<string | null>(null)
 
 // ── Step 2 — RetroAchievements ────────────────────────────────────────────────
-// Rows: 0=help 1=ra-username 2=ra-password 3=create/login 4=ra-apikey 5=connect 6=back/continue
-const ROW_COUNT_2    = 7
+// Rows: 0=help 1=ra-username 2=create/login 3=ra-apikey 4=connect 5=back/continue
+const ROW_COUNT_2    = 6
 const raUsername     = ref('')
-const raPassword     = ref('')
-const raShowPassword = ref(false)
 const raApiKey       = ref(raStoredApiKey.value)
 const raError        = ref<string | null>(null)
 
 // ── Virtual keyboard (gamepad only) ──────────────────────────────────────────
-type EditingField = 'username' | 'password' | 'ra-username' | 'ra-password' | 'ra-apikey'
+type EditingField = 'username' | 'password' | 'ra-username' | 'ra-apikey'
 const editingField = ref<EditingField | null>(null)
 const vkRow   = ref(0)
 const vkCol   = ref(0)
@@ -741,7 +702,6 @@ function _fieldRef(field: EditingField | null) {
     case 'username':    return ssUsername
     case 'password':    return ssPassword
     case 'ra-username': return raUsername
-    case 'ra-password': return raPassword
     case 'ra-apikey':   return raApiKey
     default:            return null
   }
@@ -749,15 +709,13 @@ function _fieldRef(field: EditingField | null) {
 
 const vkCurrentValue = computed(() => _fieldRef(editingField.value)?.value ?? '')
 const vkIsPassword   = computed(() =>
-  (editingField.value === 'password'    && !showPassword.value) ||
-  (editingField.value === 'ra-password' && !raShowPassword.value)
+  (editingField.value === 'password' && !showPassword.value)
 )
 const vkPlaceholderKey = computed(() => {
   switch (editingField.value) {
     case 'username':    return 'onboard.setup.screenscraper.usernamePlaceholder'
     case 'password':    return 'onboard.setup.screenscraper.passwordPlaceholder'
     case 'ra-username': return 'onboard.setup.ra.loginPlaceholder'
-    case 'ra-password': return 'onboard.setup.ra.passwordPlaceholder'
     case 'ra-apikey':   return 'onboard.setup.ra.apiKeyPlaceholder'
     default:            return ''
   }
@@ -799,19 +757,16 @@ function vkConfirmKey() { vkPressKey(VK_ROWS[vkRow.value]?.[vkCol.value] ?? '') 
 
 function openField(field: EditingField) {
   if (isGamepadInput.value) {
-    // Gamepad: open the on-screen virtual keyboard
     editingField.value = field
-    vkRow.value   = 1    // start at 'a' row
+    vkRow.value   = 1
     vkCol.value   = 0
     vkShift.value = false
   } else {
-    // Touch / keyboard: focus the native <input> — OS keyboard appears
     nextTick(() => {
       const idMap: Record<EditingField, string> = {
         'username':    'ss-username',
         'password':    'ss-password',
         'ra-username': 'ra-username-input',
-        'ra-password': 'ra-password-input',
         'ra-apikey':   'ra-apikey-input',
       }
       ;(document.getElementById(idMap[field]) as HTMLInputElement | null)?.focus()
@@ -867,8 +822,7 @@ function navConfirmStep2() {
   switch (focusedRow.value) {
     case 0: break                         // help link
     case 1: if (!isRaLoggedIn.value) openField('ra-username'); break
-    case 2: if (!isRaLoggedIn.value) openField('ra-password'); break
-    case 3:
+    case 2:
       if (!isRaLoggedIn.value) {
         if (focusedCol.value === 0) window.open('https://retroachievements.org/createaccount.php', '_blank')
         else void doRaLogin()
@@ -876,27 +830,27 @@ function navConfirmStep2() {
         if (focusedCol.value === 1) doRaLogout()
       }
       break
-    case 4: if (!isRaApiConnected.value) openField('ra-apikey'); break
-    case 5:
+    case 3: if (!isRaApiConnected.value) openField('ra-apikey'); break
+    case 4:
       if (!isRaApiConnected.value) void doRaConnect()
       else doRaDisconnect()
       break
-    case 6: focusedCol.value === 0 ? goBack() : goNext(); break
+    case 5: focusedCol.value === 0 ? goBack() : goNext(); break
   }
 }
 
 async function doRaLogin() {
   raError.value = null
-  const res = await loginRa(raUsername.value, raPassword.value)
+  const res = await loginRa(raUsername.value)
   if (!res.success) {
     raError.value = t('onboard.setup.ra.loginError')
-    focusedRow.value = 3
+    focusedRow.value = 2
     focusedCol.value = 1
     return
   }
   raError.value = null
   editingField.value = null
-  focusedRow.value = 3
+  focusedRow.value = 2
   focusedCol.value = 1
 }
 
@@ -905,23 +859,23 @@ async function doRaConnect() {
   const res = await connectRaApiKey(raApiKey.value)
   if (!res.success) {
     raError.value = t('onboard.setup.ra.connectError')
-    focusedRow.value = 5
+    focusedRow.value = 4
     return
   }
   editingField.value = null
-  focusedRow.value = 5
+  focusedRow.value = 4
 }
 
 function doRaLogout() {
   logoutRa()
-  focusedRow.value = 3
+  focusedRow.value = 2
   focusedCol.value = 0
 }
 
 function doRaDisconnect() {
   disconnectRaApiKey()
   raApiKey.value = ''
-  focusedRow.value = 5
+  focusedRow.value = 4
 }
 
 // H key toggles password visibility (keyboard shortcut, step 1 only)
@@ -954,14 +908,16 @@ setCustomNav({
     if (editingField.value) { vkMoveLeft(); return }
     const lastRow = ROW_COUNT.value - 1
     const isMultiCol = focusedRow.value === lastRow ||
-      (focusedRow.value === 3 && (currentStep.value === 1 || currentStep.value === 2))
+      (focusedRow.value === 3 && currentStep.value === 1) ||
+      (focusedRow.value === 2 && currentStep.value === 2)
     if (isMultiCol) focusedCol.value = 0
   },
   right() {
     if (editingField.value) { vkMoveRight(); return }
     const lastRow = ROW_COUNT.value - 1
     const isMultiCol = focusedRow.value === lastRow ||
-      (focusedRow.value === 3 && (currentStep.value === 1 || currentStep.value === 2))
+      (focusedRow.value === 3 && currentStep.value === 1) ||
+      (focusedRow.value === 2 && currentStep.value === 2)
     if (isMultiCol) focusedCol.value = 1
   },
   confirm() {
@@ -978,9 +934,6 @@ setCustomNav({
     // Y / △ / X button (or I on keyboard) — toggle password visibility
     if (currentStep.value === 1 && (focusedRow.value === 2 || editingField.value === 'password')) {
       showPassword.value = !showPassword.value
-    }
-    if (currentStep.value === 2 && (focusedRow.value === 2 || editingField.value === 'ra-password')) {
-      raShowPassword.value = !raShowPassword.value
     }
   },
 })
@@ -1026,10 +979,8 @@ watch([currentStep, focusedRow, editingField, isLoggedIn, isRaLoggedIn], () => {
       ])
       return
     }
-    const isPasswordRow = row === 2
     setHints([
       { action: 'cancel',  label: t('hints.back'),  side: 'left' },
-      ...(isPasswordRow ? [{ action: 'info' as const, label: t('onboard.setup.ra.togglePassword'), side: 'left' as const }] : []),
       { action: 'confirm', label: t('hints.next'),  side: 'right' },
     ])
   }
