@@ -106,7 +106,9 @@
         <template v-if="isActive(0)">
           <h2 class="step-title">{{ t('onboard.setup.folders.title') }}</h2>
 
-          <p class="step-subtitle py-5">{{ t('onboard.setup.folders.subtitle') }}</p>
+          <p class="step-subtitle py-5">
+            {{ platform === 'ios' ? t('onboard.setup.folders.subtitleIos') : t('onboard.setup.folders.subtitle') }}
+          </p>
 
           <div class="flex items-center gap-3 mt-3">
             <div class="help-circle !text-[#FCB27F] !border-[#FCB27F]">?</div>
@@ -614,8 +616,10 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { usePlatform } from '~/composables/usePlatform'
 
 const { t } = useI18n()
+const { platform, detectPlatform } = usePlatform()
 const router = useRouter()
 const { activeInput } = useInputManager()
 const { setHints, setNavMenu } = useBottomBar()
@@ -919,8 +923,12 @@ function doRaDisconnect() {
 }
 
 // H key toggles password visibility (keyboard shortcut, step 1 only)
-onMounted(() => { window.addEventListener('keydown', _onH) })
+onMounted(async () => {
+  window.addEventListener('keydown', _onH)
+  await detectPlatform()
+})
 onUnmounted(() => { window.removeEventListener('keydown', _onH) })
+
 function _onH(e: KeyboardEvent) {
   if (currentStep.value !== 1) return
   if (e.target instanceof HTMLInputElement) return  // typing in a field — ignore

@@ -20,6 +20,7 @@
       "folders": {
         "title": "Let's find your games",
         "subtitle": "First, we need to locate your legally obtained retro games backups folder.",
+        "subtitleIos": "On iOS, direct file scanning for games and BIOS files may not be available. You can add games manually to any console later from the app.",
         "helpLink": "How to organize my roms for Etern?",
         "romsLabel": "Add your local ROMS folder",
         "biosLabel": "Add your BIOS folder",
