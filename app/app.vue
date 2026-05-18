@@ -17,19 +17,25 @@
   </BottomBar>
 
   <AppToast />
+
+  <!-- Global profile panel (teleports to body, visible on all pages) -->
+  <ProfilePanel v-if="profilePanel.isOpen.value" />
 </template>
 
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import SplashScreen from '~/components/SplashScreen.vue'
-import TopBar from '~/components/TopBar.vue'
-import BottomBar from '~/components/BottomBar.vue'
-import AppToast from '~/components/AppToast.vue'
-import { useUserSettings } from '~/composables/useUserSettings'
-import { useRomScanner } from '~/composables/useRomScanner'
-import { useAppToast } from '~/composables/useAppToast'
-import { useRaGameLists } from '~/composables/useRaGameLists'
+import TopBar       from '~/components/TopBar.vue'
+import BottomBar    from '~/components/BottomBar.vue'
+import AppToast     from '~/components/AppToast.vue'
+import ProfilePanel from '~/components/ProfilePanel.vue'
+import { useUserSettings }       from '~/composables/useUserSettings'
+import { useRomScanner }         from '~/composables/useRomScanner'
+import { useAppToast }           from '~/composables/useAppToast'
+import { useRaGameLists }        from '~/composables/useRaGameLists'
+import { refreshRaProfile }      from '~/composables/useRetroAchievements'
+import { useProfilePanel }       from '~/composables/useProfilePanel'
 
 const showSplash = ref(true)
 const router     = useRouter()
@@ -37,6 +43,7 @@ const settings   = useUserSettings()
 const scanner    = useRomScanner()
 const toast      = useAppToast()
 const raLists    = useRaGameLists()
+const profilePanel = useProfilePanel()
 
 onMounted(() => {
   // Auth callback routes (e.g. /auth/google) must not be interrupted by the
@@ -55,6 +62,8 @@ onMounted(() => {
       runAutoScan()
       // RA game list sync runs independently — checks 7-day cache on every open
       void raLists.sync()
+      // Silently refresh RA user profile (avatar / username) in the background
+      void refreshRaProfile()
     } else {
       void router.push('/onboard')
     }

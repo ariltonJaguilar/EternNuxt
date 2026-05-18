@@ -212,6 +212,22 @@ export async function fetchGameAchievements(
 }
 
 
+/** Silently re-fetches the logged-in user's RA profile to update avatar / username. */
+export async function refreshRaProfile(): Promise<void> {
+  if (!isRaLoggedIn.value || !raLoggedUsername.value) return
+  try {
+    const key = resolvedRaApiKey()
+    const url = `${RA_BASE}/API_GetUserProfile.php?u=${encodeURIComponent(raLoggedUsername.value)}&y=${encodeURIComponent(key)}`
+    const res = await fetch(url)
+    if (!res.ok) return
+    const data = await res.json() as Record<string, unknown> | null
+    if (!data || typeof data.User !== 'string') return
+    raLoggedUsername.value = data.User
+    raProfile.value = data
+    _persist()
+  } catch { /* silent — use cached data if network unavailable */ }
+}
+
 export function useRetroAchievements() {
   return {
     isRaLoggedIn,
@@ -224,6 +240,7 @@ export function useRetroAchievements() {
     logoutRa,
     connectRaApiKey,
     disconnectRaApiKey,
+    refreshRaProfile,
   }
 }
 

@@ -2402,4 +2402,139 @@ body::before {
   .hgp-play-btn { height: 44px; font-size: 15px; }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   ProfilePanel — left-side user menu (mirrors HomeGamePanel, left side)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Topbar avatar button */
+.topbar-avatar-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.08);
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255,255,255,0.5);
+  padding: 0;
+  transition: border-color 0.12s;
+}
+.topbar-avatar-btn:hover { border-color: rgba(255,255,255,0.4); }
+.topbar-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.topbar-avatar-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+/* Overlay — covers the right portion, leaving the panel clear */
+.pp-overlay {
+  left: 0;
+  width: 100vw; height: 100vh;
+  position: fixed;
+  top: 0; bottom: 0;
+right: 0;
+  z-index: 160;
+  background: rgba(0,0,0,0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: pp-fade-in 0.18s ease;
+}
+
+/* Panel — left side */
+.pp-panel {
+  position: fixed;
+  top: calc(var(--topbar-h) + 8px);
+  bottom: calc(var(--bottombar-h) + 8px);
+  left: 8px;
+  width: min(320px, calc(100vw - 16px));
+  z-index: 161;
+  display: flex;
+  flex-direction: column;
+  background: rgba(255,255,255,0.071);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: pp-slide-in 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes pp-fade-in  { from { opacity: 0 } to { opacity: 1 } }
+@keyframes pp-slide-in { from { transform: translateX(-110%); opacity: 0 } to { transform: translateX(0); opacity: 1 } }
+
+/* User info section */
+.pp-user-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 20px 20px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.pp-avatar-wrap {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.08);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+  color: rgba(255,255,255,0.4);
+}
+.pp-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pp-avatar-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+.pp-username {
+  font-family: FractulLocal, ui-sans-serif, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+  text-align: center;
+}
+.pp-handle {
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  color: rgba(255,255,255,0.45);
+  text-align: center;
+}
+
+/* Arrow icon inside menu items */
+.pp-arrow {
+  color: rgba(255,255,255,0.3);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+@screen lg {
+  .pp-panel { width: min(360px, 45vw); left: 12px; top: calc(var(--topbar-h) + 12px); bottom: calc(var(--bottombar-h) + 12px); }
+  .pp-overlay {  }
+}
+
 

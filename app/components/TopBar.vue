@@ -1,8 +1,16 @@
 <template>
   <div class="topbar fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-3 lg:pr-10 h-14 bg-gradient-to-b from-black/40 to-transparent backdrop-blur-md">
 
-    <!-- Left: gray rounded square (avatar / menu placeholder) -->
-    <div class="w-7 h-7 rounded-lg bg-slate-400/20 border border-slate-400/20 shrink-0" />
+    <!-- Left: RA avatar button (or gray placeholder when not logged in) -->
+    <button class="topbar-avatar-btn" @click="profilePanel.open()" aria-label="Profile">
+      <img v-if="avatarUrl" :src="avatarUrl" class="topbar-avatar-img" :alt="username" />
+      <div v-else class="topbar-avatar-placeholder">
+        <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+          <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M4 20c0-4 3.58-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </button>
 
     <!-- Right: time + network + battery -->
     <div class="flex items-center gap-5 md:gap-8 lg:gap-10">
@@ -70,9 +78,21 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useDeviceStatus } from '~/composables/useDeviceStatus'
+import { useDeviceStatus }    from '~/composables/useDeviceStatus'
+import { useRetroAchievements } from '~/composables/useRetroAchievements'
+import { useProfilePanel }    from '~/composables/useProfilePanel'
 
 const { currentTime, batteryLevel, isCharging, wifiLevel, connectionType } = useDeviceStatus()
+const ra           = useRetroAchievements()
+const profilePanel = useProfilePanel()
+
+const avatarUrl = computed(() => {
+  if (!ra.isRaLoggedIn.value || !ra.raLoggedUsername.value) return null
+  const pic = ra.raProfile.value?.UserPic as string | undefined
+  if (pic) return `https://retroachievements.org${pic}`
+  return `https://retroachievements.org/UserPic/${ra.raLoggedUsername.value}.png`
+})
+const username = computed(() => ra.raLoggedUsername.value ?? '')
 
 // Mapeia 0–100% → nível 1–6 para nome do arquivo SVG
 // ceil(0 / 16.67) = 0 → max(1, 0) = 1 ✓
