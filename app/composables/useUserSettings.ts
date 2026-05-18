@@ -124,13 +124,20 @@ export function useUserSettings() {
     }
   }
 
+  function setOnboardCompleted(v: boolean) {
+    _settings.value.extra.onboardCompleted = v
+    persist()
+  }
+
   return {
-    settings:       readonly(_settings),
-    romsFolder:     computed(() => _settings.value.folders.roms),
-    biosFolder:     computed(() => _settings.value.folders.bios),
+    settings:           readonly(_settings),
+    romsFolder:         computed(() => _settings.value.folders.roms),
+    biosFolder:         computed(() => _settings.value.folders.bios),
+    onboardCompleted:   computed(() => _settings.value.extra.onboardCompleted === true),
     setRomsFolder,
     setBiosFolder,
     setExtra,
+    setOnboardCompleted,
     exportSettings,
     importSettings,
   }

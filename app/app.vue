@@ -15,17 +15,27 @@
       <MainTabNav />
     </template>
   </BottomBar>
+
+  <AppToast />
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import SplashScreen from '~/components/SplashScreen.vue'
 import TopBar from '~/components/TopBar.vue'
 import BottomBar from '~/components/BottomBar.vue'
+import AppToast from '~/components/AppToast.vue'
+import { useUserSettings } from '~/composables/useUserSettings'
+import { useRomScanner } from '~/composables/useRomScanner'
+import { useAppToast } from '~/composables/useAppToast'
 
 const showSplash = ref(true)
-const router = useRouter()
+const router     = useRouter()
+const settings   = useUserSettings()
+const scanner    = useRomScanner()
+const toast      = useAppToast()
+
 onMounted(() => {
   // Auth callback routes (e.g. /auth/google) must not be interrupted by the
   // splash screen redirect — they run in a popup and need to postMessage + close.
@@ -37,7 +47,39 @@ onMounted(() => {
 
   setTimeout(() => {
     showSplash.value = false
-    void router.push('/onboard')
+
+    if (settings.onboardCompleted.value) {
+      void router.push('/home')
+      runAutoScan()
+    } else {
+      void router.push('/onboard')
+    }
   }, 3000)
 })
+
+function runAutoScan() {
+  toast.show('Scanning games…', 'Preparing…', 0)
+
+  // Sync progress + message from scanner into toast
+  const stopWatch = watch(
+    [scanner.isScanning, scanner.message, scanner.progress, scanner.done],
+    () => {
+      if (scanner.isScanning.value) {
+        toast.update(scanner.message.value, scanner.progress.value)
+      } else if (scanner.done.value) {
+        const total   = scanner.results.value.reduce((a, r) => a + r.romCount, 0)
+        const systems = scanner.results.value.length
+        toast.show(
+          'Scan complete',
+          `${total} game${total !== 1 ? 's' : ''} across ${systems} system${systems !== 1 ? 's' : ''}`,
+          4000,
+        )
+        stopWatch()
+      }
+    },
+    { immediate: false },
+  )
+
+  void scanner.scan()
+}
 </script>

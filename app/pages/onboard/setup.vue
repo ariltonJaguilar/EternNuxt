@@ -706,6 +706,7 @@ function goNext() {
     focusedCol.value = 1
     currentStep.value++
   } else {
+    setOnboardCompleted(true)
     void router.push('/home')
   }
 }
@@ -1129,7 +1130,7 @@ watch([currentStep, focusedRow, editingField, isLoggedIn, isRaLoggedIn], () => {
 }, { immediate: true })
 
 // ── File picker + settings persistence ───────────────────────────────────────
-const { romsFolder, biosFolder, setRomsFolder, setBiosFolder } = useUserSettings()
+const { romsFolder, biosFolder, setRomsFolder, setBiosFolder, setOnboardCompleted } = useUserSettings()
 
 // ── Google Drive folder picker ────────────────────────────────────────────────
 import type { GDriveFolder } from '~/composables/useGoogleDrive'
