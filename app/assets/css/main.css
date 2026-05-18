@@ -131,7 +131,7 @@
   left: 0;
   right: 0;
   z-index: 40;
-  height: 40px;
+  height: 50px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -144,7 +144,7 @@
 }
 
 @screen lg {
-  .bottombar { height: 57px; }
+  .bottombar { height: 80px; }
 }
 
 /* When touch input is active: hide background effects */
@@ -229,35 +229,68 @@
   text-shadow: 0 2px 16px rgba(0,0,0,0.6);
 }
 
-/* ─── Main Tab Navigation ─────────────────────────────────────────────────── */
+.main-tab-nav-frosted {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
 .main-tab-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 .tab-item {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 4px 14px;
-  border-radius: 8px;
+  padding: 8px;
+  border-radius: 10px;
   text-decoration: none;
-  color: rgba(255,255,255,0.45);
-  transition: color 0.15s ease;
+  color: rgba(255,255,255,0.55);
+  transition: color 0.12s ease, background 0.12s ease, transform 0.12s ease;
 }
 
-.tab-item:hover { color: rgba(255,255,255,0.75); }
+.tab-item:hover { color: rgba(255,255,255,0.9); transform: translateY(-1px); }
 
-.tab-item--active { color: var(--accentColor); }
+.tab-item--active { color: var(--accentColor); background: rgba(236,124,13,0.06); }
 
 .tab-icon {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
 }
+
+.nav-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(255,255,255,0.65);
+  border: none;
+  cursor: pointer;
+}
+.nav-chevron[disabled] { opacity: 0.28; cursor: default; }
+
+.nav-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: rgba(255,255,255,0.45);
+}
+.nav-glyph--left, .nav-glyph--right { opacity: 1; }
+.nav-glyph[aria-disabled="true"], .nav-glyph.disabled { opacity: 0.25; }
 
 .tab-label {
   font-family: InterLocal, ui-sans-serif, sans-serif;
