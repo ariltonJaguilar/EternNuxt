@@ -2025,7 +2025,7 @@ body::before {
 .hgp-close-btn {
   position: absolute;
   top: 10px;
-  left: 10px;
+  right: 10px;
   z-index: 5;
   background: rgba(0,0,0,0.3);
   border: 1px solid rgba(255,255,255,0.12);
@@ -2113,8 +2113,8 @@ body::before {
   align-self: flex-start;
 }
 .hgp-title {
-  font-family: FractulLocal, ui-sans-serif, sans-serif;
-  font-size: 15px;
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 16px;
   font-weight: 700;
   color: #fff;
   margin: 0;
@@ -2127,7 +2127,7 @@ body::before {
 .hgp-system {
   font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
   font-size: 12px;
-  color: rgba(255,255,255,0.45);
+  color: #D0D2D5;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2162,7 +2162,7 @@ body::before {
   font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
   font-size: 12px;
   font-weight: 700;
-  color: var(--accentColor);
+  color: #FE9D55;
 }
 .hgp-ach-pts {
   font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
@@ -2174,12 +2174,12 @@ body::before {
   margin-top: 5px;
   height: 3px;
   border-radius: 2px;
-  background: rgba(255,255,255,0.10);
+  background: #B6B7BA;
   overflow: hidden;
 }
 .hgp-ach-bar-fill {
   height: 100%;
-  background: var(--accentColor);
+  background: #FE9D55;
   border-radius: 2px;
   transition: width 0.5s ease;
 }
@@ -2209,9 +2209,9 @@ body::before {
   background: var(--accentColor);
   border: none;
   border-radius: 10px;
-  color: #fff;
+  color: rgba(236,124,13,0.5);
   font-family: FractulLocal, ui-sans-serif, sans-serif;
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 700;
   cursor: pointer;
   transition: filter 0.12s, outline 0.08s;
@@ -2219,6 +2219,7 @@ body::before {
 .hgp-play-btn:hover  { filter: brightness(1.1); }
 .hgp-play-btn:active { filter: brightness(0.92); }
 .hgp-play-btn:disabled { opacity: 0.5; cursor: default; }
+@screen lg { .hgp-play-btn { font-size: 22px; } }
 
 .hgp-more-wrap {
   position: relative;

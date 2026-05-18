@@ -59,7 +59,7 @@ const heroUrl = computed(() =>
 const gameTitle = computed(() => {
   const names = scraped.value?.names
   if (names?.length) {
-    return names.find(n => n.region === 'wor')?.text ?? names[0]?.text
+    return names.find(n => n.region === 'wor')?.text ?? names[0]?.text ?? ''
   }
   return props.romName.replace(/\.\w+$/, '')
 })
@@ -238,15 +238,11 @@ function removeFromHome() {
           </div>
 
           <div class="hgp-info">
-            <span class="hgp-chip">Favorites</span>
             <h2 class="hgp-title">{{ gameTitle }}</h2>
             <span class="hgp-system">{{ systemLabel }}</span>
 
-            <!-- RetroAchievements progress -->
-            <template v-if="raLoading">
-              <div class="hgp-ach-loading" />
-            </template>
-            <template v-else-if="raProgress && raProgress.numAchievements > 0">
+            <!-- RetroAchievements progress — only shown when achievements exist -->
+            <template v-if="raProgress && raProgress.numAchievements > 0">
               <div class="hgp-ach-row">
                 <span class="hgp-ach-count">{{ raProgress.numAwarded }}/{{ raProgress.numAchievements }} achievements</span>
                 <span class="hgp-ach-pts">{{ raProgress.pointsEarned }} pts</span>
