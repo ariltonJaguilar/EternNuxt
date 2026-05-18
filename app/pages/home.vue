@@ -12,6 +12,11 @@ const input   = useInputManager()
 const scanner = useRomScanner()
 const bar     = useBottomBar()
 
+// ── Search overlay ────────────────────────────────────────────────────────────
+const searchOpen     = ref(false)
+const searchInputRef = ref<HTMLInputElement | null>(null)
+watch(searchOpen, (open) => { if (open) nextTick(() => searchInputRef.value?.focus()) })
+
 // ── Bottom bar hints ──────────────────────────────────────────────────────────
 bar.setNavMenu(true)
 bar.setHints([
@@ -79,23 +84,43 @@ const cellSize = computed(() => Math.min(cellSizeW.value, cellSizeH.value))
 
 const itemsPerPage = computed(() => rows.value * cols.value)
 const page         = ref(0)
-const totalPages   = computed(() =>
-  Math.max(1, Math.ceil(allFavGames.value.length / itemsPerPage.value)),
+const selectedIndex = ref(0)
+const editMode      = ref(false)
+const grabbedIndex  = ref<number | null>(null)
+
+// +1 slot for the "Add" cell (hidden in edit mode)
+const totalDisplayItems = computed(() =>
+  editMode.value ? allFavGames.value.length : allFavGames.value.length + 1
+)
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(totalDisplayItems.value / itemsPerPage.value)),
 )
 const pageItems = computed(() => {
   const start = page.value * itemsPerPage.value
   return allFavGames.value.slice(start, start + itemsPerPage.value)
 })
 
+// Add cell lives at global index allFavGames.length; show it on whichever page it lands
+const addCellLocalIndex = computed(() =>
+  allFavGames.value.length - page.value * itemsPerPage.value
+)
+const showAddCell = computed(() =>
+  !editMode.value &&
+  addCellLocalIndex.value >= 0 &&
+  addCellLocalIndex.value < itemsPerPage.value
+)
+// Total navigable slots on current page (real items + optional add cell)
+const pageItemCount = computed(() =>
+  pageItems.value.length + (showAddCell.value ? 1 : 0)
+)
+
 watch(totalPages, (total) => { if (page.value >= total) page.value = Math.max(0, total - 1) })
 
-// ── Selection state ───────────────────────────────────────────────────────────
-
-const selectedIndex = ref(0)
-const editMode      = ref(false)
-const grabbedIndex  = ref<number | null>(null)
-
-watch([editMode, grabbedIndex], () => {
+watch([editMode, grabbedIndex, allFavGames], () => {
+  if (allFavGames.value.length === 0) {
+    bar.setHintsLive([{ action: 'confirm', label: 'Add a Game', side: 'right' }])
+    return
+  }
   if (editMode.value) {
     bar.setHintsLive([
       { action: 'options', label: 'Exit Edit Mode', side: 'left' },
@@ -107,10 +132,10 @@ watch([editMode, grabbedIndex], () => {
       { action: 'confirm', label: 'Open', side: 'right' },
     ])
   }
-})
+}, { immediate: true })
 
-watch(pageItems, (items) => {
-  if (selectedIndex.value >= items.length) selectedIndex.value = Math.max(0, items.length - 1)
+watch(pageItemCount, (count) => {
+  if (selectedIndex.value >= count) selectedIndex.value = Math.max(0, count - 1)
 })
 
 function navigate(rowD: number, colD: number) {
@@ -146,7 +171,7 @@ function navigate(rowD: number, colD: number) {
   }
   const c     = cols.value
   const r     = rows.value
-  const total = pageItems.value.length
+  const total = pageItemCount.value
   const row   = Math.floor(selectedIndex.value / c)
   const col   = selectedIndex.value % c
 
@@ -196,9 +221,19 @@ function nextPage() {
 // ── Keyboard handling ─────────────────────────────────────────────────────────
 
 function onKeyDown(e: KeyboardEvent) {
+  // Close search overlay with Escape
+  if (searchOpen.value) {
+    if (e.code === 'Escape') { e.preventDefault(); searchOpen.value = false }
+    return
+  }
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return
   // Panel is open — it handles its own keys via capture listener; ignore here
   if (panelGame.value) return
+  // Empty state: only Enter matters
+  if (allFavGames.value.length === 0) {
+    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); searchOpen.value = true }
+    return
+  }
   switch (e.code) {
     case 'ArrowRight': e.preventDefault(); navigate(0,  1); break
     case 'ArrowLeft':  e.preventDefault(); navigate(0, -1); break
@@ -218,7 +253,12 @@ const _prevButtons = ref<Set<number>>(new Set())
 watch(input.pressedButtons, (buttons) => {
   const newPresses = [...buttons].filter(b => !_prevButtons.value.has(b))
   for (const btn of newPresses) {
-    if (panelGame.value) continue   // panel handles its own gamepad input
+    if (searchOpen.value) continue                      // search overlay active
+    if (panelGame.value) continue                       // panel handles its own gamepad input
+    if (allFavGames.value.length === 0) {
+      if (btn === 0) searchOpen.value = true             // A / Cross → open search when empty
+      continue
+    }
     if (btn === 8)  { toggleEditMode(); continue }     // Select → toggle edit mode
     if (btn === 0)  { openSelected(); continue }       // A / Cross
     if (btn === 12) { navigate(-1, 0); continue }      // D-pad Up
@@ -272,6 +312,7 @@ const panelGame = ref<{ systemId: string; systemName: string; romName: string } 
 const openGame  = ref<{ systemId: string; systemName: string; romName: string } | null>(null)
 
 function toggleEditMode() {
+  if (allFavGames.value.length === 0) return   // nothing to edit when list is empty
   editMode.value = !editMode.value
   if (!editMode.value) grabbedIndex.value = null
 }
@@ -295,7 +336,9 @@ function grabDrop(i: number) {
 }
 
 function openSelected() {
+  if (allFavGames.value.length === 0) { searchOpen.value = true; return }
   if (editMode.value) { grabDrop(selectedIndex.value); return }
+  if (showAddCell.value && selectedIndex.value === addCellLocalIndex.value) { searchOpen.value = true; return }
   const item = pageItems.value[selectedIndex.value]
   if (item) panelGame.value = { ...item }
 }
@@ -303,6 +346,7 @@ function openSelected() {
 function openItem(i: number) {
   selectedIndex.value = i
   if (editMode.value) { grabDrop(i); return }
+  if (showAddCell.value && i === addCellLocalIndex.value) { searchOpen.value = true; return }
   const item = pageItems.value[i]
   if (item) panelGame.value = { ...item }
 }
@@ -368,12 +412,10 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
 
       <!-- Empty state -->
       <div v-if="allFavGames.length === 0" class="home-empty">
-        <svg viewBox="0 0 24 24" width="52" height="52" fill="none" class="home-empty-icon">
-          <path d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"
-            stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-        </svg>
-        <p class="home-empty-title">No favorites yet</p>
-        <p class="home-empty-sub">Open the Systems tab, expand a platform and tap ★ on any game.</p>
+        <img src="/onboard-joystick.png" class="home-empty-img" alt="" draggable="false" />
+        <p class="home-empty-title">Still no games in here :(</p>
+        <p class="home-empty-sub">Add here your favorite games to quickly access them from the home screen</p>
+        <button class="home-empty-add-btn" @click="searchOpen = true">+ Add a game</button>
       </div>
 
       <!-- Grid -->
@@ -426,6 +468,21 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
               <!-- Selection ring -->
               <div v-if="i === selectedIndex" class="fav-cell-ring" />
             </div>
+
+            <!-- Add game cell — always last slot, hidden in edit mode -->
+            <div
+              v-if="showAddCell"
+              class="fav-cell fav-cell-add"
+              :class="{ 'fav-cell--selected': selectedIndex === addCellLocalIndex }"
+              :style="{ '--cs': `${cellSize}px` }"
+              @click="openItem(addCellLocalIndex)"
+              @mouseenter="selectedIndex = addCellLocalIndex"
+            >
+              <svg viewBox="0 0 24 24" fill="none" width="32" height="32" class="fav-cell-add-icon">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+              <div v-if="selectedIndex === addCellLocalIndex" class="fav-cell-ring" />
+            </div>
           </div>
         </Transition>
         </div>
@@ -470,4 +527,27 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
     </Teleport>
 
   </main>
+
+  <!-- Search overlay -->
+  <Teleport to="body">
+    <Transition name="search-fade">
+      <div v-if="searchOpen" class="home-search-overlay" @click.self="searchOpen = false">
+        <div class="home-search-topbar">
+          <button class="home-search-back" @click="searchOpen = false" aria-label="Back">
+            <svg viewBox="0 0 24 24" fill="none" width="22" height="22">
+              <path d="M15 19l-7-7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <input
+            ref="searchInputRef"
+            class="home-search-input"
+            type="text"
+            placeholder="Search for a game..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
 </template>

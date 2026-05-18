@@ -1835,23 +1835,52 @@ body::before {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
   text-align: center;
-  padding: 40px 24px;
+  padding: 40px 32px;
 }
-.home-empty-icon { color: rgba(255,255,255,0.15) }
+.home-empty-img {
+  width: 160px;
+  height: auto;
+  object-fit: contain;
+  margin-bottom: 8px;
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: none;
+}
 .home-empty-title {
   font-family: FractulLocal, ui-sans-serif, sans-serif;
   font-size: 18px;
-  color: rgba(255,255,255,0.55);
+  color: #fff;
   margin: 0;
 }
 .home-empty-sub {
   font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
-  font-size: 14px;
-  color: rgba(255,255,255,0.3);
+  font-size: 16px;
+  color: #fff;
   margin: 0;
-  max-width: 280px;
+  max-width: 300px;
+  line-height: 1.4;
+}
+.home-empty-add-btn {
+  margin-top: 6px;
+  padding: 10px 24px;
+  background: transparent;
+  border: 1.5px solid #EC7C0D;
+  border-radius: 10px;
+  color: #EC7C0D;
+  font-family: FractulLocal, ui-sans-serif, sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+.home-empty-add-btn:hover {
+  background: rgba(236,124,13,0.12);
+  outline: none;
+}
+@screen lg {
+  .home-empty-title { font-size: 22px; }
+  .home-empty-sub   { font-size: 20px; }
 }
 
 /* ── Grid wrapper ────────────────────────────────────────────────────────────── */
@@ -1984,6 +2013,20 @@ body::before {
 /* Keep selection ring hidden on non-grabbed cells in edit mode */
 .home-grid--edit .fav-cell--edit .fav-cell-ring { display: none; }
 
+/* ── Add game cell ──────────────────────────────────────────────────────────── */
+.fav-cell-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.03);
+  border-style: dashed;
+  border-color: rgba(255,255,255,0.18);
+}
+.fav-cell-add:hover { border-color: rgba(255,255,255,0.32); }
+.fav-cell-add-icon  { color: rgba(255,255,255,0.35); transition: color 0.15s; }
+.fav-cell-add:hover .fav-cell-add-icon,
+.fav-cell-add.fav-cell--selected .fav-cell-add-icon { color: rgba(255,255,255,0.7); }
+
 /* ── Page dots ──────────────────────────────────────────────────────────────── */
 .home-dots {
   display: flex;
@@ -2006,6 +2049,61 @@ body::before {
   background: var(--accentColor);
   transform: scale(1.25);
 }
+
+/* ── Search overlay ──────────────────────────────────────────────────────────── */
+.home-search-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(10,10,14,0.55);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.home-search-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.home-search-back {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.06);
+  border: none;
+  border-radius: 10px;
+  color: rgba(255,255,255,0.8);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.home-search-back:hover { background: rgba(255,255,255,0.12); }
+.home-search-input {
+  flex: 1;
+  height: 40px;
+  background: rgba(255,255,255,0.07);
+  border: 1.5px solid rgba(255,255,255,0.12);
+  border-radius: 10px;
+  padding: 0 14px;
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 16px;
+  color: #fff;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.home-search-input::placeholder { color: rgba(255,255,255,0.3); }
+.home-search-input:focus { border-color: rgba(255,255,255,0.3); }
+
+/* Search overlay enter/leave transition */
+.search-fade-enter-active, .search-fade-leave-active { transition: opacity 0.2s ease; }
+.search-fade-enter-from,   .search-fade-leave-to     { opacity: 0; }
 
 /* ── Page fade transition ──────────────────────────────────────────────────── */
 .hg-fade-enter-active,
