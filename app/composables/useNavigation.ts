@@ -5,6 +5,19 @@ const _onConfirm      = shallowRef<(() => void) | null>(null)
 const _onCancel       = shallowRef<(() => void) | null>(null)
 let _navVersion       = 0
 
+// Custom 2D navigation override
+export type CustomNavHandler = {
+  up?():      void
+  down?():    void
+  left?():    void
+  right?():   void
+  confirm?(): void
+  cancel?():  void
+  extra?():   void   // Y (Xbox) / X (Switch) / △ (PS) / I (keyboard)
+}
+const _customNav     = shallowRef<CustomNavHandler | null>(null)
+let _customNavVersion = 0
+
 let _navInitialized   = false
 let _prevGpButtons: boolean[] = []
 let _analogOnCooldown = false
@@ -46,7 +59,33 @@ function _pollGamepadNav() {
 
   const buttons = gp.buttons.map(b => b.pressed)
   const was = (i: number) => _prevGpButtons[i] ?? false
+  const custom = _customNav.value
 
+  if (custom) {
+    if (!was(12) && buttons[12]) custom.up?.()
+    if (!was(13) && buttons[13]) custom.down?.()
+    if (!was(14) && buttons[14]) custom.left?.()
+    if (!was(15) && buttons[15]) custom.right?.()
+    if (!was(0)  && buttons[0])  custom.confirm?.()
+    if (!was(1)  && buttons[1])  custom.cancel?.()
+    if (!was(3)  && buttons[3])  custom.extra?.()   // Y / △ / X
+
+    if (!_analogOnCooldown) {
+      const lx = gp.axes[0] ?? 0
+      const ly = gp.axes[1] ?? 0
+      if (Math.abs(ly) >= Math.abs(lx)) {
+        if      (ly < -ANALOG_DEADZONE) { custom.up?.();   _startAnalogCooldown() }
+        else if (ly >  ANALOG_DEADZONE) { custom.down?.(); _startAnalogCooldown() }
+      } else {
+        if      (lx < -ANALOG_DEADZONE) { custom.left?.();  _startAnalogCooldown() }
+        else if (lx >  ANALOG_DEADZONE) { custom.right?.(); _startAnalogCooldown() }
+      }
+    }
+    _prevGpButtons = buttons
+    return
+  }
+
+  // Default linear navigation
   // DPad (standard gamepad mapping)
   if (!was(12) && buttons[12]) _move(-1)   // DPad Up
   if (!was(13) && buttons[13]) _move(1)    // DPad Down
@@ -80,6 +119,19 @@ function _initNavigation() {
 
   window.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.repeat) return
+    const custom = _customNav.value
+    if (custom) {
+      switch (e.key) {
+        case 'ArrowUp':    e.preventDefault(); custom.up?.();      break
+        case 'ArrowDown':  e.preventDefault(); custom.down?.();    break
+        case 'ArrowLeft':  e.preventDefault(); custom.left?.();    break
+        case 'ArrowRight': e.preventDefault(); custom.right?.();   break
+        case 'Enter':      custom.confirm?.(); break
+        case 'Escape':     custom.cancel?.();  break
+        case 'i': case 'I': custom.extra?.();  break
+      }
+      return
+    }
     switch (e.key) {
       case 'ArrowUp':
       case 'ArrowLeft':
@@ -131,8 +183,23 @@ export function useNavigation() {
     })
   }
 
+  /**
+   * Override ALL navigation with a custom 2D handler.
+   * Pass `null` to remove the override.
+   * Automatically cleared when the calling component unmounts.
+   */
+  function setCustomNav(handler: CustomNavHandler | null) {
+    const v = ++_customNavVersion
+    _customNav.value = handler
+    onUnmounted(() => {
+      if (_customNavVersion !== v) return
+      _customNav.value = null
+    })
+  }
+
   return {
     focusedIndex: readonly(_focusedIndex),
     setItems,
+    setCustomNav,
   }
 }

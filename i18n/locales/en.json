@@ -37,7 +37,8 @@
   "hints": {
     "advance": "Advance",
     "next": "Next",
-    "back": "Back"
+    "back": "Back",
+    "help": "Help"
   },
   "status": {
     "ready": "Ready",

@@ -6,6 +6,7 @@ export type GameAction =
   | 'cancel'
   | 'menu'
   | 'options'
+  | 'info'
   | 'up' | 'down' | 'left' | 'right'
   | 'trigger_l' | 'trigger_r'
 
@@ -20,6 +21,7 @@ const GLYPHS: Record<InputDevice, GlyphMap> = {
     cancel:    '/glyphs/keyboard/escape.png',
     menu:      '/glyphs/keyboard/space.png',
     options:   '/glyphs/keyboard/tab.png',
+    info:      '/glyphs/keyboard/i.png',
     up:        '/glyphs/keyboard/arrow-up.png',
     down:      '/glyphs/keyboard/arrow-down.png',
     left:      '/glyphs/keyboard/arrow-left.png',
@@ -32,6 +34,7 @@ const GLYPHS: Record<InputDevice, GlyphMap> = {
     cancel:    '/glyphs/touch/swipe-left.png',
     menu:      '/glyphs/touch/swipe-up.png',
     options:   '/glyphs/touch/long-press.png',
+    info:      '/glyphs/touch/long-press.png',
     up:        '/glyphs/touch/swipe-up.png',
     down:      '/glyphs/touch/swipe-down.png',
     left:      '/glyphs/touch/swipe-left.png',
@@ -44,6 +47,7 @@ const GLYPHS: Record<InputDevice, GlyphMap> = {
     cancel:    '/glyphs/xbox/b.png',
     menu:      '/glyphs/xbox/start.png',
     options:   '/glyphs/xbox/back.png',
+    info:      '/glyphs/xbox/y.png',
     up:        '/glyphs/xbox/dpad-up.png',
     down:      '/glyphs/xbox/dpad-down.png',
     left:      '/glyphs/xbox/dpad-left.png',
@@ -56,6 +60,7 @@ const GLYPHS: Record<InputDevice, GlyphMap> = {
     cancel:    '/glyphs/playstation/circle.png',
     menu:      '/glyphs/playstation/options.png',
     options:   '/glyphs/playstation/share.png',
+    info:      '/glyphs/playstation/triangle.png',
     up:        '/glyphs/playstation/dpad-up.png',
     down:      '/glyphs/playstation/dpad-down.png',
     left:      '/glyphs/playstation/dpad-left.png',
@@ -68,6 +73,7 @@ const GLYPHS: Record<InputDevice, GlyphMap> = {
     cancel:    '/glyphs/switch/b.png',
     menu:      '/glyphs/switch/plus.png',
     options:   '/glyphs/switch/minus.png',
+    info:      '/glyphs/switch/x.png',
     up:        '/glyphs/switch/dpad-up.png',
     down:      '/glyphs/switch/dpad-down.png',
     left:      '/glyphs/switch/dpad-left.png',
@@ -80,6 +86,7 @@ const GLYPHS: Record<InputDevice, GlyphMap> = {
     cancel:    '/glyphs/gamepad/btn-east.png',
     menu:      '/glyphs/gamepad/start.png',
     options:   '/glyphs/gamepad/select.png',
+    info:      '/glyphs/gamepad/btn-north.png',
     up:        '/glyphs/gamepad/dpad-up.png',
     down:      '/glyphs/gamepad/dpad-down.png',
     left:      '/glyphs/gamepad/dpad-left.png',

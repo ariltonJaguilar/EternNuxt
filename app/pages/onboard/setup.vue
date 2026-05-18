@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen relative">
+  <div class="min-h-screen flex flex-col relative">
 
     <!-- Timeline -->
     <div class="w-full pt-12 lg:pt-[90px]">
@@ -98,8 +98,8 @@
       </div>
     </div>
 
-    <!-- Step content — centred below the timeline, same padding on every step -->
-    <div class="flex flex-col items-center justify-center px-6 mt-8 pb-20">
+    <!-- Step content — fills remaining height, centred vertically -->
+    <div class="flex-1 flex items-center justify-center px-6 pb-16">
       <div class="w-full" style="max-width: 720px;">
 
         <!-- ── Step 0: Folders ───────────────────────────────────────────── -->
@@ -110,7 +110,7 @@
 
           <div class="flex items-center gap-3 mt-3">
             <div class="help-circle !text-[#FCB27F] !border-[#FCB27F]">?</div>
-            <a class="help-link" href="#">How to organize my roms for Etern?</a>
+            <a class="help-link" :class="{ 'nav-focused': focusedRow === 0 }" href="#">How to organize my roms for Etern?</a>
           </div>
 
           <div class="step-spacer" />
@@ -125,7 +125,7 @@
               <svg class="folder-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="currentColor"/></svg>
               <input ref="romInput" class="input-text" type="text" placeholder="Choose a folder" readonly tabindex="-1" />
             </div>
-            <button type="button" class="browse-btn" @click="romFile?.click()">Browse</button>
+            <button type="button" class="browse-btn" :class="{ 'nav-focused': focusedRow === 1 }" @click="romFile?.click()">Browse</button>
             <input ref="romFile" type="file" style="display:none" @change="onRomPicked" />
           </div>
 
@@ -139,7 +139,7 @@
               <svg class="folder-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="currentColor"/></svg>
               <input ref="biosInput" class="input-text" type="text" placeholder="Choose a folder" readonly tabindex="-1" />
             </div>
-            <button type="button" class="browse-btn" @click="biosFile?.click()">Browse</button>
+            <button type="button" class="browse-btn" :class="{ 'nav-focused': focusedRow === 2 }" @click="biosFile?.click()">Browse</button>
             <input ref="biosFile" type="file" style="display:none" @change="onBiosPicked" />
           </div>
 
@@ -147,11 +147,11 @@
 
           <!-- Action buttons -->
           <div class="step-buttons">
-            <button type="button" class="btn-back" @click="goBack">
+            <button type="button" class="btn-back" :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 0 }" @click="goBack">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M18 12H5.5M11.5 18L5.5 12L11.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Back
             </button>
-            <button type="button" class="btn-continue" @click="goNext">
+            <button type="button" class="btn-continue" :class="{ 'nav-focused': focusedRow === 3 && focusedCol === 1 }" @click="goNext">
               Continue
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M6 12H18.5M12.5 18L18.5 12L12.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
@@ -193,7 +193,7 @@ function lineClass(seg: number): string {
 
 // ── Navigation ────────────────────────────────────────────────────────────────
 const { setHints, setNavMenu } = useBottomBar()
-const { setItems } = useNavigation()
+const { setCustomNav } = useNavigation()
 
 function goNext() {
   if (currentStep.value < STEP_COUNT - 1) {
@@ -211,13 +211,40 @@ function goBack() {
   }
 }
 
+// ── Step 0 2D focus state ─────────────────────────────────────────────────────
+// Row 0 = help link | 1 = ROM browse | 2 = BIOS browse | 3 = Back/Continue
+const ROW_COUNT  = 4
+const focusedRow = ref(0)
+const focusedCol = ref(1)   // 0 = Back, 1 = Continue (only on row 3)
+
+watch(focusedRow, (row) => {
+  const isBrowse = row === 1 || row === 2
+  setHints([
+    { action: 'cancel',  label: t('hints.back'), side: 'left' },
+    ...(isBrowse ? [{ action: 'info' as const, label: t('hints.help'), side: 'left' as const }] : []),
+    { action: 'confirm', label: t('hints.next'), side: 'right' },
+  ])
+}, { immediate: true })
+
+function navConfirm() {
+  switch (focusedRow.value) {
+    case 0: break                        // help link — future modal
+    case 1: romFile.value?.click(); break
+    case 2: biosFile.value?.click(); break
+    case 3: focusedCol.value === 0 ? goBack() : goNext(); break
+  }
+}
+
 setNavMenu(false)
-setHints([
-  { action: 'cancel',  label: t('hints.back'), side: 'left' },
-  { action: 'confirm', label: t('hints.next'), side: 'right' },
-])
-setItems(1, goNext, goBack)
-// Escape and B/Circle are handled globally by useNavigation
+setCustomNav({
+  up()      { focusedRow.value = (focusedRow.value - 1 + ROW_COUNT) % ROW_COUNT },
+  down()    { focusedRow.value = (focusedRow.value + 1) % ROW_COUNT },
+  left()    { if (focusedRow.value === 3) focusedCol.value = 0 },
+  right()   { if (focusedRow.value === 3) focusedCol.value = 1 },
+  confirm() { navConfirm() },
+  cancel()  { goBack() },
+  extra()   { /* help modal — future */ },
+})
 
 // ── Browse refs (file inputs hidden behind buttons) ───────────────────────────
 const romInput  = ref<HTMLInputElement | null>(null)
