@@ -47,9 +47,8 @@ function activateFocused() {
 }
 
 function viewProfile() {
-  if (ra.raLoggedUsername.value) {
-    window.open(`https://retroachievements.org/user/${ra.raLoggedUsername.value}`, '_blank')
-  }
+  panel.close()
+  void router.push('/achievements')
 }
 function goAchievements() {
   panel.close()
