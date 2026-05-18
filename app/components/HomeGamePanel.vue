@@ -133,16 +133,14 @@ function removeFromHome() {
     <!-- Overlay: right side of screen only, with margins -->
     <div class="hgp-overlay" @click="emit('close')" />
 
-    <!-- Panel -->
-    <div class="hgp-panel" @click.stop="closeDropdown">
+    <!-- Panel: hero art set as CSS background via --hgp-hero variable -->
+    <div
+      class="hgp-panel"
+      :style="heroUrl ? { '--hgp-hero': `url('${heroUrl}')` } : {}"
+      @click.stop="closeDropdown"
+    >
 
-      <!-- Hero art — absolute, fills top of panel -->
-      <div class="hgp-hero">
-        <img v-if="heroUrl" :src="heroUrl" class="hgp-hero-img" draggable="false" :alt="gameTitle" />
-        <div class="hgp-hero-fade" />
-      </div>
-
-      <!-- Close button — absolute top-LEFT, above hero, since panel is on right side -->
+      <!-- Close button — absolute top-left, above the hero art -->
       <button class="hgp-close-btn" @click="emit('close')" aria-label="Close">
         <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
           <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
