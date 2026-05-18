@@ -107,7 +107,7 @@ export function ssLangText(
 
 /** Get a media URL by type from the mediaUrls map (or fallback to allMediaItems). */
 export function ssMedia(data: ScrapedGameData | null, type: string): string {
-  return data?.mediaUrls[type] ?? ''
+  return data?.mediaUrls?.[type] ?? ''
 }
 
 /** Convert Screenscraper note text/total to a 0-5 float, or null. */

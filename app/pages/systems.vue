@@ -124,8 +124,8 @@ async function scrapeGame(systemId: string, romName: string) {
           <!-- Details panel -->
           <div v-if="expanded === r.systemId" class="systems-details">
             <ul class="systems-games-list">
-              <li v-for="g in detailMap[r.systemId] ?? []" :key="g.name" class="systems-game-item" @click="openDetail(r.systemId, r.systemName, g.name)">
-                <div class="game-left">
+              <li v-for="g in detailMap[r.systemId] ?? []" :key="g.name" class="systems-game-item">
+                <div class="game-left" @click="openDetail(r.systemId, r.systemName, g.name)">
                   <button class="game-star" @click.stop="fav.toggleGame(r.systemId, g.name)">
                     <svg v-if="fav.isGameFavorited(r.systemId, g.name)" viewBox="0 0 24 24" width="16" height="16"><path fill="#FFD54F" d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"/></svg>
                     <svg v-else viewBox="0 0 24 24" width="16" height="16"><path fill="rgba(255,255,255,0.25)" d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"/></svg>

@@ -40,15 +40,11 @@ async function load(force = false) {
   }
 }
 
-if (!data.value) {
-  // No cache at all — full scrape
-  load()
-} else if (!data.value.mediaUrls?.['video'] && !data.value.mediaUrls?.['video-normalized']) {
-  // Cache exists but was scraped before video support was added.
-  // Silently re-scrape in the background so the next open will have video.
-  scraper.scrapeGame(props.systemId, props.romName, /* force */ true).then(result => {
-    if (result) data.value = result
-  })
+// Only show cached data — scraping is always triggered manually by the player.
+// If the cache has an old schema (no mediaUrls), treat it as empty so the UI
+// shows the "no data" state with the scrape action available.
+if (data.value && !data.value.mediaUrls) {
+  data.value = null
 }
 
 // ── Derived ───────────────────────────────────────────────────────────────────

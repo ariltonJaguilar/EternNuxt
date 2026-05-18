@@ -1247,7 +1247,7 @@ body::before {
 
 /* Systems details */
 .systems-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px }
-.systems-item { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.02); padding: 10px; border-radius: 10px }
+.systems-item { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; background: rgba(255,255,255,0.02); padding: 10px; border-radius: 10px }
 .systems-item-color { width: 6px; height: 46px; border-radius: 6px }
 .systems-item-body { flex: 1 }
 .systems-item-name { display: block; font-weight: 700 }
@@ -1255,10 +1255,10 @@ body::before {
 .systems-item-right { text-align: right; margin-left: 8px }
 .systems-item-source { margin-left: 8px }
 
-.systems-details { margin-top: 8px; width: 100%; padding: 8px 12px; background: rgba(255,255,255,0.02); border-radius: 8px }
+.systems-details { margin-top: 8px; flex: 0 0 100%; padding: 8px 12px; background: rgba(255,255,255,0.02); border-radius: 8px }
 .systems-games-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
-.systems-game-item { display:flex; align-items:center; justify-content:space-between; padding: 6px 4px }
-.game-left { display:flex; align-items:center; gap:8px }
+.systems-game-item { display:flex; align-items:center; justify-content:space-between; padding: 6px 4px; cursor: pointer }
+.game-left { display:flex; align-items:center; gap:8px; flex: 1; cursor: pointer }
 .game-name { font-size: 14px; color: rgba(255,255,255,0.95) }
 .game-star, .systems-star { background: none; border: none; cursor: pointer; padding: 2px }
 .game-cloud { color: rgba(255,255,255,0.5) }
@@ -1566,6 +1566,7 @@ body::before {
 .systems-item {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 12px 14px;
   background: rgba(255,255,255,0.05);
