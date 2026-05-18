@@ -2286,20 +2286,19 @@ body::before {
   border-bottom: 1px solid rgba(255,255,255,0.06);
   color: rgba(255,255,255,0.85);
   font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
-  font-size: 13px;
+  font-size: 18px;
   cursor: pointer;
   text-align: left;
   transition: background 0.1s;
 }
 .hgp-drop-item:last-child { border-bottom: none; }
 .hgp-drop-item:hover { background: rgba(255,255,255,0.07); }
-.hgp-drop-item--danger { color: #f87171; }
-.hgp-drop-item--danger:hover { background: rgba(248,113,113,0.08); }
 /* Keyboard/gamepad focus state for dropdown items */
-.hgp-drop-item--focused { background: rgba(255,255,255,0.09); }
-.hgp-drop-item--danger.hgp-drop-item--focused { background: rgba(248,113,113,0.10); }
+.hgp-drop-item--focused { box-shadow: inset 0 0 0 2px var(--accentColor); }
 /* Focus state for the ... (more) button itself */
-.hgp-more-btn.hgp-item-focused { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.22); }
+.hgp-more-btn.hgp-item-focused { color: #fff; border-color: var(--accentColor); }
+.hgp-drop-icon { filter: brightness(0) invert(1); opacity: 0.7; flex-shrink: 0; }
+@screen lg { .hgp-drop-item { font-size: 20px; } }
 
 /* Dropdown show/hide transition */
 .hgp-drop-enter-active { transition: opacity 0.12s ease, transform 0.12s ease; }
@@ -2322,30 +2321,32 @@ body::before {
   width: 100%;
   padding: 12px 10px;
   background: none;
-  border: none;
+  border: 2px solid transparent;
   border-radius: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
   color: rgba(255,255,255,0.85);
   font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
-  font-size: 14px;
+  font-size: 18px;
   cursor: pointer;
   text-align: left;
-  transition: background 0.12s;
+  transition: background 0.12s, border-color 0.1s;
 }
+.hgp-menu-item:last-child { border-bottom: 1px solid transparent; }
 .hgp-menu-item:hover { background: rgba(255,255,255,0.06); }
-.hgp-menu-icon { color: rgba(255,255,255,0.45); flex-shrink: 0; }
+.hgp-menu-icon { filter: brightness(0) invert(1); opacity: 0.5; flex-shrink: 0; }
 .hgp-menu-item span { flex: 1; }
-.hgp-menu-item--arrow .hgp-menu-arrow { color: rgba(255,255,255,0.3); flex-shrink: 0; }
+@screen lg { .hgp-menu-item { font-size: 20px; } }
 
 /* ── Keyboard/gamepad focus highlight ───────────────────────────────────── */
 .hgp-item-focused.hgp-play-btn {
-  outline: 2px solid rgba(255,255,255,0.6);
-  outline-offset: 2px;
+  box-shadow: inset 0 0 0 2px var(--accentColor);
 }
 .hgp-item-focused.hgp-menu-item {
-  background: rgba(255,255,255,0.09);
+  border-color: var(--accentColor);
+  border-radius: 10px;
 }
 .hgp-item-focused.hgp-menu-item .hgp-menu-icon {
-  color: var(--accentColor);
+  opacity: 0.9;
 }
 
 @screen lg {

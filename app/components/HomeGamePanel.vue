@@ -100,8 +100,23 @@ function closeDropdown() { showDropdown.value = false }
 const ITEM_COUNT = 5
 const focusedIndex = ref(0)
 
-function focusNext() { focusedIndex.value = (focusedIndex.value + 1) % ITEM_COUNT }
-function focusPrev() { focusedIndex.value = (focusedIndex.value - 1 + ITEM_COUNT) % ITEM_COUNT }
+// Layout: Play (0) and "..." (1) are side-by-side; menu items (2,3,4) are vertical below
+function focusDown() {
+  const i = focusedIndex.value
+  if (i <= 1) focusedIndex.value = 2
+  else if (i < ITEM_COUNT - 1) focusedIndex.value = i + 1
+  else focusedIndex.value = 0
+}
+function focusUp() {
+  const i = focusedIndex.value
+  if (i <= 1) focusedIndex.value = ITEM_COUNT - 1
+  else if (i === 2) focusedIndex.value = 0
+  else focusedIndex.value = i - 1
+}
+function focusLR() {
+  if (focusedIndex.value === 0) focusedIndex.value = 1
+  else if (focusedIndex.value === 1) focusedIndex.value = 0
+}
 
 function activateFocused() {
   switch (focusedIndex.value) {
@@ -166,9 +181,12 @@ function onKeyDown(e: KeyboardEvent) {
 
   switch (e.code) {
     case 'ArrowUp':
-      e.preventDefault(); e.stopPropagation(); focusPrev(); break
-    case 'ArrowDown':
-      e.preventDefault(); e.stopPropagation(); focusNext(); break
+        e.preventDefault(); e.stopPropagation(); focusUp(); break
+      case 'ArrowDown':
+        e.preventDefault(); e.stopPropagation(); focusDown(); break
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        e.preventDefault(); e.stopPropagation(); focusLR(); break
     case 'Enter':
     case 'Space':
       e.preventDefault(); e.stopPropagation(); activateFocused(); break
@@ -202,8 +220,10 @@ watch(input.pressedButtons, (buttons) => {
     } else {
       if (btn === 1)  { emit('close'); break }
       if (btn === 0)  { activateFocused(); break }
-      if (btn === 12) { focusPrev(); break }
-      if (btn === 13) { focusNext(); break }
+      if (btn === 12) { focusUp(); break }
+      if (btn === 13) { focusDown(); break }
+      if (btn === 14) { focusLR(); break }    // D-left
+      if (btn === 15) { focusLR(); break }    // D-right
     }
   }
 })
@@ -331,20 +351,16 @@ function removeFromHome() {
                   @mouseenter="dropdownFocusedIndex = 0"
                   @click.stop="closeDropdown"
                 >
-                  <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
-                    <path d="M3 12l4-4m0 0l5 5 5-8m-5 8l4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
+                  <img src="/game_menu/menu-changing-position.svg" class="hgp-drop-icon" width="16" height="16" alt="" />
                   Change position
                 </button>
                 <button
-                  class="hgp-drop-item hgp-drop-item--danger"
+                  class="hgp-drop-item"
                   :class="{ 'hgp-drop-item--focused': dropdownFocusedIndex === 1 }"
                   @mouseenter="dropdownFocusedIndex = 1"
                   @click.stop="removeFromHome"
                 >
-                  <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
-                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
+                  <img src="/game_menu/menu-remove-homescreen.svg" class="hgp-drop-icon" width="16" height="16" alt="" />
                   Remove from Homescreen
                 </button>
                 <button
@@ -353,10 +369,7 @@ function removeFromHome() {
                   @mouseenter="dropdownFocusedIndex = 2"
                   @click.stop="scrapeGame"
                 >
-                  <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
-                    <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7"/>
-                    <path d="M21 21l-4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                  </svg>
+                  <img src="/game_menu/menu-scrape.svg" class="hgp-drop-icon" width="16" height="16" alt="" />
                   Scrape Game Info
                 </button>
               </div>
@@ -372,10 +385,7 @@ function removeFromHome() {
             @click="emit('openDetail')"
             @mouseenter="focusedIndex = 2"
           >
-            <svg class="hgp-menu-icon" viewBox="0 0 24 24" fill="none" width="18" height="18">
-              <path d="M2 12C2 12 5 5 12 5s10 7 10 7-3 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/>
-            </svg>
+            <img src="/game_menu/menu-joystick.svg" class="hgp-menu-icon" width="18" height="18" alt="" />
             <span>View in Library</span>
           </button>
 
@@ -385,27 +395,17 @@ function removeFromHome() {
             @click="emit('achievements')"
             @mouseenter="focusedIndex = 3"
           >
-            <svg class="hgp-menu-icon" viewBox="0 0 24 24" fill="none" width="18" height="18">
-              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
-                stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-            </svg>
+            <img src="/game_menu/menu-trophy.svg" class="hgp-menu-icon" width="18" height="18" alt="" />
             <span>Achievements</span>
           </button>
 
           <button
-            class="hgp-menu-item hgp-menu-item--arrow"
+            class="hgp-menu-item"
             :class="{ 'hgp-item-focused': focusedIndex === 4 }"
             @mouseenter="focusedIndex = 4"
           >
-            <svg class="hgp-menu-icon" viewBox="0 0 24 24" fill="none" width="18" height="18">
-              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"
-                stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-            </svg>
+            <img src="/game_menu/menu-rom-settings.svg" class="hgp-menu-icon" width="18" height="18" alt="" />
             <span>ROM Settings</span>
-            <svg class="hgp-menu-arrow" viewBox="0 0 24 24" fill="none" width="16" height="16">
-              <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
           </button>
         </nav>
 
