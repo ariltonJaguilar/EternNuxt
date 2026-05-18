@@ -131,16 +131,29 @@
   left: 0;
   right: 0;
   z-index: 40;
-  height: 50px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 0.75rem;
+  background: transparent; /* background handled by ::before so children aren't masked */
+  backdrop-filter: none; /* avoid double-blur; pill and bg pseudo-element handle blur */
+}
+
+/* Background layer for bottombar (allows children to use their own backdrop-filter) */
+.bottombar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
   background: linear-gradient(to top, rgba(0,0,0,0.40), transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   -webkit-mask-image: linear-gradient(to top, black 45%, transparent 100%);
   mask-image: linear-gradient(to top, black 45%, transparent 100%);
+  z-index: 0;
 }
 
 @screen lg {
@@ -154,6 +167,18 @@
   -webkit-backdrop-filter: none !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
+}
+
+/* hide the decorative background pseudo-element in touch mode */
+.bottombar--touch::before { display: none !important; }
+
+/* ensure children (pill, hints) render above the background layer */
+.bottombar > * { position: relative; z-index: 1; }
+
+/* Hide navigation glyphs and chevrons when touch is active to remove reserved space */
+.bottombar--touch .nav-glyph,
+.bottombar--touch .nav-chevron {
+  display: none !important;
 }
 
 /* Keyboard key glyph — rounded rectangle with key label inside */
@@ -234,10 +259,15 @@
   align-items: center;
   gap: 10px;
   padding: 6px 10px;
+  height: 48px;
   border-radius: 14px;
   background: rgba(255,255,255,0.06);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
+
+@screen lg {
+  .main-tab-nav-frosted { height: 64px; }
 }
 
 .main-tab-nav {
