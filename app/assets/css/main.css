@@ -254,70 +254,87 @@
   text-shadow: 0 2px 16px rgba(0,0,0,0.6);
 }
 
+/* ── Pill heights ──────────────────────────────────────────────────────────── */
+/* Small screens: 40px pill / 40px icons                                        */
+/* Large screens: 64px pill / 64px icons                                        */
 .main-tab-nav-frosted {
+  --pill-h: 40px;
   display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  height: 48px;
-  border-radius: 14px;
+  align-items: center;          /* chevrons/glyphs centered by default */
+  gap: 8px;
+  padding: 0 8px;               /* horizontal padding only — no vertical */
+  height: var(--pill-h);
+  border-radius: 12px;
   background: rgba(255,255,255,0.06);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  overflow: hidden;             /* clip icons precisely at pill boundary */
 }
 
 @screen lg {
-  .main-tab-nav-frosted { height: 64px; }
+  .main-tab-nav-frosted {
+    --pill-h: 64px;
+    border-radius: 16px;
+  }
 }
 
+/* The row of tab links — must be full height so images can fill it */
 .main-tab-nav {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: stretch;         /* let each tab-item fill pill height */
+  gap: 4px;
+  align-self: stretch;          /* inherit pill height from flex parent */
 }
 
+/* Each tab link */
 .tab-item {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;      /* image pins to top of tab-item = top of pill */
   justify-content: center;
-  padding: 8px;
-  border-radius: 10px;
+  padding: 0 6px;
+  height: 100%;                 /* 100% of .main-tab-nav = pill height */
   text-decoration: none;
   color: rgba(255,255,255,0.55);
-  transition: color 0.12s ease, background 0.12s ease, transform 0.12s ease;
+  transition: color 0.12s ease;
 }
+.tab-item:hover  { color: rgba(255,255,255,0.9); }
+.tab-item--active { color: var(--accentColor); background: transparent; }
 
-.tab-item:hover { color: rgba(255,255,255,0.9); transform: translateY(-1px); }
-
-.tab-item--active { color: var(--accentColor); background: rgba(236,124,13,0.06); }
-
-.tab-icon {
-  width: 18px;
-  height: 18px;
+/* Icon image — square at exactly pill height, top-aligned */
+.tab-icon-img {
+  width: var(--pill-h);         /* force square: same as pill height */
+  height: var(--pill-h);        /* = pill height (40 or 64 px) */
+  object-fit: contain;
+  object-position: top center;  /* top of image touches top of pill */
+  display: block;
   flex-shrink: 0;
 }
 
+/* Chevron buttons — centered vertically */
 .nav-chevron {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
   background: transparent;
   color: rgba(255,255,255,0.65);
   border: none;
   cursor: pointer;
+  align-self: center;
+  padding: 0;
 }
 .nav-chevron[disabled] { opacity: 0.28; cursor: default; }
 
+/* Keyboard/gamepad glyphs — centered vertically */
 .nav-glyph {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  flex-shrink: 0;
   color: rgba(255,255,255,0.45);
+  align-self: center;
 }
 .nav-glyph--left, .nav-glyph--right { opacity: 1; }
 .nav-glyph[aria-disabled="true"], .nav-glyph.disabled { opacity: 0.25; }
