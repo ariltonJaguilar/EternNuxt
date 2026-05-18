@@ -15,7 +15,7 @@ const bar     = useBottomBar()
 // ── Bottom bar hints ──────────────────────────────────────────────────────────
 bar.setNavMenu(true)
 bar.setHints([
-  { action: 'confirm', label: 'Open', side: 'left' },
+  { action: 'confirm', label: 'Open', side: 'right' },
 ])
 
 // ── Build flat list of all favorited games ────────────────────────────────────

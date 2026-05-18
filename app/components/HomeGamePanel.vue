@@ -4,6 +4,7 @@ import { useGameScraper } from '~/composables/useGameScraper'
 import { useFavorites }   from '~/composables/useFavorites'
 import { useEmulator }    from '~/composables/useEmulator'
 import { useInputManager } from '~/composables/useInputManager'
+import { useRetroAchievements, fetchGameAchievements, type RaGameProgress } from '~/composables/useRetroAchievements'
 
 const props = defineProps<{
   systemId:   string
@@ -23,6 +24,22 @@ const scraper  = useGameScraper()
 const favs     = useFavorites()
 const emulator = useEmulator()
 const input    = useInputManager()
+const ra       = useRetroAchievements()
+
+// ── RetroAchievements ────────────────────────────────────────────────────────
+
+const raProgress  = ref<RaGameProgress | null>(null)
+const raLoading   = ref(false)
+
+async function loadAchievements() {
+  if (!ra.isRaLoggedIn.value) return
+  raLoading.value = true
+  try {
+    raProgress.value = await fetchGameAchievements(props.systemId, gameTitle.value)
+  } finally {
+    raLoading.value = false
+  }
+}
 
 const scraped = computed(() => scraper.getCached(props.systemId, props.romName))
 
@@ -51,17 +68,15 @@ const systemLabel = computed(() =>
   scraped.value?.ssSystemName ?? props.systemName,
 )
 
-// ── 3-dot dropdown ────────────────────────────────────────────────────────────
+// ── 3-dot dropdown — open state (behaviour overridden in nav section below) ──
 
 const showDropdown = ref(false)
-
-function toggleDropdown() { showDropdown.value = !showDropdown.value }
-function closeDropdown()  { showDropdown.value = false }
+function closeDropdown() { showDropdown.value = false }
 
 // ── Menu focus / keyboard navigation ─────────────────────────────────────────
-// Items: 0=Play Now, 1=View in Library, 2=Achievements, 3=ROM Settings
+// Items: 0=Play Now, 1=... (more), 2=View in Library, 3=Achievements, 4=ROM Settings
 
-const ITEM_COUNT = 4
+const ITEM_COUNT = 5
 const focusedIndex = ref(0)
 
 function focusNext() { focusedIndex.value = (focusedIndex.value + 1) % ITEM_COUNT }
@@ -70,15 +85,64 @@ function focusPrev() { focusedIndex.value = (focusedIndex.value - 1 + ITEM_COUNT
 function activateFocused() {
   switch (focusedIndex.value) {
     case 0: playNow(); break
-    case 1: emit('openDetail'); break
-    case 2: emit('achievements'); break
-    case 3: break // ROM Settings — placeholder
+    case 1: toggleDropdown(); break          // "..." button
+    case 2: emit('openDetail'); break
+    case 3: emit('achievements'); break
+    case 4: break                            // ROM Settings — placeholder
   }
+}
+
+// ── 3-dot dropdown — keyboard/gamepad navigation ──────────────────────────────
+
+const DROPDOWN_ITEM_COUNT = 3
+const dropdownFocusedIndex = ref(0)
+
+function activateDropdownItem(idx: number) {
+  switch (idx) {
+    case 0: closeDropdown(); break           // Change position (placeholder)
+    case 1: removeFromHome(); break          // Remove from Homescreen
+    case 2: scrapeGame(); break              // Scrape Game Info
+  }
+}
+
+function toggleDropdown() {
+  showDropdown.value = !showDropdown.value
+  if (showDropdown.value) dropdownFocusedIndex.value = 0
+}
+
+// Override closeDropdown to keep focus on the ... button
+function closeDropdownReturnFocus() {
+  showDropdown.value = false
+  focusedIndex.value = 1
 }
 
 // Capture-phase listener so it runs before home.vue's bubble listener
 function onKeyDown(e: KeyboardEvent) {
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+
+  if (showDropdown.value) {
+    switch (e.code) {
+      case 'ArrowUp':
+        e.preventDefault(); e.stopPropagation()
+        dropdownFocusedIndex.value = (dropdownFocusedIndex.value - 1 + DROPDOWN_ITEM_COUNT) % DROPDOWN_ITEM_COUNT
+        break
+      case 'ArrowDown':
+        e.preventDefault(); e.stopPropagation()
+        dropdownFocusedIndex.value = (dropdownFocusedIndex.value + 1) % DROPDOWN_ITEM_COUNT
+        break
+      case 'Enter':
+      case 'Space':
+        e.preventDefault(); e.stopPropagation()
+        activateDropdownItem(dropdownFocusedIndex.value)
+        break
+      case 'Escape':
+        e.preventDefault(); e.stopPropagation()
+        closeDropdownReturnFocus()
+        break
+    }
+    return
+  }
+
   switch (e.code) {
     case 'ArrowUp':
       e.preventDefault(); e.stopPropagation(); focusPrev(); break
@@ -92,7 +156,10 @@ function onKeyDown(e: KeyboardEvent) {
   }
 }
 
-onMounted(()   => window.addEventListener('keydown', onKeyDown, true))
+onMounted(() => {
+  window.addEventListener('keydown', onKeyDown, true)
+  loadAchievements()
+})
 onUnmounted(() => window.removeEventListener('keydown', onKeyDown, true))
 
 // ── Gamepad ───────────────────────────────────────────────────────────────────
@@ -103,10 +170,17 @@ watch(input.pressedButtons, (buttons) => {
   const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
   _prevBtns.value = new Set(buttons)
   for (const btn of newPresses) {
-    if (btn === 1)  { emit('close'); break }         // B = close
-    if (btn === 0)  { activateFocused(); break }     // A = activate
-    if (btn === 12) { focusPrev(); break }            // D-up
-    if (btn === 13) { focusNext(); break }            // D-down
+    if (showDropdown.value) {
+      if (btn === 1)  { closeDropdownReturnFocus(); break }                                       // B = close dropdown
+      if (btn === 0)  { activateDropdownItem(dropdownFocusedIndex.value); break }                // A = activate
+      if (btn === 12) { dropdownFocusedIndex.value = (dropdownFocusedIndex.value - 1 + DROPDOWN_ITEM_COUNT) % DROPDOWN_ITEM_COUNT; break } // D-up
+      if (btn === 13) { dropdownFocusedIndex.value = (dropdownFocusedIndex.value + 1) % DROPDOWN_ITEM_COUNT; break }                      // D-down
+    } else {
+      if (btn === 1)  { emit('close'); break }
+      if (btn === 0)  { activateFocused(); break }
+      if (btn === 12) { focusPrev(); break }
+      if (btn === 13) { focusNext(); break }
+    }
   }
 })
 
@@ -167,6 +241,23 @@ function removeFromHome() {
             <span class="hgp-chip">Favorites</span>
             <h2 class="hgp-title">{{ gameTitle }}</h2>
             <span class="hgp-system">{{ systemLabel }}</span>
+
+            <!-- RetroAchievements progress -->
+            <template v-if="raLoading">
+              <div class="hgp-ach-loading" />
+            </template>
+            <template v-else-if="raProgress && raProgress.numAchievements > 0">
+              <div class="hgp-ach-row">
+                <span class="hgp-ach-count">{{ raProgress.numAwarded }}/{{ raProgress.numAchievements }} achievements</span>
+                <span class="hgp-ach-pts">{{ raProgress.pointsEarned }} pts</span>
+              </div>
+              <div class="hgp-ach-bar-track">
+                <div
+                  class="hgp-ach-bar-fill"
+                  :style="{ width: `${(raProgress.numAwarded / raProgress.numAchievements) * 100}%` }"
+                />
+              </div>
+            </template>
           </div>
         </div>
 
@@ -186,7 +277,13 @@ function removeFromHome() {
           </button>
 
           <div class="hgp-more-wrap">
-            <button class="hgp-more-btn" @click.stop="toggleDropdown" aria-label="More options">
+            <button
+              class="hgp-more-btn"
+              :class="{ 'hgp-item-focused': focusedIndex === 1 }"
+              @click.stop="toggleDropdown"
+              @mouseenter="focusedIndex = 1"
+              aria-label="More options"
+            >
               <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
                 <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
               </svg>
@@ -194,19 +291,34 @@ function removeFromHome() {
 
             <Transition name="hgp-drop">
               <div v-if="showDropdown" class="hgp-dropdown-inner">
-                <button class="hgp-drop-item" @click.stop="closeDropdown">
+                <button
+                  class="hgp-drop-item"
+                  :class="{ 'hgp-drop-item--focused': dropdownFocusedIndex === 0 }"
+                  @mouseenter="dropdownFocusedIndex = 0"
+                  @click.stop="closeDropdown"
+                >
                   <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
                     <path d="M3 12l4-4m0 0l5 5 5-8m-5 8l4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                   Change position
                 </button>
-                <button class="hgp-drop-item hgp-drop-item--danger" @click.stop="removeFromHome">
+                <button
+                  class="hgp-drop-item hgp-drop-item--danger"
+                  :class="{ 'hgp-drop-item--focused': dropdownFocusedIndex === 1 }"
+                  @mouseenter="dropdownFocusedIndex = 1"
+                  @click.stop="removeFromHome"
+                >
                   <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
                     <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                   Remove from Homescreen
                 </button>
-                <button class="hgp-drop-item" @click.stop="scrapeGame">
+                <button
+                  class="hgp-drop-item"
+                  :class="{ 'hgp-drop-item--focused': dropdownFocusedIndex === 2 }"
+                  @mouseenter="dropdownFocusedIndex = 2"
+                  @click.stop="scrapeGame"
+                >
                   <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
                     <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7"/>
                     <path d="M21 21l-4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -222,9 +334,9 @@ function removeFromHome() {
         <nav class="hgp-menu">
           <button
             class="hgp-menu-item"
-            :class="{ 'hgp-item-focused': focusedIndex === 1 }"
+            :class="{ 'hgp-item-focused': focusedIndex === 2 }"
             @click="emit('openDetail')"
-            @mouseenter="focusedIndex = 1"
+            @mouseenter="focusedIndex = 2"
           >
             <svg class="hgp-menu-icon" viewBox="0 0 24 24" fill="none" width="18" height="18">
               <path d="M2 12C2 12 5 5 12 5s10 7 10 7-3 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -235,9 +347,9 @@ function removeFromHome() {
 
           <button
             class="hgp-menu-item"
-            :class="{ 'hgp-item-focused': focusedIndex === 2 }"
+            :class="{ 'hgp-item-focused': focusedIndex === 3 }"
             @click="emit('achievements')"
-            @mouseenter="focusedIndex = 2"
+            @mouseenter="focusedIndex = 3"
           >
             <svg class="hgp-menu-icon" viewBox="0 0 24 24" fill="none" width="18" height="18">
               <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
@@ -248,8 +360,8 @@ function removeFromHome() {
 
           <button
             class="hgp-menu-item hgp-menu-item--arrow"
-            :class="{ 'hgp-item-focused': focusedIndex === 3 }"
-            @mouseenter="focusedIndex = 3"
+            :class="{ 'hgp-item-focused': focusedIndex === 4 }"
+            @mouseenter="focusedIndex = 4"
           >
             <svg class="hgp-menu-icon" viewBox="0 0 24 24" fill="none" width="18" height="18">
               <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/>

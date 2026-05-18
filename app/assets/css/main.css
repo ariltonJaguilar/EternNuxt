@@ -1284,8 +1284,11 @@ body::before {
 /* ── Game Detail Drawer ───────────────────────────────────────────────────── */
 .gd-overlay {
   position: fixed; inset: 0; z-index: 200;
-  background: rgba(0,0,0,0.55);
-  backdrop-filter: blur(4px);
+  /* The overlay itself provides the frostglass effect over the whole screen.
+     It is a direct child of <body> (Teleport), so backdrop-filter works fine here. */
+  background: rgba(0,0,0,0.50);
+  backdrop-filter: blur(6px) saturate(130%);
+  -webkit-backdrop-filter: blur(6px) saturate(130%);
   display: flex; align-items: flex-end;
   animation: gd-overlay-in 0.2s ease;
 }
@@ -1294,8 +1297,8 @@ body::before {
 .gd-drawer {
   width: 100%; max-width: 640px; margin: 0 auto;
   max-height: 92vh;
-  background: rgba(20, 20, 26, 0.97);
-  backdrop-filter: blur(28px) saturate(160%);
+  /* Solid-enough dark surface — the overlay's blur is visible in the 10% alpha gap. */
+  background: rgba(16, 16, 22, 0.96);
   border: 1px solid rgba(255,255,255,0.09);
   border-bottom: none;
   border-radius: 20px 20px 0 0;
@@ -1504,6 +1507,19 @@ body::before {
   font-size: 12px; color: #f87171;
 }
 .gd-bottom-spacer { height: 32px }
+
+/* Video background inside gd-hero (replaces bg-image after 2 s) */
+.gd-hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+/* Fade-in transition when video first appears */
+.gd-hero-video-enter-active { transition: opacity 0.5s ease; }
+.gd-hero-video-enter-from   { opacity: 0; }
 
 @keyframes toast-pulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
 
@@ -1957,8 +1973,13 @@ body::before {
 
 /* Full-screen overlay — blurs/dims everything behind the panel */
 .hgp-overlay {
+  width: 100vw; height: 100vh;
   position: fixed;
-  inset: 0;
+  /* Intentionally does NOT cover the panel column (right ≈ 328px).
+     This lets the panel's own backdrop-filter see the actual home content
+     (game artwork) instead of blurring the dark scrim — producing real frosted glass. */
+  top: 0; bottom: 0; left: 0;
+  right: min(328px, calc(100vw - 8px));
   z-index: 160;
   background: rgba(0,0,0,0.48);
   backdrop-filter: blur(4px);
@@ -1978,24 +1999,15 @@ body::before {
   flex-direction: column;
   /*
    * Multi-layer background:
-   *  1) gradient: darkens hero at top, goes fully opaque by 220px
+   *  1) gradient: light at top (shows blurred home art), opaque by 220px
    *  2) hero image (set via --hgp-hero CSS variable)
-   *  3) fallback glass color (shown where gradient is still semi-transparent / no hero)
+   *  3) fallback glass color (shown where gradient is semi-transparent / no hero)
    * Because all three are on the SAME element, there is NO seam or sharp line.
+   * backdrop-filter (below) blurs the home content directly (overlay does not
+   * cover this column), creating the true frosted-glass look.
    */
   background:
-    linear-gradient(
-      to bottom,
-      rgba(14,14,18,0.50)   0px,
-      rgba(14,14,18,0.52)  30px,
-      rgba(14,14,18,0.58)  65px,
-      rgba(14,14,18,0.70) 110px,
-      rgba(14,14,18,0.83) 155px,
-      rgba(14,14,18,0.94) 195px,
-      rgba(14,14,18,1.00) 225px
-    ),
-    var(--hgp-hero, none) center top / cover no-repeat,
-    rgba(14, 14, 18, 0.82);
+    rgba(0, 0, 0, 0.407);
   backdrop-filter: blur(28px) saturate(160%);
   -webkit-backdrop-filter: blur(28px) saturate(160%);
   border: 1px solid rgba(255,255,255,0.10);
@@ -2121,6 +2133,57 @@ body::before {
   text-overflow: ellipsis;
 }
 
+/* ── RetroAchievements strip (inside .hgp-info) ─────────────────────────── */
+.hgp-ach-loading {
+  margin-top: 7px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(236,124,13,0.15) 0%,
+    rgba(236,124,13,0.45) 50%,
+    rgba(236,124,13,0.15) 100%
+  );
+  background-size: 200% 100%;
+  animation: hgp-ach-shimmer 1.4s ease infinite;
+}
+@keyframes hgp-ach-shimmer {
+  0%   { background-position: 200% 0 }
+  100% { background-position: -200% 0 }
+}
+.hgp-ach-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 7px;
+  gap: 8px;
+}
+.hgp-ach-count {
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accentColor);
+}
+.hgp-ach-pts {
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 11px;
+  color: rgba(255,255,255,0.40);
+  flex-shrink: 0;
+}
+.hgp-ach-bar-track {
+  margin-top: 5px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255,255,255,0.10);
+  overflow: hidden;
+}
+.hgp-ach-bar-fill {
+  height: 100%;
+  background: var(--accentColor);
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+
 .hgp-divider {
   height: 1px;
   background: rgba(255,255,255,0.07);
@@ -2211,6 +2274,11 @@ body::before {
 .hgp-drop-item:hover { background: rgba(255,255,255,0.07); }
 .hgp-drop-item--danger { color: #f87171; }
 .hgp-drop-item--danger:hover { background: rgba(248,113,113,0.08); }
+/* Keyboard/gamepad focus state for dropdown items */
+.hgp-drop-item--focused { background: rgba(255,255,255,0.09); }
+.hgp-drop-item--danger.hgp-drop-item--focused { background: rgba(248,113,113,0.10); }
+/* Focus state for the ... (more) button itself */
+.hgp-more-btn.hgp-item-focused { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.22); }
 
 /* Dropdown show/hide transition */
 .hgp-drop-enter-active { transition: opacity 0.12s ease, transform 0.12s ease; }

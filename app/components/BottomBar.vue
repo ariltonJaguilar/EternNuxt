@@ -29,7 +29,7 @@ const allHints     = computed(() => hints.value)
 
     <!-- Navmenu visible: 3-column layout (left | center | right) -->
     <template v-else>
-      <div class="flex-1 flex items-center justify-start gap-3">
+      <div class="flex-1 flex items-center justify-center gap-3">
         <template v-if="!isTouch">
           <div
             v-for="hint in leftHints"
@@ -46,7 +46,7 @@ const allHints     = computed(() => hints.value)
         <slot name="nav" />
       </div>
 
-      <div class="flex-1 flex items-center justify-end gap-3">
+      <div class="flex-1 flex items-center justify-center gap-3">
         <template v-if="!isTouch">
           <div
             v-for="hint in rightHints"

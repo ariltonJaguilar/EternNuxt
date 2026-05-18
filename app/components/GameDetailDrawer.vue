@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import {
   useGameScraper,
   ssRegionText, ssLangText, ssMedia, ssRating,
@@ -40,7 +40,16 @@ async function load(force = false) {
   }
 }
 
-if (!data.value) load()
+if (!data.value) {
+  // No cache at all — full scrape
+  load()
+} else if (!data.value.mediaUrls?.['video'] && !data.value.mediaUrls?.['video-normalized']) {
+  // Cache exists but was scraped before video support was added.
+  // Silently re-scrape in the background so the next open will have video.
+  scraper.scrapeGame(props.systemId, props.romName, /* force */ true).then(result => {
+    if (result) data.value = result
+  })
+}
 
 // ── Derived ───────────────────────────────────────────────────────────────────
 
@@ -92,6 +101,32 @@ const wheelUrl    = computed(() => ssMedia(data.value, 'wheel-hd') || ssMedia(da
 const discUrl     = computed(() => ssMedia(data.value, 'disc') || ssMedia(data.value, 'support-texture'))
 const marqueeUrl  = computed(() => ssMedia(data.value, 'screenmarquee') || ssMedia(data.value, 'steamgrid'))
 const heroImg     = computed(() => mixUrl.value || fanartUrl.value)
+const videoUrl    = computed(() => ssMedia(data.value, 'video') || ssMedia(data.value, 'video-normalized'))
+
+// Auto-play video after 2 s once available
+const showVideo  = ref(false)
+const videoRef   = ref<HTMLVideoElement | null>(null)
+let _videoTimer: ReturnType<typeof setTimeout> | null = null
+
+watch(videoUrl, (url) => {
+  if (_videoTimer) clearTimeout(_videoTimer)
+  showVideo.value = false
+  if (url) {
+    _videoTimer = setTimeout(() => { showVideo.value = true }, 2000)
+  }
+}, { immediate: true })
+
+// Explicitly call .play() after the <video> element renders — autoplay on
+// dynamically-inserted elements can be blocked by WebKit without a direct call.
+watch(showVideo, (val) => {
+  if (val) {
+    nextTick(() => {
+      videoRef.value?.play().catch(() => { /* silently ignore if blocked */ })
+    })
+  }
+})
+
+onUnmounted(() => { if (_videoTimer) clearTimeout(_videoTimer) })
 
 const screenshots = computed<string[]>(() =>
   (data.value?.allMediaItems ?? [])
@@ -170,8 +205,17 @@ const isFav = computed(() => fav.isGameFavorited(props.systemId, props.romName))
         <!-- ── Rich game data ──────────────────────────────────────────── -->
         <template v-else-if="data">
 
-          <!-- Hero: mix/fanart bg + box art -->
-          <div class="gd-hero" :style="heroImg ? `background-image:url('${heroImg}')` : ''">
+          <!-- Hero: hero image for 2 s, then crossfades to video -->
+          <div class="gd-hero" :style="!showVideo && heroImg ? `background-image:url('${heroImg}')` : ''">
+            <Transition name="gd-hero-video">
+              <video
+                v-if="showVideo && videoUrl"
+                ref="videoRef"
+                :src="videoUrl"
+                class="gd-hero-video"
+                autoplay loop muted playsinline
+              />
+            </Transition>
             <div class="gd-hero-overlay" />
             <img v-if="boxArtUrl" :src="boxArtUrl" class="gd-box-art" :alt="title" />
             <div v-else class="gd-box-art-placeholder">

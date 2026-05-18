@@ -156,7 +156,14 @@ function _buildUrl(path: string, extra: Record<string, string>): string {
 }
 
 async function _jeuInfosByRomnom(ssSystemId: number, romName: string): Promise<any | null> {
-  const url = _buildUrl('jeuInfos.php', { systemeid: String(ssSystemId), romnom: romName })
+  const url = _buildUrl('jeuInfos.php', {
+    systemeid:    String(ssSystemId),
+    romnom:       romName,
+    // Explicitly request videos and manuals — without these params screenscraper
+    // may default to 0 and omit them from the medias array.
+    maxvideosjeu: '3',
+    maxmanuels:   '1',
+  })
   const res = await fetch(url)
   if (!res.ok) return null
   const json = await res.json()
@@ -164,7 +171,11 @@ async function _jeuInfosByRomnom(ssSystemId: number, romName: string): Promise<a
 }
 
 async function _jeuInfosByGameId(gameId: string): Promise<any | null> {
-  const url = _buildUrl('jeuInfos.php', { gameid: gameId })
+  const url = _buildUrl('jeuInfos.php', {
+    gameid:       gameId,
+    maxvideosjeu: '3',
+    maxmanuels:   '1',
+  })
   const res = await fetch(url)
   if (!res.ok) return null
   const json = await res.json()

@@ -104,6 +104,114 @@ export function disconnectRaApiKey() {
   _persist()
 }
 
+// ── Per-game achievement fetching ────────────────────────────────────────────
+
+export interface RaGameProgress {
+  gameId:          string
+  numAchievements: number
+  numAwarded:      number
+  points:          number
+  pointsEarned:    number
+}
+
+/** In-memory game list cache (per session) — keyed by RA console ID */
+const _raListCache = new Map<number, Array<{ ID: number; Title: string }>>()
+
+async function _getRaConsoleId(systemId: string): Promise<number | null> {
+  try {
+    const res = await fetch(`/systems/${systemId}.json`)
+    if (!res.ok) return null
+    const data = await res.json()
+    return data?.system?.ids?.retroachievements ?? null
+  } catch { return null }
+}
+
+function _normalizeTitle(s: string) {
+  return s.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+function _cacheGameId(systemId: string, title: string, gameId: string) {
+  try { localStorage.setItem(`etern:ra:gid:${systemId}:${_normalizeTitle(title).slice(0, 60)}`, gameId) } catch {}
+}
+
+function _getCachedGameId(systemId: string, title: string): string | null {
+  try { return localStorage.getItem(`etern:ra:gid:${systemId}:${_normalizeTitle(title).slice(0, 60)}`) } catch { return null }
+}
+
+/**
+ * Find the RA game ID for a given app systemId + game title.
+ * First checks localStorage cache, then fetches the console's game list,
+ * matches by normalised title, and caches the result.
+ */
+async function _resolveRaGameId(systemId: string, gameTitle: string): Promise<string | null> {
+  const cached = _getCachedGameId(systemId, gameTitle)
+  if (cached) return cached
+
+  const consoleId = await _getRaConsoleId(systemId)
+  if (!consoleId) return null
+
+  const apiKey = resolvedRaApiKey()
+  if (!apiKey) return null
+
+  // Fetch game list (in-memory cache per session)
+  let gameList = _raListCache.get(consoleId)
+  if (!gameList) {
+    try {
+      const url = `${RA_BASE}/API_GetGameList.php?i=${consoleId}&y=${encodeURIComponent(apiKey)}`
+      const res = await fetch(url)
+      if (!res.ok) return null
+      gameList = await res.json() as Array<{ ID: number; Title: string }>
+      _raListCache.set(consoleId, gameList)
+    } catch { return null }
+  }
+
+  // Exact normalized match first, then partial
+  const normTarget = _normalizeTitle(gameTitle)
+  let match = gameList.find(g => _normalizeTitle(g.Title) === normTarget)
+  if (!match) {
+    match = gameList.find(g => {
+      const n = _normalizeTitle(g.Title)
+      return n.includes(normTarget) || normTarget.includes(n)
+    })
+  }
+  if (!match) return null
+
+  const gameId = String(match.ID)
+  _cacheGameId(systemId, gameTitle, gameId)
+  return gameId
+}
+
+/**
+ * Fetch achievement progress for the logged-in user for a specific game.
+ * Returns null if not logged in, game not found, or request fails.
+ */
+export async function fetchGameAchievements(
+  systemId: string,
+  gameTitle: string,
+): Promise<RaGameProgress | null> {
+  const username = raLoggedUsername.value
+  const apiKey   = resolvedRaApiKey()
+  if (!isRaLoggedIn.value || !username || !apiKey) return null
+
+  const gameId = await _resolveRaGameId(systemId, gameTitle)
+  if (!gameId) return null
+
+  try {
+    const url = `${RA_BASE}/API_GetGameInfoAndUserProgress.php?u=${encodeURIComponent(username)}&g=${gameId}&y=${encodeURIComponent(apiKey)}`
+    const res = await fetch(url)
+    if (!res.ok) return null
+    const data = await res.json()
+    return {
+      gameId,
+      numAchievements: Number(data.NumAchievements  ?? 0),
+      numAwarded:      Number(data.NumAwardedToUser  ?? 0),
+      points:          Number(data.Points            ?? 0),
+      pointsEarned:    Number(data.PointsEarned      ?? 0),
+    }
+  } catch { return null }
+}
+
+
 export function useRetroAchievements() {
   return {
     isRaLoggedIn,
