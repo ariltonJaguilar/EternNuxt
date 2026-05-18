@@ -12,7 +12,12 @@
       </i18n-t>
 
       <div class="mt-10">
-        <button @click="getStarted" class="onboard-cta" :aria-label="t('onboard.index.ctaAriaLabel')">
+        <button
+          @click="getStarted"
+          class="onboard-cta"
+          :class="{ 'nav-focused': !isTouch }"
+          :aria-label="t('onboard.index.ctaAriaLabel')"
+        >
           <span class="onboard-cta-text">{{ t('onboard.index.cta') }}</span>
           <img src="/buttom-chevron-right.svg" alt="chevron" />
         </button>
@@ -30,16 +35,21 @@ const { t } = useI18n()
 const router = useRouter()
 const bgStyle = computed(() => "background-image: url('/onboard-background.jpg')")
 
-function next() {
-  void router.push('/')
-}
-function skip() {
-  void router.push('/')
-}
+// ── BottomBar: no NavMenu on onboard; single "Advance" hint ──────────────────
+const { setHints, setNavMenu } = useBottomBar()
+setNavMenu(false)
+setHints([{ action: 'confirm', label: t('hints.advance'), side: 'right' }])
+
+// ── Navigation: one item → CTA button is always focused ──────────────────────
+const { activeInput } = useInputManager()
+const isTouch = computed(() => activeInput.value === 'touch')
+const { setItems } = useNavigation()
+
 function getStarted() {
-  // default action: go to root (home)
-  void router.push('/')
+  void router.push('/onboard/setup')
 }
+
+setItems(1, getStarted)
 </script>
 
 <style scoped>

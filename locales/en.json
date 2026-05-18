@@ -7,6 +7,14 @@
       "subtitleBold": "your games",
       "cta": "Get Started",
       "ctaAriaLabel": "Get Started"
+    },
+    "setup": {
+      "steps": {
+        "folders": "Folders",
+        "screenscraper": "Screenscraper",
+        "retroachievements": "Retroachievements",
+        "scanLibrary": "Scan Library"
+      }
     }
   },
   "home": {
@@ -25,6 +33,11 @@
       "capacitor": "Capacitor",
       "tauri": "Tauri"
     }
+  },
+  "hints": {
+    "advance": "Advance",
+    "next": "Next",
+    "back": "Back"
   },
   "status": {
     "ready": "Ready",

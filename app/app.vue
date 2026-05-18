@@ -9,6 +9,8 @@
       <NuxtPage />
     </div>
   </transition>
+
+  <BottomBar v-if="!showSplash" />
 </template>
 
 <script setup lang="ts">
@@ -16,6 +18,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import SplashScreen from '~/components/SplashScreen.vue'
 import TopBar from '~/components/TopBar.vue'
+import BottomBar from '~/components/BottomBar.vue'
 
 const showSplash = ref(true)
 const router = useRouter()
