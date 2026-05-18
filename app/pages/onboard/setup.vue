@@ -727,6 +727,7 @@ const gdrive = useGoogleDrive()
 const { isLoggedIn, profile, loggedUsername, loginScreenscraper, logoutScreenscraper } = useScreenscraper()
 // ── RetroAchievements service
 const { isRaLoggedIn, raLoggedUsername, raStoredApiKey, isRaApiConnected, loginRa, logoutRa, connectRaApiKey, disconnectRaApiKey } = useRetroAchievements()
+const raLists = useRaGameLists()
 
 // ── Shared 2D focus state (per step, reset on transition) ────────────────────
 const focusedRow = ref(0)
@@ -982,6 +983,7 @@ async function doRaLogin() {
   editingField.value = null
   focusedRow.value = 2
   focusedCol.value = 1
+  void raLists.sync()
 }
 
 async function doRaConnect() {
@@ -994,6 +996,7 @@ async function doRaConnect() {
   }
   editingField.value = null
   focusedRow.value = 4
+  void raLists.sync()
 }
 
 function doRaLogout() {

@@ -29,12 +29,14 @@ import AppToast from '~/components/AppToast.vue'
 import { useUserSettings } from '~/composables/useUserSettings'
 import { useRomScanner } from '~/composables/useRomScanner'
 import { useAppToast } from '~/composables/useAppToast'
+import { useRaGameLists } from '~/composables/useRaGameLists'
 
 const showSplash = ref(true)
 const router     = useRouter()
 const settings   = useUserSettings()
 const scanner    = useRomScanner()
 const toast      = useAppToast()
+const raLists    = useRaGameLists()
 
 onMounted(() => {
   // Auth callback routes (e.g. /auth/google) must not be interrupted by the
@@ -51,6 +53,8 @@ onMounted(() => {
     if (settings.onboardCompleted.value) {
       void router.push('/home')
       runAutoScan()
+      // RA game list sync runs independently — checks 7-day cache on every open
+      void raLists.sync()
     } else {
       void router.push('/onboard')
     }

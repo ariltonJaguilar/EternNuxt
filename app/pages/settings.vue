@@ -5,6 +5,7 @@ import { useGoogleDrive } from '~/composables/useGoogleDrive'
 import { useScreenscraper } from '~/composables/useScreenscraper'
 import { useRetroAchievements } from '~/composables/useRetroAchievements'
 import { useRomScanner } from '~/composables/useRomScanner'
+import { useRaGameLists } from '~/composables/useRaGameLists'
 import { useAppToast } from '~/composables/useAppToast'
 
 const settings = useUserSettings()
@@ -13,11 +14,35 @@ const ss       = useScreenscraper()
 const ra       = useRetroAchievements()
 const router   = useRouter()
 const scanner  = useRomScanner()
+const raLists  = useRaGameLists()
 const toast    = useAppToast()
 
 function goToOnboard() {
   settings.setOnboardCompleted(false)
   void router.push('/onboard')
+}
+
+function syncRaGameLists() {
+  toast.show('Syncing RA game lists…', 'Preparing…', 0)
+
+  const stopWatch = watch(
+    [raLists.isSyncing, raLists.message, raLists.progress, raLists.done],
+    () => {
+      if (raLists.isSyncing.value) {
+        toast.update(raLists.message.value, raLists.progress.value)
+      } else if (raLists.done.value) {
+        toast.show(
+          'RA sync complete',
+          `${raLists.syncedCount.value} systems updated`,
+          4000,
+        )
+        stopWatch()
+      }
+    },
+    { immediate: false },
+  )
+
+  void raLists.sync(true)
 }
 
 function runManualScan() {
@@ -152,6 +177,14 @@ function runManualScan() {
             <path d="M21 3v6h-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           Reescanear pastas
+        </button>
+        <button type="button" class="settings-btn-scan" @click="syncRaGameLists">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2a10 10 0 1 0 10 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M17 7l5-5M22 7V2h-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+          </svg>
+          Sincronizar listas RA
         </button>
       </div>
 
