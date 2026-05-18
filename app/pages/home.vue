@@ -1,5 +1,304 @@
+<script setup lang="ts">
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { useFavorites }   from '~/composables/useFavorites'
+import { useGameScraper } from '~/composables/useGameScraper'
+import { useInputManager } from '~/composables/useInputManager'
+import { useRomScanner }  from '~/composables/useRomScanner'
+import { useBottomBar }   from '~/composables/useBottomBar'
+
+const fav     = useFavorites()
+const scraper = useGameScraper()
+const input   = useInputManager()
+const scanner = useRomScanner()
+const bar     = useBottomBar()
+
+// ── Bottom bar hints ──────────────────────────────────────────────────────────
+bar.setNavMenu(true)
+bar.setHints([
+  { action: 'confirm', label: 'Open', side: 'left' },
+])
+
+// ── Build flat list of all favorited games ────────────────────────────────────
+
+const systemNames = computed<Record<string, string>>(() => {
+  const names: Record<string, string> = {}
+  for (const r of scanner.loadCached()?.results ?? []) names[r.systemId] = r.systemName
+  return names
+})
+
+const allFavGames = computed(() => {
+  const list: Array<{ systemId: string; systemName: string; romName: string }> = []
+  for (const [systemId, games] of Object.entries(fav.games)) {
+    const systemName = systemNames.value[systemId] ?? systemId
+    for (const romName of games as string[]) list.push({ systemId, systemName, romName })
+  }
+  return list
+})
+
+// ── Responsive grid sizing via ResizeObserver ─────────────────────────────────
+
+const gridAreaRef     = ref<HTMLElement | null>(null)
+const containerWidth  = ref(360)
+const containerHeight = ref(600)
+const GAP = 12
+// Reserve height for dots row + gap when paginated (≈ 28px)
+const DOTS_RESERVE = 28
+
+// Base target cell size: 100px on small screens, 200px on large
+const baseCellSize = computed(() => containerWidth.value < 480 ? 100 : 200)
+
+// How many cells fit in each dimension at the target size
+const cols = computed(() =>
+  Math.max(1, Math.floor((containerWidth.value + GAP) / (baseCellSize.value + GAP))),
+)
+const rows = computed(() => {
+  // Always at least 2 rows so landscape / tiny screens never collapse to a single strip
+  const availH = Math.max(0, containerHeight.value - DOTS_RESERVE)
+  return Math.max(2, Math.floor((availH + GAP) / (baseCellSize.value + GAP)))
+})
+
+// Actual cell size: constrained so grid never overflows either dimension
+const cellSizeW = computed(() =>
+  Math.floor((containerWidth.value - (cols.value - 1) * GAP) / cols.value),
+)
+const cellSizeH = computed(() => {
+  const availH = Math.max(0, containerHeight.value - DOTS_RESERVE)
+  return Math.max(1, Math.floor((availH - (rows.value - 1) * GAP) / rows.value))
+})
+const cellSize = computed(() => Math.min(cellSizeW.value, cellSizeH.value))
+
+// ── Pagination ────────────────────────────────────────────────────────────────
+
+const itemsPerPage = computed(() => rows.value * cols.value)
+const page         = ref(0)
+const totalPages   = computed(() =>
+  Math.max(1, Math.ceil(allFavGames.value.length / itemsPerPage.value)),
+)
+const pageItems = computed(() => {
+  const start = page.value * itemsPerPage.value
+  return allFavGames.value.slice(start, start + itemsPerPage.value)
+})
+
+watch(totalPages, (total) => { if (page.value >= total) page.value = Math.max(0, total - 1) })
+
+// ── Selection state ───────────────────────────────────────────────────────────
+
+const selectedIndex = ref(0)
+
+watch(pageItems, (items) => {
+  if (selectedIndex.value >= items.length) selectedIndex.value = Math.max(0, items.length - 1)
+})
+
+function navigate(rowD: number, colD: number) {
+  const c     = cols.value
+  const r     = rows.value
+  const total = pageItems.value.length
+  const row   = Math.floor(selectedIndex.value / c)
+  const col   = selectedIndex.value % c
+
+  if (colD !== 0) {
+    const newCol = col + colD
+    if (newCol < 0) {
+      if (page.value > 0) {
+        page.value--
+        nextTick(() => {
+          const n       = pageItems.value.length
+          const rowLast = Math.min(row * c + c - 1, n - 1)
+          selectedIndex.value = rowLast >= row * c ? rowLast : Math.max(0, n - 1)
+        })
+      }
+      return
+    }
+    if (newCol >= c) {
+      if (page.value < totalPages.value - 1) {
+        page.value++
+        nextTick(() => {
+          const rowStart = row * c
+          selectedIndex.value = rowStart < pageItems.value.length ? rowStart : 0
+        })
+      }
+      return
+    }
+    const ni = row * c + newCol
+    if (ni < total) selectedIndex.value = ni
+    return
+  }
+
+  if (rowD !== 0) {
+    const newRow = Math.max(0, Math.min(r - 1, row + rowD))
+    const ni = newRow * c + col
+    if (ni < total) selectedIndex.value = ni
+  }
+}
+
+function prevPage() {
+  if (page.value > 0) { page.value--; selectedIndex.value = 0 }
+}
+
+function nextPage() {
+  if (page.value < totalPages.value - 1) { page.value++; selectedIndex.value = 0 }
+}
+
+// ── Keyboard handling ─────────────────────────────────────────────────────────
+
+function onKeyDown(e: KeyboardEvent) {
+  if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+  switch (e.code) {
+    case 'ArrowRight': e.preventDefault(); navigate(0,  1); break
+    case 'ArrowLeft':  e.preventDefault(); navigate(0, -1); break
+    case 'ArrowDown':  e.preventDefault(); navigate(1,  0); break
+    case 'ArrowUp':    e.preventDefault(); navigate(-1, 0); break
+    case 'Enter': case 'Space': e.preventDefault(); openSelected(); break
+    case 'PageDown': e.preventDefault(); nextPage(); break
+    case 'PageUp':   e.preventDefault(); prevPage(); break
+  }
+}
+
+// ── Gamepad handling (edge-triggered via pressedButtons watch) ────────────────
+
+const _prevButtons = ref<Set<number>>(new Set())
+
+watch(input.pressedButtons, (buttons) => {
+  const newPresses = [...buttons].filter(b => !_prevButtons.value.has(b))
+  for (const btn of newPresses) {
+    if (btn === 0)  openSelected()         // A / Cross
+    if (btn === 12) navigate(-1, 0)        // D-pad Up
+    if (btn === 13) navigate(1,  0)        // D-pad Down
+    if (btn === 14) navigate(0, -1)        // D-pad Left
+    if (btn === 15) navigate(0,  1)        // D-pad Right
+    if (btn === 4)  prevPage()             // L shoulder
+    if (btn === 5)  nextPage()             // R shoulder
+  }
+  _prevButtons.value = new Set(buttons)
+})
+
+// ── Game detail drawer ────────────────────────────────────────────────────────
+
+const openGame = ref<{ systemId: string; systemName: string; romName: string } | null>(null)
+
+function openSelected() {
+  const item = pageItems.value[selectedIndex.value]
+  if (item) openGame.value = { ...item }
+}
+
+function openItem(i: number) {
+  selectedIndex.value = i
+  const item = pageItems.value[i]
+  if (item) openGame.value = { ...item }
+}
+
+// ── Lifecycle ─────────────────────────────────────────────────────────────────
+
+let _ro: ResizeObserver | null = null
+
+// Use watch (not just onMounted) so the observer still connects when the ref
+// becomes available after mount — e.g. after a hydration-mismatch re-render
+// caused by localStorage being unavailable on the server.
+watch(gridAreaRef, (el) => {
+  _ro?.disconnect()
+  _ro = null
+  if (!el) return
+  _ro = new ResizeObserver(([entry]) => {
+    containerWidth.value  = entry!.contentRect.width
+    containerHeight.value = entry!.contentRect.height
+  })
+  _ro.observe(el)
+}, { immediate: true })
+
+onMounted(() => { window.addEventListener('keydown', onKeyDown) })
+onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disconnect() })
+</script>
+
 <template>
-  <main class="app-page">
-    <h1 class="app-page-title">Home</h1>
+  <main class="app-page home-page">
+
+    <!-- Header (badge only when paginated) -->
+    <div v-if="totalPages > 1" class="home-header">
+      <span class="home-pg-badge">{{ page + 1 }} / {{ totalPages }}</span>
+    </div>
+
+    <!-- Grid area — always rendered so ResizeObserver connects immediately at mount -->
+    <div ref="gridAreaRef" class="home-grid-wrap">
+
+      <!-- Empty state -->
+      <div v-if="allFavGames.length === 0" class="home-empty">
+        <svg viewBox="0 0 24 24" width="52" height="52" fill="none" class="home-empty-icon">
+          <path d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"
+            stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+        <p class="home-empty-title">No favorites yet</p>
+        <p class="home-empty-sub">Open the Systems tab, expand a platform and tap ★ on any game.</p>
+      </div>
+
+      <!-- Grid -->
+      <template v-else>
+        <Transition name="hg-fade" mode="out-in">
+          <div
+            :key="page"
+            class="home-grid"
+            :style="{
+              gridTemplateColumns: `repeat(${cols}, ${cellSize}px)`,
+              gap: `${GAP}px`,
+              justifyContent: 'center',
+            }"
+          >
+            <div
+              v-for="(item, i) in pageItems"
+              :key="`${item.systemId}::${item.romName}`"
+              class="fav-cell"
+              :class="{ 'fav-cell--selected': i === selectedIndex }"
+              :style="{ '--cs': `${cellSize}px` }"
+              @click="openItem(i)"
+              @mouseenter="selectedIndex = i"
+            >
+              <!-- Cover art (box-2D from scraped cache) -->
+              <img
+                v-if="scraper.getCached(item.systemId, item.romName)?.mediaUrls?.['box-2D']"
+                :src="scraper.getCached(item.systemId, item.romName)!.mediaUrls['box-2D']"
+                class="fav-cell-art"
+                :alt="item.romName"
+                draggable="false"
+              />
+              <!-- No-art placeholder -->
+              <div v-else class="fav-cell-noart">
+                <svg viewBox="0 0 24 24" fill="none" width="36" height="36" class="fav-cell-noart-icon">
+                  <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                  <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
+                  <path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </div>
+
+              <!-- Selection ring -->
+              <div v-if="i === selectedIndex" class="fav-cell-ring" />
+            </div>
+          </div>
+        </Transition>
+
+        <!-- Page dots -->
+        <div v-if="totalPages > 1" class="home-dots">
+          <button
+            v-for="p in totalPages"
+            :key="p"
+            class="home-dot"
+            :class="{ 'home-dot--active': p - 1 === page }"
+            @click="page = p - 1; selectedIndex = 0"
+            :aria-label="`Page ${p}`"
+          />
+        </div>
+      </template>
+
+    </div>
+
+    <!-- Game detail drawer -->
+    <Teleport to="body">
+      <GameDetailDrawer
+        v-if="openGame"
+        :system-id="openGame.systemId"
+        :system-name="openGame.systemName"
+        :rom-name="openGame.romName"
+        @close="openGame = null"
+      />
+    </Teleport>
+
   </main>
 </template>

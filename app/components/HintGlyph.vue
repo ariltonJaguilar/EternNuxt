@@ -11,7 +11,7 @@ const KEYBOARD_LABELS: Record<GameAction, string> = {
   cancel:    'Esc',
   menu:      'Space',
   options:   'Tab',
-  info:      'I',
+  info:      'Y',
   up:        '↑',
   down:      '↓',
   left:      'Z',
