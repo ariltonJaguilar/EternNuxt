@@ -232,6 +232,18 @@ watch(contentFocusIdx, () => {
   })
 })
 
+// ── Scroll-to-shrink header ────────────────────────────────────────────
+const headerScrolled = ref(false)
+function onPanelScroll() {
+  headerScrolled.value = (panelScrollRef.value?.scrollTop ?? 0) > 40
+}
+watch(panelScrollRef, (newEl, oldEl) => {
+  if (oldEl) oldEl.removeEventListener('scroll', onPanelScroll)
+  headerScrolled.value = false
+  if (newEl) newEl.addEventListener('scroll', onPanelScroll, { passive: true })
+})
+watch(activeNav, () => { headerScrolled.value = false })
+
 // Focus offset helpers for accounts panel
 const ssFocusCount    = computed(() => ss.isLoggedIn.value   ? 1 : 2)
 const raFocusOffset   = computed(() => ssFocusCount.value)
@@ -429,7 +441,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <main class="app-page settings-page">
+  <main class="app-page settings-page" :class="{ 'settings-page--scrolled': headerScrolled }">
 
     <!-- ── Page title (outside two-column layout, like achievements) ── -->
     <div class="st-page-header">
@@ -678,7 +690,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
       <!-- ══ Accounts section ══ -->
       <template v-else-if="activeNav === 'accounts'">
-        <div class="st-panel-scroll">
+        <div class="st-panel-scroll" ref="panelScrollRef">
 
           <!-- Screenscraper -->
           <section class="st-section">

@@ -1,25 +1,30 @@
 <template>
-  <main class="ach-page">
-    <!-- ── Header ── -->
-    <div class="ach-header">
-      <h1 class="ach-title">{{ $t('achievements.title') }}</h1>
+  <main class="ach-page" :class="{ 'ach-page--scrolled': scrolled }">
+
+    <!-- ── Sticky top: header + tabs ── -->
+    <div class="ach-sticky-top">
+      <div class="ach-header">
+        <h1 class="ach-title">{{ $t('achievements.title') }}</h1>
+      </div>
+
+      <div class="ach-tabs-row">
+        <HintGlyph v-if="input.activeInput.value !== 'touch'" action="trigger_l" class="ach-tab-glyph" />
+        <div class="ach-tabs">
+          <button
+            v-for="tab in TABS"
+            :key="tab.id"
+            class="ach-tab"
+            :class="{ 'ach-tab--active': activeTab === tab.id }"
+            @click="activeTab = tab.id"
+          >{{ $t('achievements.tabs.' + tab.id) }}</button>
+        </div>
+        <HintGlyph v-if="input.activeInput.value !== 'touch'" action="trigger_r" class="ach-tab-glyph" />
+      </div>
+      <div class="ach-tabs-rule" />
     </div>
 
-    <!-- ── Tab bar ── -->
-    <div class="ach-tabs-row">
-      <HintGlyph v-if="input.activeInput.value !== 'touch'" action="trigger_l" class="ach-tab-glyph" />
-      <div class="ach-tabs">
-        <button
-          v-for="tab in TABS"
-          :key="tab.id"
-          class="ach-tab"
-          :class="{ 'ach-tab--active': activeTab === tab.id }"
-          @click="activeTab = tab.id"
-        >{{ $t('achievements.tabs.' + tab.id) }}</button>
-      </div>
-      <HintGlyph v-if="input.activeInput.value !== 'touch'" action="trigger_r" class="ach-tab-glyph" />
-    </div>
-    <div class="ach-tabs-rule" />
+    <!-- ── Scrollable content ── -->
+    <div class="ach-content-scroll" ref="contentScrollRef">
 
     <!-- ══ Retroachievements tab ══ -->
     <div v-if="activeTab === 'retro'" class="ach-retro">
@@ -282,6 +287,8 @@
       <p>{{ $t('achievements.comingSoon') }}</p>
     </div>
 
+    </div><!-- /ach-content-scroll -->
+
   </main>
 </template>
 
@@ -471,7 +478,17 @@ watch(input.pressedButtons, (buttons) => {
   _prevBtns.value = new Set(buttons)
 })
 
-// ── Lifecycle ─────────────────────────────────────────────────────────────────
+// ── Scroll-to-shrink header (mobile landscape only) ────────────────────────────
+const scrolled        = ref(false)
+const contentScrollRef = ref<HTMLElement | null>(null)
+function onPageScroll() { scrolled.value = (contentScrollRef.value?.scrollTop ?? 0) > 40 }
+watch(contentScrollRef, (newEl, oldEl) => {
+  if (oldEl) oldEl.removeEventListener('scroll', onPageScroll)
+  scrolled.value = false
+  if (newEl) newEl.addEventListener('scroll', onPageScroll, { passive: true })
+})
+
+// ── Lifecycle ─────────────────────────────────────────────────────────────
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   if (!ra.isRaLoggedIn.value) return

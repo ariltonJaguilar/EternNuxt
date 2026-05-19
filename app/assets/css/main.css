@@ -1690,13 +1690,33 @@ body::before {
 }
 
 /* Title — matches achievements page style */
-.st-page-header { margin-bottom: 20px; flex-shrink: 0; }
+.st-page-header {
+  margin-bottom: 20px;
+  flex-shrink: 0;
+}
 .st-page-title {
   font-family: FractulLocal, ui-sans-serif, sans-serif;
   font-size: clamp(28px, 5vw, 40px);
   font-weight: 700;
   color: #fff;
   margin: 0;
+}
+
+/* Mobile landscape only: compact header + scroll-shrink (settings) */
+@media (max-height: 480px) and (orientation: landscape) {
+  .settings-page {
+    padding-top: calc(var(--topbar-h, 56px) + 4px) !important;
+  }
+  .st-page-header {
+    margin-bottom: 4px;
+    transition: margin-bottom 0.2s ease;
+  }
+  .st-page-title {
+    font-size: 17px;
+    transition: font-size 0.2s ease;
+  }
+  .settings-page--scrolled .st-page-header { margin-bottom: 0; }
+  .settings-page--scrolled .st-page-title  { font-size: 13px; }
 }
 
 /* Two-column row below the title */
@@ -3452,16 +3472,29 @@ right: 0;
    ═══════════════════════════════════════════════════════════════ */
 
 .ach-page {
-  min-height: 100dvh;
-  padding: calc(var(--topbar-h) + 24px) clamp(16px, 4vw, 60px) calc(var(--bottombar-h) + 24px);
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  overflow: hidden;
   color: #fff;
-  /* Prevent any child from causing horizontal overflow */
-  overflow-x: hidden;
-  width: 100%;
   box-sizing: border-box;
+}
+
+/* ── Sticky top container (header + tabs) ──────────────────────── */
+.ach-sticky-top {
+  flex-shrink: 0;
+  padding: calc(var(--topbar-h) + 20px) clamp(16px, 4vw, 60px) 0;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* ── Scrollable content area ────────────────────────────────────── */
+.ach-content-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px clamp(16px, 4vw, 60px) calc(var(--bottombar-h) + 24px);
+  scroll-padding-bottom: calc(var(--bottombar-h) + 24px);
 }
 
 /* ── Header ────────────────────────────────────────────────────── */
@@ -3524,7 +3557,7 @@ right: 0;
 .ach-tabs-rule {
   height: 1px;
   background: rgba(255,255,255,0.1);
-  margin-bottom: 24px;
+  margin-bottom: 0;
 }
 
 /* ── Info row ──────────────────────────────────────────────────── */
@@ -3834,5 +3867,21 @@ right: 0;
 }
 .ach-cs-icon { opacity: 0.5; }
 .ach-coming-soon p { font-size: 14px; margin: 0; }
+
+/* ── Mobile landscape only: compact sticky header + scroll-shrink ─────── */
+@media (max-height: 480px) and (orientation: landscape) {
+  .ach-sticky-top {
+    padding-top: calc(var(--topbar-h) + 4px);
+    transition: padding-top 0.2s ease;
+  }
+  .ach-header  { margin-bottom: 4px;  transition: margin-bottom 0.2s ease; }
+  .ach-title   { font-size: 17px;     transition: font-size    0.2s ease; }
+  .ach-info-row  { margin-bottom: 10px; }
+
+  /* Scroll-shrink: header becomes ultra-compact when scrolled */
+  .ach-page--scrolled .ach-sticky-top { padding-top: calc(var(--topbar-h) + 1px); }
+  .ach-page--scrolled .ach-header     { margin-bottom: 0; }
+  .ach-page--scrolled .ach-title      { font-size: 13px; }
+}
 
 
