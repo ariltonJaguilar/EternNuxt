@@ -1,4 +1,119 @@
 {
+  "common": {
+    "back": "Back",
+    "on": "On",
+    "off": "Off",
+    "select": "Select",
+    "comingSoon": "Coming soon",
+    "resetToDefault": "Reset to Default",
+    "avatarAlt": "Avatar",
+    "coverAlt": "Cover"
+  },
+  "hints": {
+    "advance": "Advance",
+    "next": "Next",
+    "back": "Back",
+    "help": "Help",
+    "select": "Select",
+    "open": "Open",
+    "addGame": "Add a Game",
+    "editHomescreen": "Edit Homescreen",
+    "exitEditMode": "Exit Edit Mode",
+    "remove": "Remove",
+    "grab": "Grab",
+    "drop": "Drop"
+  },
+  "settings": {
+    "title": "Settings",
+    "back": "Back",
+    "nav": {
+      "general": "General",
+      "library": "Library",
+      "accounts": "Accounts",
+      "emulators": "Emulators",
+      "help": "Help & Support"
+    },
+    "tabs": {
+      "games": "Games",
+      "consoles": "Consoles",
+      "scanning": "Scanning"
+    },
+    "games": {
+      "visualization": "Visualization",
+      "visualizationDesc": "Configure how your games are displayed",
+      "viewGames": "View games",
+      "viewGamesSub": "Changes how your roms are displayed",
+      "grid": "Grid",
+      "gridDesc": "Dynamic and sexy, but also kinda square",
+      "list": "List",
+      "listDesc": "If you like your games one on top of the other.",
+      "dynamicTheming": "Dynamic theming",
+      "dynamicThemingSub": "Changes the color theme dynamically according to the active game.",
+      "showBetweenOptions": "Show content between options",
+      "showBetweenOptionsSub": "Automatically hides info about region, version, etc.",
+      "showDiscCount": "Show number of discs",
+      "showInfo": "Show information",
+      "showInfoDesc": "Choose which information to show in your library for all games",
+      "logo": "Logo",
+      "autoShowSidebar": "Auto show info sidebar",
+      "autoShowSidebarSub": "Opens the game info sidebar when a game is highlighted.",
+      "playVideoPreview": "Play video preview when highlighted",
+      "showRecommendations": "Show recommendations",
+      "hideNoMetadata": "Hide games without metadata",
+      "hideNoCover": "Hide games without cover art"
+    },
+    "comingSoon": "{section} settings coming soon",
+    "resetToDefault": "Reset to Default"
+  },
+  "achievements": {
+    "title": "Achievements",
+    "tabs": {
+      "retro": "Retroachievements",
+      "steam": "Steam Achievements",
+      "psn": "Playstation Trophies",
+      "xbox": "XBOX Achievements"
+    },
+    "points": "Points",
+    "hardcore": "Hardcore",
+    "retroPoints": "RetroPoints",
+    "weightedByRarity": "Weighted by rarity",
+    "rank": "Rank #{rank}",
+    "rankedUsers": "{count} ranked users",
+    "playedRecently": "Played Recently",
+    "noRecentGame": "No recent games",
+    "noRecentFound": "No recently played games found.",
+    "recentlyPlayed": "Recently Played",
+    "gamesCount": "{count} games",
+    "progress": "{achieved}/{total}",
+    "pts": "{score} pts",
+    "comingSoon": "Coming soon",
+    "select": "Select",
+    "back": "Back"
+  },
+  "systems": {
+    "title": "Systems",
+    "systemLabel": "system | systems",
+    "gameLabel": "game | games",
+    "lastScanned": "Last scanned: {date}",
+    "emptyTitle": "No games found yet.",
+    "emptySub": "Complete the onboarding and set your ROM folder to start a scan.",
+    "scanning": "Scanning\u2026",
+    "scrapeTooltip": "Fetch from Screenscraper"
+  },
+  "profile": {
+    "viewProfile": "View profile",
+    "achievements": "Achievements",
+    "accountSettings": "Account Settings",
+    "exit": "Exit"
+  },
+  "auth": {
+    "google": {
+      "connecting": "Connecting to Google Drive\u2026",
+      "connected": "Connected! Redirecting\u2026",
+      "failed": "Connection failed.",
+      "backToSetup": "Back to Setup"
+    }
+  },
   "onboard": {
     "index": {
       "logoAlt": "Etern",
@@ -102,12 +217,6 @@
       "capacitor": "Capacitor",
       "tauri": "Tauri"
     }
-  },
-  "hints": {
-    "advance": "Advance",
-    "next": "Next",
-    "back": "Back",
-    "help": "Help"
   },
   "status": {
     "ready": "Ready",

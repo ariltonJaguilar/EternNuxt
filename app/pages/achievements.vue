@@ -2,7 +2,7 @@
   <main class="ach-page">
     <!-- ── Header ── -->
     <div class="ach-header">
-      <h1 class="ach-title">Achievements</h1>
+      <h1 class="ach-title">{{ $t('achievements.title') }}</h1>
     </div>
 
     <!-- ── Tab bar ── -->
@@ -15,7 +15,7 @@
           class="ach-tab"
           :class="{ 'ach-tab--active': activeTab === tab.id }"
           @click="activeTab = tab.id"
-        >{{ tab.label }}</button>
+        >{{ $t('achievements.tabs.' + tab.id) }}</button>
       </div>
       <HintGlyph v-if="input.activeInput.value !== 'touch'" action="trigger_r" class="ach-tab-glyph" />
     </div>
@@ -33,7 +33,7 @@
             v-if="avatarUrl"
             :src="avatarUrl"
             class="ach-avatar"
-            alt="Avatar"
+            :alt="$t('common.avatarAlt')"
           />
           <div v-else class="ach-avatar ach-avatar--placeholder">
             <svg viewBox="0 0 24 24" fill="none" width="32" height="32">
@@ -51,38 +51,38 @@
 
         <!-- Points score card -->
         <div class="ach-card ach-score-card">
-          <div class="ach-score-type">Points</div>
+          <div class="ach-score-type">{{ $t('achievements.points') }}</div>
           <div class="ach-score-value">
             <svg class="ach-score-icon" viewBox="0 0 16 16" fill="none" width="16" height="16">
               <path d="M8 1l1.96 3.97 4.38.64-3.17 3.09.75 4.35L8 10.77l-3.92 2.28.75-4.35L1.66 5.61l4.38-.64L8 1z" fill="var(--accentColor)"/>
             </svg>
             {{ Number(ra.raProfile.value?.TotalPoints ?? 0).toLocaleString() }}
           </div>
-          <div class="ach-score-label">Hardcore</div>
+          <div class="ach-score-label">{{ $t('achievements.hardcore') }}</div>
           <div v-if="ra.raProfile.value?.Rank" class="ach-score-rank">
-            Rank #{{ Number(ra.raProfile.value.Rank).toLocaleString() }}
+            {{ $t('achievements.rank', { rank: Number(ra.raProfile.value.Rank).toLocaleString() }) }}
           </div>
         </div>
 
         <!-- RetroPoints score card -->
         <div class="ach-card ach-score-card ach-score-card--hardcore">
-          <div class="ach-score-type">RetroPoints</div>
+          <div class="ach-score-type">{{ $t('achievements.retroPoints') }}</div>
           <div class="ach-score-value ach-score-value--hc">
             <svg class="ach-score-icon" viewBox="0 0 16 16" fill="none" width="16" height="16">
               <path d="M8 1l1.96 3.97 4.38.64-3.17 3.09.75 4.35L8 10.77l-3.92 2.28.75-4.35L1.66 5.61l4.38-.64L8 1z" fill="rgba(255,255,255,0.7)"/>
             </svg>
             {{ Number(ra.raProfile.value?.TotalTruePoints ?? 0).toLocaleString() }}
           </div>
-          <div class="ach-score-label">Weighted by rarity</div>
+          <div class="ach-score-label">{{ $t('achievements.weightedByRarity') }}</div>
           <div v-if="ra.raProfile.value?.TotalRanked" class="ach-score-rank">
-            {{ Number(ra.raProfile.value.TotalRanked).toLocaleString() }} ranked users
+            {{ $t('achievements.rankedUsers', { count: Number(ra.raProfile.value.TotalRanked).toLocaleString() }) }}
           </div>
         </div>
 
         <!-- Recent game card -->
         <div v-if="mostRecentGame" class="ach-card ach-recent-card">
           <div class="ach-recent-meta">
-            <span class="ach-recent-badge">Played Recently</span>
+            <span class="ach-recent-badge">{{ $t('achievements.playedRecently') }}</span>
             <span class="ach-recent-date">{{ formatDate(mostRecentGame.lastPlayed) }}</span>
           </div>
           <div class="ach-recent-body">
@@ -98,7 +98,7 @@
                 <span class="ach-recent-progress-count">
                   {{ mostRecentGame.numAchieved }}/{{ mostRecentGame.numAchievements }}
                 </span>
-                <span class="ach-recent-progress-pts">{{ mostRecentGame.score }} pts</span>
+                <span class="ach-recent-progress-pts">{{ $t('achievements.pts', { score: mostRecentGame.score }) }}</span>
               </div>
             </div>
           </div>
@@ -107,7 +107,7 @@
           <div class="ach-spinner" />
         </div>
         <div v-else class="ach-card ach-recent-card ach-card--empty">
-          <p>No recent games</p>
+          <p>{{ $t('achievements.noRecentGame') }}</p>
         </div>
 
       </div><!-- /ach-info-row -->
@@ -115,15 +115,15 @@
       <!-- Recently Played grid -->
       <div class="ach-section">
         <div class="ach-section-header">
-          <h2 class="ach-section-title">Recently Played</h2>
-          <span v-if="recentGames.length" class="ach-section-count">{{ recentGames.length }} games</span>
+          <h2 class="ach-section-title">{{ $t('achievements.recentlyPlayed') }}</h2>
+          <span v-if="recentGames.length" class="ach-section-count">{{ $t('achievements.gamesCount', { count: recentGames.length }) }}</span>
         </div>
 
         <div v-if="loadingRecent" class="ach-games-loading">
           <div class="ach-spinner" />
         </div>
         <div v-else-if="recentGames.length === 0" class="ach-games-empty">
-          <p>No recently played games found.</p>
+          <p>{{ $t('achievements.noRecentFound') }}</p>
         </div>
         <div
           v-else
@@ -149,7 +149,7 @@
               </div>
               <div class="ach-game-stats">
                 <span>{{ game.numAchieved }}/{{ game.numAchievements }}</span>
-                <span class="ach-game-pts">{{ game.score }} pts</span>
+                <span class="ach-game-pts">{{ $t('achievements.pts', { score: game.score }) }}</span>
               </div>
             </div>
           </div>
@@ -164,7 +164,7 @@
         <circle cx="24" cy="24" r="22" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
         <path d="M24 14v12M24 34v1" stroke="rgba(255,255,255,0.35)" stroke-width="2.5" stroke-linecap="round"/>
       </svg>
-      <p>Coming soon</p>
+      <p>{{ $t('achievements.comingSoon') }}</p>
     </div>
 
   </main>
@@ -177,14 +177,16 @@ import { useBottomBar }    from '~/composables/useBottomBar'
 import { useInputManager } from '~/composables/useInputManager'
 import HintGlyph from '~/components/HintGlyph.vue'
 
+const { t } = useI18n()
+
 const ra    = useRetroAchievements()
 const bar   = useBottomBar()
 const input = useInputManager()
 
 bar.setNavMenu(true)
 bar.setHints([
-  { action: 'confirm', label: 'Select', side: 'right' },
-  { action: 'cancel',  label: 'Back',   side: 'right' },
+  { action: 'confirm', label: t('hints.select'), side: 'right' },
+  { action: 'cancel',  label: t('hints.back'),   side: 'right' },
 ])
 
 // ── Tabs ──────────────────────────────────────────────────────────────────────

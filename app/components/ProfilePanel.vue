@@ -133,7 +133,7 @@ watch(input.pressedButtons, (buttons) => {
             @mouseenter="focusedIndex = 0"
           >
             <img src="/avatar_menu/user.svg" class="hgp-menu-icon" width="18" height="18" alt="" />
-            <span>View profile</span>
+            <span>{{ $t('profile.viewProfile') }}</span>
             <svg class="pp-arrow" viewBox="0 0 24 24" fill="none" width="16" height="16">
               <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -146,7 +146,7 @@ watch(input.pressedButtons, (buttons) => {
             @mouseenter="focusedIndex = 1"
           >
             <img src="/avatar_menu/trophy.svg" class="hgp-menu-icon" width="18" height="18" alt="" />
-            <span>Achievements</span>
+            <span>{{ $t('profile.achievements') }}</span>
             <svg class="pp-arrow" viewBox="0 0 24 24" fill="none" width="16" height="16">
               <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -159,7 +159,7 @@ watch(input.pressedButtons, (buttons) => {
             @mouseenter="focusedIndex = 2"
           >
             <img src="/avatar_menu/settings.svg" class="hgp-menu-icon" width="18" height="18" alt="" />
-            <span>Account Settings</span>
+            <span>{{ $t('profile.accountSettings') }}</span>
             <svg class="pp-arrow" viewBox="0 0 24 24" fill="none" width="16" height="16">
               <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -182,7 +182,7 @@ watch(input.pressedButtons, (buttons) => {
             <polyline points="16 17 21 12 16 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
             <line x1="21" y1="12" x2="9" y2="12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
           </svg>
-          <span>Exit</span>
+          <span>{{ $t('profile.exit') }}</span>
         </button>
       </div>
 

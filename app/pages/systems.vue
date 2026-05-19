@@ -62,12 +62,12 @@ async function scrapeGame(systemId: string, romName: string) {
 
       <!-- Header -->
       <div class="systems-header">
-        <h1 class="app-page-title">Systems</h1>
+        <h1 class="app-page-title">{{ $t('systems.title') }}</h1>
         <div v-if="totalSystems > 0" class="systems-stats">
-          <span class="systems-stat-badge">{{ totalSystems }} system{{ totalSystems !== 1 ? 's' : '' }}</span>
-          <span class="systems-stat-badge">{{ totalRoms }} game{{ totalRoms !== 1 ? 's' : '' }}</span>
+          <span class="systems-stat-badge">{{ totalSystems }} {{ $t('systems.systemLabel', totalSystems) }}</span>
+          <span class="systems-stat-badge">{{ totalRoms }} {{ $t('systems.gameLabel', totalRoms) }}</span>
         </div>
-        <p v-if="scannedAt" class="systems-scanned-at">Last scanned: {{ scannedAt }}</p>
+        <p v-if="scannedAt" class="systems-scanned-at">{{ $t('systems.lastScanned', { date: scannedAt }) }}</p>
         <p v-else-if="scanner.isScanning.value" class="systems-scanned-at systems-scanning-pulse">
           {{ scanner.message.value }}
         </p>
@@ -80,14 +80,14 @@ async function scrapeGame(systemId: string, romName: string) {
           <path d="M6 6V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="1.5"/>
           <path d="M12 11v4M10 13h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
         </svg>
-        <p class="systems-empty-text">No games found yet.</p>
-        <p class="systems-empty-sub">Complete the onboarding and set your ROM folder to start a scan.</p>
+        <p class="systems-empty-text">{{ $t('systems.emptyTitle') }}</p>
+        <p class="systems-empty-sub">{{ $t('systems.emptySub') }}</p>
       </div>
 
       <!-- Scanning placeholder -->
       <div v-else-if="scanner.isScanning.value && totalSystems === 0" class="systems-empty">
         <div class="systems-scanning-spinner" aria-hidden="true" />
-        <p class="systems-empty-text">Scanning…</p>
+        <p class="systems-empty-text">{{ $t('systems.scanning') }}</p>
       </div>
 
       <!-- Systems list -->
@@ -112,7 +112,7 @@ async function scrapeGame(systemId: string, romName: string) {
           </div>
           <div class="systems-item-right">
             <span class="systems-item-count">{{ r.romCount }}</span>
-            <span class="systems-item-label">game{{ r.romCount !== 1 ? 's' : '' }}</span>
+            <span class="systems-item-label">{{ $t('systems.gameLabel', r.romCount) }}</span>
           </div>
           <span
             class="systems-item-source"
@@ -142,7 +142,7 @@ async function scrapeGame(systemId: string, romName: string) {
                     :class="{ 'game-scrape-btn--loading': scraper.isScraping(r.systemId, g.name) }"
                     @click.stop="scrapeGame(r.systemId, g.name)"
                     :disabled="scraper.isScraping(r.systemId, g.name)"
-                    title="Fetch from Screenscraper"
+                    :title="$t('systems.scrapeTooltip')"
                   >
                     <svg v-if="scraper.isScraping(r.systemId, g.name)" class="game-scrape-spin" viewBox="0 0 24 24" width="14" height="14" fill="none">
                       <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" stroke-dasharray="20 40" stroke-linecap="round"/>

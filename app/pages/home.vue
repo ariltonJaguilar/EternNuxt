@@ -6,6 +6,8 @@ import { useInputManager } from '~/composables/useInputManager'
 import { useRomScanner }  from '~/composables/useRomScanner'
 import { useBottomBar }   from '~/composables/useBottomBar'
 
+const { t } = useI18n()
+
 const fav     = useFavorites()
 const scraper = useGameScraper()
 const input   = useInputManager()
@@ -18,8 +20,8 @@ const searchOpen = ref(false)
 // ── Bottom bar hints ──────────────────────────────────────────────────────────
 bar.setNavMenu(true)
 bar.setHints([
-  { action: 'options', label: 'Edit Homescreen', side: 'left' },
-  { action: 'confirm', label: 'Open', side: 'right' },
+  { action: 'options', label: t('hints.editHomescreen'), side: 'left' },
+  { action: 'confirm', label: t('hints.open'),           side: 'right' },
 ])
 
 // ── Build flat list of all favorited games ────────────────────────────────────
@@ -116,19 +118,19 @@ watch(totalPages, (total) => { if (page.value >= total) page.value = Math.max(0,
 
 watch([editMode, grabbedIndex, allFavGames], () => {
   if (allFavGames.value.length === 0) {
-    bar.setHintsLive([{ action: 'confirm', label: 'Add a Game', side: 'right' }])
+    bar.setHintsLive([{ action: 'confirm', label: t('hints.addGame'), side: 'right' }])
     return
   }
   if (editMode.value) {
     bar.setHintsLive([
-      { action: 'options', label: 'Exit Edit Mode', side: 'left' },
-      { action: 'delete',  label: 'Remove', side: 'right' },
-      { action: 'confirm', label: grabbedIndex.value !== null ? 'Drop' : 'Grab', side: 'right' },
+      { action: 'options', label: t('hints.exitEditMode'), side: 'left' },
+      { action: 'delete',  label: t('hints.remove'),       side: 'right' },
+      { action: 'confirm', label: grabbedIndex.value !== null ? t('hints.drop') : t('hints.grab'), side: 'right' },
     ])
   } else {
     bar.setHintsLive([
-      { action: 'options', label: 'Edit Homescreen', side: 'left' },
-      { action: 'confirm', label: 'Open', side: 'right' },
+      { action: 'options', label: t('hints.editHomescreen'), side: 'left' },
+      { action: 'confirm', label: t('hints.open'),           side: 'right' },
     ])
   }
 }, { immediate: true })

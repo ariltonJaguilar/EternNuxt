@@ -5,17 +5,19 @@ import { useInputManager } from '~/composables/useInputManager'
 import { useBottomBar }   from '~/composables/useBottomBar'
 import HintGlyph from '~/components/HintGlyph.vue'
 
+const { t } = useI18n()
+
 const router = useRouter()
 const route  = useRoute()
 const input  = useInputManager()
 
 // ── Sidebar nav ──────────────────────────────────────────────────────────────
 const NAV_ITEMS = [
-  { id: 'general',   label: 'General'        },
-  { id: 'library',   label: 'Library'        },
-  { id: 'accounts',  label: 'Accounts'       },
-  { id: 'emulators', label: 'Emulators'      },
-  { id: 'help',      label: 'Help & Support' },
+  { id: 'general'   },
+  { id: 'library'   },
+  { id: 'accounts'  },
+  { id: 'emulators' },
+  { id: 'help'      },
 ] as const
 type NavId = typeof NAV_ITEMS[number]['id']
 
@@ -24,19 +26,17 @@ const sidebarFocusIdx   = ref(1)
 const focusZone         = ref<'sidebar' | 'content'>('sidebar')
 const showMobileContent = ref(false)
 
-const currentNavLabel = computed(() => NAV_ITEMS.find(n => n.id === activeNav.value)?.label ?? '')
-
 // ── Bottom bar hints ──────────────────────────────────────────────────────────
 const bar = useBottomBar()
 bar.setNavMenu(true)
-bar.setHints([{ action: 'confirm', label: 'Select', side: 'right' }])
+bar.setHints([{ action: 'confirm', label: t('hints.select'), side: 'right' }])
 watch(focusZone, (zone) => {
   bar.setHintsLive(
     zone === 'sidebar'
-      ? [{ action: 'confirm', label: 'Select', side: 'right' }]
+      ? [{ action: 'confirm', label: t('hints.select'), side: 'right' }]
       : [
-          { action: 'confirm', label: 'Select', side: 'right' },
-          { action: 'cancel',  label: 'Back',   side: 'left'  },
+          { action: 'confirm', label: t('hints.select'), side: 'right' },
+          { action: 'cancel',  label: t('hints.back'),   side: 'left'  },
         ]
   )
 })
@@ -57,9 +57,9 @@ function goBackMobile() {
 
 // ── Library sub-tabs ─────────────────────────────────────────────────────────
 const LIBRARY_TABS = [
-  { id: 'games',    label: 'Games'    },
-  { id: 'consoles', label: 'Consoles' },
-  { id: 'scanning', label: 'Scanning' },
+  { id: 'games'    },
+  { id: 'consoles' },
+  { id: 'scanning' },
 ] as const
 type LibTabId = typeof LIBRARY_TABS[number]['id']
 const activeLibTab = ref<LibTabId>('games')
@@ -257,7 +257,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
     <!-- ── Page title (outside two-column layout, like achievements) ── -->
     <div class="st-page-header">
-      <h1 class="st-page-title">Settings</h1>
+      <h1 class="st-page-title">{{ $t('settings.title') }}</h1>
     </div>
 
     <!-- ── Two-column layout ── -->
@@ -284,7 +284,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             class="st-nav-icon"
             :style="{ WebkitMaskImage: `url(/settings_menu/${item.id}.svg)`, maskImage: `url(/settings_menu/${item.id}.svg)` }"
           />
-          <span>{{ item.label }}</span>
+          <span>{{ $t('settings.nav.' + item.id) }}</span>
         </button>
       </nav>
     </aside>
@@ -301,7 +301,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           <svg viewBox="0 0 16 16" fill="none" width="14" height="14">
             <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          Back
+          {{ $t('settings.back') }}
         </button>
       </div>
 
@@ -320,7 +320,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               class="st-tab"
               :class="{ 'st-tab--active': activeLibTab === tab.id }"
               @click="activeLibTab = tab.id"
-            >{{ tab.label }}</button>
+            >{{ $t('settings.tabs.' + tab.id) }}</button>
           </div>
           <HintGlyph
             v-if="input.activeInput.value !== 'touch'"
@@ -328,22 +328,21 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             class="st-tab-glyph"
           />
         </div>
-        <div class="st-tab-rule" />
 
         <!-- Games tab -->
         <div v-if="activeLibTab === 'games'" ref="panelScrollRef" class="st-panel-scroll">
 
           <section class="st-section">
             <div class="st-section-header">
-              <h2 class="st-section-title">Visualization</h2>
-              <p class="st-section-desc">Configure how your games are displayed</p>
+              <h2 class="st-section-title">{{ $t('settings.games.visualization') }}</h2>
+              <p class="st-section-desc">{{ $t('settings.games.visualizationDesc') }}</p>
             </div>
 
             <!-- View mode radio cards -->
             <div class="st-setting-block">
               <div class="st-setting-info">
-                <span class="st-setting-label">View games</span>
-                <span class="st-setting-sublabel">Changes how your roms are displayed</span>
+                <span class="st-setting-label">{{ $t('settings.games.viewGames') }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.games.viewGamesSub') }}</span>
               </div>
               <div class="st-view-options">
                 <button
@@ -352,8 +351,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                   @click="viewMode = 'grid'"
                 >
                   <div class="st-radio-dot" :class="{ 'st-radio-dot--on': viewMode === 'grid' }" />
-                  <span class="st-view-card-title">Grid</span>
-                  <span class="st-view-card-desc">Dynamic and sexy, but also kinda square</span>
+                  <span class="st-view-card-title">{{ $t('settings.games.grid') }}</span>
+                  <span class="st-view-card-desc">{{ $t('settings.games.gridDesc') }}</span>
                   <div class="st-preview st-preview--grid">
                     <div v-for="i in 6" :key="i" class="st-preview-cell" />
                   </div>
@@ -364,8 +363,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                   @click="viewMode = 'list'"
                 >
                   <div class="st-radio-dot" :class="{ 'st-radio-dot--on': viewMode === 'list' }" />
-                  <span class="st-view-card-title">List</span>
-                  <span class="st-view-card-desc">If you like your games one on top of the other.</span>
+                  <span class="st-view-card-title">{{ $t('settings.games.list') }}</span>
+                  <span class="st-view-card-desc">{{ $t('settings.games.listDesc') }}</span>
                   <div class="st-preview st-preview--list">
                     <div v-for="i in 4" :key="i" class="st-preview-row" />
                   </div>
@@ -376,8 +375,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <div class="st-row-divider" />
             <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 2 }">
               <div class="st-setting-info">
-                <span class="st-setting-label">Dinamic theming</span>
-                <span class="st-setting-sublabel">Changes the color theme dynamically according to the active game.</span>
+                <span class="st-setting-label">{{ $t('settings.games.dynamicTheming') }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.games.dynamicThemingSub') }}</span>
               </div>
               <button class="st-toggle" :class="{ 'st-toggle--on': dynamicTheming }" @click="dynamicTheming = !dynamicTheming" />
             </div>
@@ -385,8 +384,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <div class="st-row-divider" />
             <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 3 }">
               <div class="st-setting-info">
-                <span class="st-setting-label">Show content between options</span>
-                <span class="st-setting-sublabel">Automatically hides info about region, version, etc.</span>
+                <span class="st-setting-label">{{ $t('settings.games.showBetweenOptions') }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.games.showBetweenOptionsSub') }}</span>
               </div>
               <button class="st-toggle" :class="{ 'st-toggle--on': showBetweenOptions }" @click="showBetweenOptions = !showBetweenOptions" />
             </div>
@@ -394,7 +393,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <div class="st-row-divider" />
             <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 4 }">
               <div class="st-setting-info">
-                <span class="st-setting-label">Show number of discs</span>
+                <span class="st-setting-label">{{ $t('settings.games.showDiscCount') }}</span>
               </div>
               <button class="st-toggle" :class="{ 'st-toggle--on': showDiscCount }" @click="showDiscCount = !showDiscCount" />
             </div>
@@ -402,20 +401,20 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
           <section class="st-section">
             <div class="st-section-header">
-              <h2 class="st-section-title">Show information</h2>
-              <p class="st-section-desc">Choose which information to show in your library for all games</p>
+              <h2 class="st-section-title">{{ $t('settings.games.showInfo') }}</h2>
+              <p class="st-section-desc">{{ $t('settings.games.showInfoDesc') }}</p>
             </div>
 
             <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 5 }">
-              <div class="st-setting-info"><span class="st-setting-label">Logo</span></div>
+              <div class="st-setting-info"><span class="st-setting-label">{{ $t('settings.games.logo') }}</span></div>
               <button class="st-toggle" :class="{ 'st-toggle--on': showLogo }" @click="showLogo = !showLogo" />
             </div>
 
             <div class="st-row-divider" />
             <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 6 }">
               <div class="st-setting-info">
-                <span class="st-setting-label">Auto show info sidebar</span>
-                <span class="st-setting-sublabel">Opens the game info sidebar when a game is highlighted.</span>
+                <span class="st-setting-label">{{ $t('settings.games.autoShowSidebar') }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.games.autoShowSidebarSub') }}</span>
               </div>
               <button class="st-toggle" :class="{ 'st-toggle--on': autoShowSidebar }" @click="autoShowSidebar = !autoShowSidebar" />
             </div>
@@ -423,26 +422,26 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <div class="st-row-divider" />
             <div class="st-setting-row st-setting-row--disabled">
               <div class="st-setting-info">
-                <span class="st-setting-label">Play video preview when highlighted</span>
+                <span class="st-setting-label">{{ $t('settings.games.playVideoPreview') }}</span>
               </div>
               <button class="st-toggle" :class="{ 'st-toggle--on': playVideoPreview }" disabled />
             </div>
 
             <div class="st-row-divider" />
             <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 8 }">
-              <div class="st-setting-info"><span class="st-setting-label">Show recommendations</span></div>
+              <div class="st-setting-info"><span class="st-setting-label">{{ $t('settings.games.showRecommendations') }}</span></div>
               <button class="st-toggle" :class="{ 'st-toggle--on': showRecommendations }" @click="showRecommendations = !showRecommendations" />
             </div>
 
             <div class="st-row-divider" />
             <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 9 }">
-              <div class="st-setting-info"><span class="st-setting-label">Hide games without metadata</span></div>
+              <div class="st-setting-info"><span class="st-setting-label">{{ $t('settings.games.hideNoMetadata') }}</span></div>
               <button class="st-toggle" :class="{ 'st-toggle--on': hideNoMetadata }" @click="hideNoMetadata = !hideNoMetadata" />
             </div>
 
             <div class="st-row-divider" />
             <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 10 }">
-              <div class="st-setting-info"><span class="st-setting-label">Hide games without cover art</span></div>
+              <div class="st-setting-info"><span class="st-setting-label">{{ $t('settings.games.hideNoCover') }}</span></div>
               <button class="st-toggle" :class="{ 'st-toggle--on': hideNoCover }" @click="hideNoCover = !hideNoCover" />
             </div>
           </section>
@@ -451,14 +450,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
         <div v-else class="st-panel-scroll st-empty-panel">
           <span class="st-coming-soon">
-            {{ LIBRARY_TABS.find(t => t.id === activeLibTab)?.label }} settings coming soon
+            {{ $t('settings.comingSoon', { section: $t('settings.tabs.' + activeLibTab) }) }}
           </span>
         </div>
       </template>
 
       <!-- ══ Other nav sections ══ -->
       <div v-else class="st-panel-scroll st-empty-panel">
-        <span class="st-coming-soon">{{ currentNavLabel }} settings coming soon</span>
+        <span class="st-coming-soon">{{ $t('settings.comingSoon', { section: $t('settings.nav.' + activeNav) }) }}</span>
       </div>
 
       <!-- Footer -->
@@ -468,7 +467,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <path d="M2 8a6 6 0 1 0 1.1-3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
             <path d="M2 4v4h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          Reset to Default
+          {{ $t('settings.resetToDefault') }}
         </button>
       </div>
 
