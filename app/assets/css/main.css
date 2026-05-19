@@ -4895,11 +4895,16 @@ right: 0;
   gap: 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  transition: background 0.12s;
+  border: 1px solid rgba(255,255,255,0.07);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
 }
-.gp-ach-item:hover { background: rgba(255,255,255,0.05); }
-.gp-ach-item--earned    { background: rgba(236,124,13,0.06); }
-.gp-ach-item--hardcore  { background: rgba(245,158,11,0.10); }
+.gp-ach-item:hover { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.12); }
+.gp-ach-item--focused { outline: 2px solid var(--accentColor); outline-offset: 2px; }
+.gp-ach-item--earned    { background: rgba(236,124,13,0.07); border-color: rgba(236,124,13,0.18); }
+.gp-ach-item--hardcore  { background: rgba(245,158,11,0.10); border-color: rgba(245,158,11,0.22); }
 
 .gp-ach-badge-wrap {
   position: relative;
@@ -4960,6 +4965,46 @@ right: 0;
   flex-shrink: 0;
 }
 .gp-ach-item--locked .gp-ach-pts { color: rgba(255,255,255,0.18); }
+
+/* Achievement detail view */
+.gp-ach-detail-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  margin-bottom: 20px;
+}
+.gp-ach-detail-badge {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.06);
+  display: block;
+}
+.gp-ach-detail-badge-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gp-ach-detail-date {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 12px;
+  color: rgba(255,255,255,0.4);
+}
+.gp-ach-detail-locked {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 12px;
+  color: rgba(255,255,255,0.22);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
 
 .gp-ach-right {
   display: flex;
@@ -5137,6 +5182,8 @@ right: 0;
   border-radius: 12px;
   background: rgba(255,255,255,0.05);
   border: 1px solid rgba(255,255,255,0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   cursor: pointer;
   text-align: left;
   width: 100%;
@@ -5199,6 +5246,89 @@ right: 0;
   font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
   font-size: 12px;
   color: rgba(255,255,255,0.55);
+}
+
+/* ── Community tab ───────────────────────────────────────────────────────── */
+
+.gp-cm-count {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 11px;
+  color: rgba(255,255,255,0.26);
+  margin: 0 0 12px;
+  text-align: right;
+}
+
+.gp-cm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gp-cm-card {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.07);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 0.12s, border-color 0.12s;
+}
+.gp-cm-card:hover { background: rgba(255,255,255,0.08); }
+.gp-cm-card--focused {
+  background: rgba(255,255,255,0.07);
+  border-color: rgba(255,255,255,0.12);
+  outline: 2px solid var(--accentColor);
+  outline-offset: 2px;
+}
+
+.gp-cm-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.10);
+  border: 1px solid rgba(255,255,255,0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.6);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.gp-cm-body { flex: 1; min-width: 0; }
+
+.gp-cm-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.gp-cm-user {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.88);
+}
+
+.gp-cm-date {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 11px;
+  color: rgba(255,255,255,0.28);
+}
+
+.gp-cm-text {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(255,255,255,0.72);
+  margin: 0;
+  word-break: break-word;
 }
 
 /* ── Coming soon ─────────────────────────────────────────────────────────── */

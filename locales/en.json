@@ -27,7 +27,10 @@
       "notFound": "No achievements found for this game",
       "noAchievements": "This game has no achievements available",
       "points": "Points",
-      "progress": "Progress"
+      "progress": "Progress",
+      "back": "Back to achievements",
+      "noComments": "No comments yet for this achievement",
+      "comments": "comments"
     },
     "leaderboards": {
       "notConnected": "Connect your RetroAchievements account in Settings to see leaderboards",
@@ -37,6 +40,12 @@
       "yourResult": "Your Result",
       "entries": "entries",
       "back": "Back to boards"
+    },
+    "community": {
+      "notConnected": "Connect your RetroAchievements account in Settings to see community comments",
+      "loading": "Loading comments...",
+      "notFound": "No comments yet for this game",
+      "comments": "comments"
     },
     "media": {
       "screenshots": "Screenshots",

@@ -449,6 +449,57 @@ export async function fetchUserGameLeaderboards(
   } catch { return [] }
 }
 
+export interface RaComment {
+  user:      string
+  text:      string
+  submitted: string
+}
+
+export async function fetchGameComments(
+  systemId: string,
+  gameTitle: string,
+): Promise<RaComment[]> {
+  const apiKey = resolvedRaApiKey()
+  if (!apiKey) return []
+  const gameId = await _resolveRaGameId(systemId, gameTitle)
+  if (!gameId) return []
+  try {
+    const url = `${RA_BASE}/API_GetComments.php?t=1&i=${gameId}&y=${encodeURIComponent(apiKey)}&c=500`
+    const res = await fetch(url)
+    if (!res.ok) return []
+    const data = await res.json()
+    const results: any[] = Array.isArray(data) ? data : (data?.Results ?? [])
+    return results
+      .filter((c: any) => String(c.User ?? '').toLowerCase() !== 'server')
+      .map((c: any) => ({
+        user:      String(c.User ?? ''),
+        text:      String(c.CommentText ?? ''),
+        submitted: String(c.Submitted ?? ''),
+      }))
+      .sort((a, b) => new Date(b.submitted).getTime() - new Date(a.submitted).getTime())
+  } catch { return [] }
+}
+
+export async function fetchAchievementComments(achId: string): Promise<RaComment[]> {
+  const apiKey = resolvedRaApiKey()
+  if (!apiKey) return []
+  try {
+    const url = `${RA_BASE}/API_GetComments.php?t=2&i=${achId}&y=${encodeURIComponent(apiKey)}&c=500`
+    const res = await fetch(url)
+    if (!res.ok) return []
+    const data = await res.json()
+    const results: any[] = Array.isArray(data) ? data : (data?.Results ?? [])
+    return results
+      .filter((c: any) => String(c.User ?? '').toLowerCase() !== 'server')
+      .map((c: any) => ({
+        user:      String(c.User ?? ''),
+        text:      String(c.CommentText ?? ''),
+        submitted: String(c.Submitted ?? ''),
+      }))
+      .sort((a, b) => new Date(b.submitted).getTime() - new Date(a.submitted).getTime())
+  } catch { return [] }
+}
+
 export function useRetroAchievements() {
   return {
     isRaLoggedIn,
@@ -467,6 +518,8 @@ export function useRetroAchievements() {
     fetchGameLeaderboards,
     fetchLeaderboardEntries,
     fetchUserGameLeaderboards,
+    fetchGameComments,
+    fetchAchievementComments,
   }
 }
 

@@ -17,10 +17,14 @@ import {
   fetchGameLeaderboards,
   fetchLeaderboardEntries,
   fetchUserGameLeaderboards,
+  fetchGameComments,
+  fetchAchievementComments,
   type RaGameAchievements,
+  type RaAchievement,
   type RaLeaderboard,
   type RaLeaderboardEntry,
   type RaUserLeaderboardResult,
+  type RaComment,
 } from '~/composables/useRetroAchievements'
 import { useScreenscraper } from '~/composables/useScreenscraper'
 import HintGlyph from '~/components/HintGlyph.vue'
@@ -282,9 +286,36 @@ async function loadAchievements() {
   }
 }
 
+// ── Achievement detail ────────────────────────────────────────────────────────
+const achFocusIdx        = ref(0)
+const achSelectedAch     = ref<RaAchievement | null>(null)
+const achComments        = ref<RaComment[]>([])
+const achCommentsLoading = ref(false)
+const _achCommentsCache  = new Map<string, RaComment[]>()
+
+async function openAchDetail(ach: RaAchievement) {
+  achSelectedAch.value = ach
+  if (_achCommentsCache.has(ach.id)) {
+    achComments.value = _achCommentsCache.get(ach.id)!
+    return
+  }
+  achCommentsLoading.value = true
+  achComments.value = []
+  const comments = await fetchAchievementComments(ach.id)
+  _achCommentsCache.set(ach.id, comments)
+  achComments.value = comments
+  achCommentsLoading.value = false
+}
+
+function closeAchDetail() {
+  achSelectedAch.value = null
+  achComments.value = []
+}
+
 watch(activeTab, (tab) => {
-  if (tab === 'achievements') loadAchievements()
+  if (tab === 'achievements') { achFocusIdx.value = 0; loadAchievements() }
   if (tab === 'leaderboards') { lbFocusIdx.value = 0; void loadLeaderboards() }
+  if (tab === 'community')    { cmFocusIdx.value = 0; void loadComments() }
   if (tab === 'media') { mediaFocusIdx.value = 0; void loadCachedManuals() }
 })
 
@@ -360,6 +391,34 @@ function closeLeaderboard() {
   lbEntries.value = []
 }
 
+// ── Community ─────────────────────────────────────────────────────────────────
+const cmComments  = ref<RaComment[]>([])
+const cmLoading   = ref(false)
+const cmError     = ref(false)
+const cmFocusIdx  = ref(0)
+
+function formatCmDate(submitted: string): string {
+  if (!submitted) return ''
+  try {
+    return new Date(submitted).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  } catch { return submitted }
+}
+
+async function loadComments() {
+  if (!isRaLoggedIn.value || cmComments.value.length || cmLoading.value) return
+  cmLoading.value = true
+  cmError.value = false
+  try {
+    const comments = await fetchGameComments(systemId.value, title.value)
+    cmComments.value = comments
+    if (!comments.length) cmError.value = true
+  } catch {
+    cmError.value = true
+  } finally {
+    cmLoading.value = false
+  }
+}
+
 // ── Context menu ──────────────────────────────────────────────────────────────
 const menuOpen     = ref(false)
 const menuFocusIdx = ref(0)
@@ -431,8 +490,12 @@ function onKey(e: KeyboardEvent) {
       e.preventDefault()
       if (focusedEl.value === 'content' && activeTab.value === 'media') {
         mediaFocusIdx.value = Math.min(mediaFocusIdx.value + MEDIA_COLS, flatMediaItems.value.length - 1)
+      } else if (focusedEl.value === 'content' && activeTab.value === 'achievements' && !achSelectedAch.value) {
+        achFocusIdx.value = Math.min(achFocusIdx.value + 1, sortedAchievements.value.length - 1)
       } else if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value) {
         lbFocusIdx.value = Math.min(lbFocusIdx.value + 1, lbBoards.value.length - 1)
+      } else if (focusedEl.value === 'content' && activeTab.value === 'community') {
+        cmFocusIdx.value = Math.min(cmFocusIdx.value + 1, cmComments.value.length - 1)
       } else if (focusedEl.value !== 'content') {
         focusedEl.value = 'content'
       }
@@ -442,9 +505,15 @@ function onKey(e: KeyboardEvent) {
       if (focusedEl.value === 'content' && activeTab.value === 'media') {
         if (mediaFocusIdx.value < MEDIA_COLS) focusedEl.value = 'play'
         else mediaFocusIdx.value -= MEDIA_COLS
+      } else if (focusedEl.value === 'content' && activeTab.value === 'achievements' && !achSelectedAch.value) {
+        if (achFocusIdx.value === 0) focusedEl.value = 'play'
+        else achFocusIdx.value--
       } else if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value) {
         if (lbFocusIdx.value === 0) focusedEl.value = 'play'
         else lbFocusIdx.value--
+      } else if (focusedEl.value === 'content' && activeTab.value === 'community') {
+        if (cmFocusIdx.value === 0) focusedEl.value = 'play'
+        else cmFocusIdx.value--
       } else if (focusedEl.value === 'content') {
         focusedEl.value = 'play'
       }
@@ -455,6 +524,9 @@ function onKey(e: KeyboardEvent) {
       if (focusedEl.value === 'play') { playGame(); break }
       if (focusedEl.value === 'add') { menuOpen.value = !menuOpen.value; break }
       if (focusedEl.value === 'content' && activeTab.value === 'overview') { void doScrape(); break }
+      if (focusedEl.value === 'content' && activeTab.value === 'achievements' && !achSelectedAch.value && sortedAchievements.value[achFocusIdx.value]) {
+        void openAchDetail(sortedAchievements.value[achFocusIdx.value]!); break
+      }
       if (focusedEl.value === 'content' && activeTab.value === 'media') { openLightbox(mediaFocusIdx.value); break }
       if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value && lbBoards.value[lbFocusIdx.value]) {
         openLeaderboard(lbBoards.value[lbFocusIdx.value]!); break
@@ -464,6 +536,7 @@ function onKey(e: KeyboardEvent) {
     case 'KeyE':   e.preventDefault(); nextTab(); break
     case 'Escape':
       e.preventDefault()
+      if (achSelectedAch.value) { closeAchDetail(); break }
       if (lbSelectedBoard.value) { closeLeaderboard(); break }
       void router.back()
       break
@@ -507,8 +580,14 @@ watch(input.pressedButtons, (buttons) => {
       if (focusedEl.value === 'content' && activeTab.value === 'media') {
         mediaFocusIdx.value = Math.min(mediaFocusIdx.value + MEDIA_COLS, flatMediaItems.value.length - 1); continue
       }
+      if (focusedEl.value === 'content' && activeTab.value === 'achievements' && !achSelectedAch.value) {
+        achFocusIdx.value = Math.min(achFocusIdx.value + 1, sortedAchievements.value.length - 1); continue
+      }
       if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value) {
         lbFocusIdx.value = Math.min(lbFocusIdx.value + 1, lbBoards.value.length - 1); continue
+      }
+      if (focusedEl.value === 'content' && activeTab.value === 'community') {
+        cmFocusIdx.value = Math.min(cmFocusIdx.value + 1, cmComments.value.length - 1); continue
       }
       if (focusedEl.value !== 'content') { focusedEl.value = 'content'; continue }
     }
@@ -517,9 +596,17 @@ watch(input.pressedButtons, (buttons) => {
         if (mediaFocusIdx.value < MEDIA_COLS) { focusedEl.value = 'play'; continue }
         mediaFocusIdx.value -= MEDIA_COLS; continue
       }
+      if (focusedEl.value === 'content' && activeTab.value === 'achievements' && !achSelectedAch.value) {
+        if (achFocusIdx.value === 0) { focusedEl.value = 'play'; continue }
+        achFocusIdx.value--; continue
+      }
       if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value) {
         if (lbFocusIdx.value === 0) { focusedEl.value = 'play'; continue }
         lbFocusIdx.value--; continue
+      }
+      if (focusedEl.value === 'content' && activeTab.value === 'community') {
+        if (cmFocusIdx.value === 0) { focusedEl.value = 'play'; continue }
+        cmFocusIdx.value--; continue
       }
       if (focusedEl.value === 'content') { focusedEl.value = 'play'; continue }
     }
@@ -527,6 +614,9 @@ watch(input.pressedButtons, (buttons) => {
       if (focusedEl.value === 'play') { playGame(); continue }
       if (focusedEl.value === 'add')  { menuOpen.value = !menuOpen.value; continue }
       if (focusedEl.value === 'content' && activeTab.value === 'overview') { void doScrape(); continue }
+      if (focusedEl.value === 'content' && activeTab.value === 'achievements' && !achSelectedAch.value && sortedAchievements.value[achFocusIdx.value]) {
+        void openAchDetail(sortedAchievements.value[achFocusIdx.value]!); continue
+      }
       if (focusedEl.value === 'content' && activeTab.value === 'media') { openLightbox(mediaFocusIdx.value); continue }
       if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value && lbBoards.value[lbFocusIdx.value]) {
         openLeaderboard(lbBoards.value[lbFocusIdx.value]!); continue
@@ -535,6 +625,7 @@ watch(input.pressedButtons, (buttons) => {
     if (btn === 4) prevTab()
     if (btn === 5) nextTab()
     if (btn === 1) {
+      if (achSelectedAch.value) { closeAchDetail(); continue }
       if (lbSelectedBoard.value) { closeLeaderboard(); continue }
       void router.back()
     }
@@ -549,8 +640,14 @@ watch(focusedEl, (el) => {
     if (activeTab.value === 'media') {
       document.querySelector<HTMLElement>(`[data-media-idx="${mediaFocusIdx.value}"]`)
         ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    } else if (activeTab.value === 'achievements') {
+      document.querySelector<HTMLElement>(`[data-ach-idx="${achFocusIdx.value}"]`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     } else if (activeTab.value === 'leaderboards') {
       document.querySelector<HTMLElement>(`[data-lb-idx="${lbFocusIdx.value}"]`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    } else if (activeTab.value === 'community') {
+      document.querySelector<HTMLElement>(`[data-cm-idx="${cmFocusIdx.value}"]`)
         ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     } else {
       scrapeBtnRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -576,9 +673,27 @@ watch(lbFocusIdx, (idx) => {
   })
 })
 
+// Scroll focused achievement into view when selector moves
+watch(achFocusIdx, (idx) => {
+  if (activeTab.value !== 'achievements' || achSelectedAch.value) return
+  nextTick(() => {
+    document.querySelector<HTMLElement>(`[data-ach-idx="${idx}"]`)
+      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  })
+})
+
+// Scroll focused comment into view when selector moves
+watch(cmFocusIdx, (idx) => {
+  if (activeTab.value !== 'community') return
+  nextTick(() => {
+    document.querySelector<HTMLElement>(`[data-cm-idx="${idx}"]`)
+      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  })
+})
+
 // Dynamic bottom bar hints
-watch([lightboxOpen, menuOpen, lbSelectedBoard, focusedEl, activeTab], ([lb, menu, lbBoard, focused, tab]) => {
-  if (lb || lbBoard) {
+watch([lightboxOpen, menuOpen, achSelectedAch, lbSelectedBoard, focusedEl, activeTab], ([lb, menu, achBoard, lbBoard, focused, tab]) => {
+  if (lb || achBoard || lbBoard) {
     bar.setHintsLive([{ action: 'cancel', label: t('hints.back'), side: 'left' }])
     return
   }
@@ -587,6 +702,10 @@ watch([lightboxOpen, menuOpen, lbSelectedBoard, focusedEl, activeTab], ([lb, men
       { action: 'cancel',  label: t('hints.back'),   side: 'left' },
       { action: 'confirm', label: t('hints.select'), side: 'right' },
     ])
+    return
+  }
+  if (focused === 'content' && tab === 'achievements') {
+    bar.setHintsLive([{ action: 'confirm', label: t('hints.open'), side: 'right' }])
     return
   }
   if (focused === 'content' && tab === 'overview') {
@@ -599,6 +718,10 @@ watch([lightboxOpen, menuOpen, lbSelectedBoard, focusedEl, activeTab], ([lb, men
   }
   if (focused === 'content' && tab === 'leaderboards' && !lbBoard) {
     bar.setHintsLive([{ action: 'confirm', label: t('hints.open'), side: 'right' }])
+    return
+  }
+  if (focused === 'content' && tab === 'community') {
+    bar.setHintsLive([])
     return
   }
   bar.setHintsLive([{ action: 'confirm', label: t('hints.play'), side: 'right' }])
@@ -930,8 +1053,8 @@ onBeforeUnmount(() => {
           </div>
 
           <template v-else>
-            <!-- Header: points + progress -->
-            <div class="gp-ach-header">
+            <!-- Header: points + progress (list view only) -->
+            <div v-if="!achSelectedAch" class="gp-ach-header">
               <div class="gp-ach-score-block">
                 <div class="gp-ach-score-row">
                   <span class="gp-ach-score-earned">{{ raData.pointsEarned }}</span>
@@ -954,17 +1077,92 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <!-- Achievements list -->
+            <!-- ─ Achievement detail view ─ -->
+            <template v-if="achSelectedAch">
+
+              <div class="gp-lb-header">
+                <button class="gp-lb-back" @click="closeAchDetail">
+                  <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                    <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                  {{ $t('game.achievements.back') }}
+                </button>
+                <div class="gp-lb-header-info">
+                  <div class="gp-lb-header-title">{{ achSelectedAch.title }}</div>
+                  <div class="gp-lb-header-desc">{{ achSelectedAch.description }}</div>
+                </div>
+                <span class="gp-ach-pts" style="font-size: 18px; flex-shrink: 0; align-self: center;">{{ achSelectedAch.points }}</span>
+              </div>
+
+              <!-- Badge row -->
+              <div class="gp-ach-detail-badge-row">
+                <img
+                  v-if="achSelectedAch.badgeUrl"
+                  :src="achSelectedAch.badgeUrl"
+                  class="gp-ach-detail-badge"
+                  :class="{ 'gp-ach-badge--locked': !achSelectedAch.earnedAt }"
+                  alt=""
+                />
+                <div v-else class="gp-ach-detail-badge gp-ach-badge--locked" />
+                <div class="gp-ach-detail-badge-info">
+                  <span v-if="achSelectedAch.earnedAtHardcore" class="gp-ach-mode-badge gp-ach-mode-badge--hc">HC</span>
+                  <span v-else-if="achSelectedAch.earnedAt" class="gp-ach-mode-badge gp-ach-mode-badge--sc">SC</span>
+                  <span v-if="achSelectedAch.earnedAt" class="gp-ach-detail-date">
+                    {{ formatLbDate(achSelectedAch.earnedAtHardcore ?? achSelectedAch.earnedAt) }}
+                  </span>
+                  <span v-else class="gp-ach-detail-locked">Locked</span>
+                </div>
+              </div>
+
+              <!-- Comments loading -->
+              <div v-if="achCommentsLoading" class="gp-ach-empty" style="padding: 40px 0">
+                <p>{{ $t('game.leaderboards.loading') }}</p>
+              </div>
+
+              <!-- No comments -->
+              <div v-else-if="!achComments.length" class="gp-ach-empty" style="padding: 40px 0">
+                <svg viewBox="0 0 48 48" fill="none" width="40" height="40">
+                  <circle cx="24" cy="24" r="22" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                  <path d="M14 24h20M14 18h20M14 30h12" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <p>{{ $t('game.achievements.noComments') }}</p>
+              </div>
+
+              <!-- Comments list -->
+              <template v-else>
+                <p class="gp-cm-count">{{ achComments.length }} {{ $t('game.achievements.comments') }}</p>
+                <div class="gp-cm-list">
+                  <div v-for="(comment, cIdx) in achComments" :key="cIdx" class="gp-cm-card">
+                    <div class="gp-cm-avatar">{{ comment.user.charAt(0).toUpperCase() }}</div>
+                    <div class="gp-cm-body">
+                      <div class="gp-cm-meta">
+                        <span class="gp-cm-user">{{ comment.user }}</span>
+                        <span class="gp-cm-date">{{ formatCmDate(comment.submitted) }}</span>
+                      </div>
+                      <p class="gp-cm-text">{{ comment.text }}</p>
+                    </div>
+                  </div>
+                </div>
+              </template>
+
+            </template>
+
+            <!-- ─ Achievement list ─ -->
+            <template v-else>
             <div class="gp-ach-list">
             <div
-              v-for="ach in sortedAchievements"
+              v-for="(ach, aIdx) in sortedAchievements"
               :key="ach.id"
+              :data-ach-idx="aIdx"
               class="gp-ach-item"
               :class="{
-                'gp-ach-item--earned':   !!ach.earnedAt,
-                'gp-ach-item--hardcore': !!ach.earnedAtHardcore,
-                'gp-ach-item--locked':   !ach.earnedAt,
+                'gp-ach-item--focused':   focusedEl === 'content' && achFocusIdx === aIdx && !achSelectedAch,
+                'gp-ach-item--earned':    !!ach.earnedAt,
+                'gp-ach-item--hardcore':  !!ach.earnedAtHardcore,
+                'gp-ach-item--locked':    !ach.earnedAt,
               }"
+              @click="openAchDetail(ach)"
+              @mouseenter="focusedEl = 'content'; achFocusIdx = aIdx"
             >
               <div class="gp-ach-badge-wrap">
                 <img
@@ -989,6 +1187,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </div>
+            </template><!-- /achievement list -->
           </template><!-- /v-else (numAchievements > 0) -->
         </template><!-- /v-else-if raData -->
 
@@ -1242,6 +1441,58 @@ onBeforeUnmount(() => {
       </template>
 
       <!-- ══ Other tabs ══ -->
+      <!-- ══ Community tab ══ -->
+      <template v-else-if="activeTab === 'community'">
+
+        <!-- Not connected -->
+        <div v-if="!isRaLoggedIn" class="gp-ach-empty">
+          <svg viewBox="0 0 48 48" fill="none" width="40" height="40">
+            <circle cx="24" cy="24" r="22" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
+            <path d="M24 14v12M24 34v1" stroke="rgba(255,255,255,0.3)" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <p>{{ $t('game.community.notConnected') }}</p>
+        </div>
+
+        <!-- Loading -->
+        <div v-else-if="cmLoading" class="gp-ach-empty">
+          <p>{{ $t('game.community.loading') }}</p>
+        </div>
+
+        <!-- Empty -->
+        <div v-else-if="cmError || (!cmComments.length && !cmLoading)" class="gp-ach-empty">
+          <svg viewBox="0 0 48 48" fill="none" width="40" height="40">
+            <circle cx="24" cy="24" r="22" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+            <path d="M14 24h20M14 18h20M14 30h12" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <p>{{ $t('game.community.notFound') }}</p>
+        </div>
+
+        <!-- Comment list -->
+        <template v-else>
+          <p class="gp-cm-count">{{ cmComments.length }} {{ $t('game.community.comments') }}</p>
+          <div class="gp-cm-list">
+            <div
+              v-for="(comment, cIdx) in cmComments"
+              :key="cIdx"
+              :data-cm-idx="cIdx"
+              class="gp-cm-card"
+              :class="{ 'gp-cm-card--focused': focusedEl === 'content' && cmFocusIdx === cIdx }"
+              @mouseenter="focusedEl = 'content'; cmFocusIdx = cIdx"
+            >
+              <div class="gp-cm-avatar">{{ comment.user.charAt(0).toUpperCase() }}</div>
+              <div class="gp-cm-body">
+                <div class="gp-cm-meta">
+                  <span class="gp-cm-user">{{ comment.user }}</span>
+                  <span class="gp-cm-date">{{ formatCmDate(comment.submitted) }}</span>
+                </div>
+                <p class="gp-cm-text">{{ comment.text }}</p>
+              </div>
+            </div>
+          </div>
+        </template>
+
+      </template><!-- /community tab -->
+
       <div v-else class="gp-coming-soon">
         <svg viewBox="0 0 48 48" fill="none" width="40" height="40">
           <circle cx="24" cy="24" r="22" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
