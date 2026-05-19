@@ -310,19 +310,21 @@ onBeforeUnmount(() => {
     />
     <div class="gp-bg-overlay" />
 
+    <!-- ── Hero image area — sibling of sticky so it never covers content ── -->
+    <div class="gp-hero-area">
+      <img v-if="pageHeroImg" :src="pageHeroImg" class="gp-hero-img" alt="" />
+    </div>
+
     <!-- ── Sticky top section ── -->
     <div class="gp-sticky">
 
-      <!-- Hero image area: collapses when scrolled -->
-      <div class="gp-hero-area">
-        <img v-if="pageHeroImg" :src="pageHeroImg" class="gp-hero-img" alt="" />
-        <button class="gp-back-btn" @click="router.back()">
-          <svg viewBox="0 0 16 16" fill="none" width="13" height="13">
-            <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          {{ $t('common.back') }}
-        </button>
-      </div>
+      <!-- Back button — inside sticky so it stays in the z-index:20 context -->
+      <button class="gp-back-btn" @click="router.back()">
+        <svg viewBox="0 0 16 16" fill="none" width="13" height="13">
+          <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        {{ $t('common.back') }}
+      </button>
 
       <!-- Title + actions (always visible below hero) -->
       <div class="gp-title-area">
