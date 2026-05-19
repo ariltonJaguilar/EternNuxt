@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   useGameScraper,
   ssRegionText, ssLangText, ssMedia, ssRating,
+  localMediaUrl, localFirstMediaUrl, localItemUrl,
   type ScrapedGameData,
 } from '~/composables/useGameScraper'
 import { useMediaStorage } from '~/composables/useMediaStorage'
@@ -97,15 +98,13 @@ const families = computed<string[]>(() =>
 
 // ── Media ─────────────────────────────────────────────────────────────────────
 const heroImg = computed(() =>
-  ssMedia(data.value, 'fanart') ||
-  ssMedia(data.value, 'mixrbv2') ||
-  ssMedia(data.value, 'mixrbv1'),
+  localFirstMediaUrl(systemId.value, romName.value, 'fanart', 'mixrbv2', 'mixrbv1'),
 )
-const boxArtUrl = computed(() => customCoverUrl.value || ssMedia(data.value, 'box-2D'))
+const boxArtUrl = computed(() => customCoverUrl.value || localMediaUrl(systemId.value, romName.value, 'box-2D'))
 const allScreenshots = computed<string[]>(() =>
   (data.value?.allMediaItems ?? [])
     .filter(m => m.type === 'ss' || m.type === 'ss-reg' || m.type === 'sstitle')
-    .map(m => m.url),
+    .map(m => localItemUrl(m.url)),
 )
 const mainScreenshot   = computed(() => allScreenshots.value[0] || '')
 const thumbScreenshots = computed(() => allScreenshots.value.slice(1, 3))
@@ -223,7 +222,7 @@ const lightboxVideoSrc  = computed(() => {
 })
 const lightboxImageSrc  = computed(() => {
   const it = flatMediaItems.value[lightboxIdx.value]
-  return it?.kind === 'image'  ? it.item.url : ''
+  return it?.kind === 'image'  ? localItemUrl(it.item.url) : ''
 })
 const lightboxManualSrc = computed(() => {
   const it = flatMediaItems.value[lightboxIdx.value]
@@ -838,11 +837,31 @@ watch([lightboxOpen, menuOpen, achSelectedAch, lbSelectedBoard, focusedEl, activ
 }, { immediate: true })
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────────
+// Re-warm blob cache whenever data changes (e.g. after a fresh scrape)
+watch(data, () => {
+  if (!data.value) return
+  void scraper.resolveLocalUrls(systemId.value, romName.value,
+    ['fanart', 'mixrbv2', 'mixrbv1', 'box-2D', 'box-3D',
+     'wheel-hd', 'wheel', 'disc', 'support-texture', 'screenmarquee', 'steamgrid'])
+  void scraper.resolveLocalItems(systemId.value, romName.value,
+    ['ss', 'ss-reg', 'sstitle', 'fanart', 'mixrbv2', 'mixrbv1',
+     'box-2D', 'box-2D-side', 'box-2D-back', 'box-3D', 'box-texture',
+     'disc', 'support-texture', 'screenmarquee', 'steamgrid', 'wheel-hd', 'wheel'])
+})
+
 onMounted(() => {
   const cached = scraper.getCached(systemId.value, romName.value)
   if (cached?.mediaUrls) data.value = cached
   void loadCachedVideos()
   void loadCachedManuals()
+  // Pre-warm local blob URL cache so images render from IndexedDB, not network
+  void scraper.resolveLocalUrls(systemId.value, romName.value,
+    ['fanart', 'mixrbv2', 'mixrbv1', 'box-2D', 'box-3D',
+     'wheel-hd', 'wheel', 'disc', 'support-texture', 'screenmarquee', 'steamgrid'])
+  void scraper.resolveLocalItems(systemId.value, romName.value,
+    ['ss', 'ss-reg', 'sstitle', 'fanart', 'mixrbv2', 'mixrbv1',
+     'box-2D', 'box-2D-side', 'box-2D-back', 'box-3D', 'box-texture',
+     'disc', 'support-texture', 'screenmarquee', 'steamgrid', 'wheel-hd', 'wheel'])
   window.addEventListener('keydown', onKey)
   document.addEventListener('click', onDocClick)
   // Apply tab from URL query (e.g. opened from Achievements or ROM Settings)
@@ -1484,7 +1503,7 @@ onBeforeUnmount(() => {
                 @click="openLightbox(screenshotOffset + i)"
                 @mouseenter="focusedEl = 'content'; mediaFocusIdx = screenshotOffset + i"
               >
-                <img :src="item.url" class="gp-media-cell-img" alt="" />
+                <img :src="localItemUrl(item.url)" class="gp-media-cell-img" alt="" />
               </div>
             </div>
           </div>
@@ -1502,7 +1521,7 @@ onBeforeUnmount(() => {
                 @click="openLightbox(artworkOffset + i)"
                 @mouseenter="focusedEl = 'content'; mediaFocusIdx = artworkOffset + i"
               >
-                <img :src="item.url" class="gp-media-cell-img" alt="" />
+                <img :src="localItemUrl(item.url)" class="gp-media-cell-img" alt="" />
               </div>
             </div>
           </div>
@@ -1520,7 +1539,7 @@ onBeforeUnmount(() => {
                 @click="openLightbox(boxArtOffset + i)"
                 @mouseenter="focusedEl = 'content'; mediaFocusIdx = boxArtOffset + i"
               >
-                <img :src="item.url" class="gp-media-cell-img" style="object-fit: contain; background: rgba(0,0,0,0.35);" alt="" />
+                <img :src="localItemUrl(item.url)" class="gp-media-cell-img" style="object-fit: contain; background: rgba(0,0,0,0.35);" alt="" />
               </div>
             </div>
           </div>

@@ -147,6 +147,51 @@ function _writeCache(systemId: string, romName: string, data: ScrapedGameData): 
 const _scraping = reactive<Set<string>>(new Set())
 const _errors   = reactive<Record<string, string>>({})
 
+// ── Session-scoped blob URL cache ─────────────────────────────────────────────
+// After blobs are fetched from IndexedDB they are exposed as blob:// URLs.
+// Blob URLs survive SPA navigation (same document), so we cache them once per
+// session and serve them instantly on subsequent page visits.
+const _localUrls        = reactive<Record<string, string>>({})
+const _resolveAttempted = new Set<string>()
+
+/**
+ * Returns the local blob URL for a media type (resolved from IndexedDB/FSA),
+ * or falls back to the remote Screenscraper URL from the localStorage cache.
+ * Reactive — Vue templates re-render automatically when the blob URL is ready.
+ */
+export function localMediaUrl(systemId: string, romName: string, type: string): string {
+  return _localUrls[`${systemId}::${romName}::${type}`]
+    || _readCache(systemId, romName)?.mediaUrls?.[type]
+    || ''
+}
+
+/**
+ * Like localMediaUrl but tries multiple types in priority order.
+ * Returns the first local blob URL found, then the first available remote URL.
+ */
+export function localFirstMediaUrl(systemId: string, romName: string, ...types: string[]): string {
+  for (const type of types) {
+    const local = _localUrls[`${systemId}::${romName}::${type}`]
+    if (local) return local
+  }
+  const cached = _readCache(systemId, romName)
+  for (const type of types) {
+    const remote = cached?.mediaUrls?.[type]
+    if (remote) return remote
+  }
+  return ''
+}
+
+/**
+ * Get the local blob URL for an individual allMediaItems entry (keyed by its
+ * original URL). Falls back to the original URL so it is always safe to use.
+ * Reactive — templates re-render when the blob URL becomes available.
+ */
+export function localItemUrl(originalUrl: string): string {
+  if (!originalUrl) return ''
+  return _localUrls[`item::${originalUrl}`] || originalUrl
+}
+
 function _key(systemId: string, romName: string) {
   return `${systemId}::${romName}`
 }
@@ -292,7 +337,8 @@ function _resolveUrl(url: string): string {
 export function useGameScraper() {
   // Capture toast reference during composable setup so HMR module reloads
   // don't disconnect it from the AppToast component's instance.
-  const toast = useAppToast()
+  const toast        = useAppToast()
+  const mediaStorage = useMediaStorage()
 
   function isScraping(systemId: string, romName: string): boolean {
     return _scraping.has(_key(systemId, romName))
@@ -304,6 +350,58 @@ export function useGameScraper() {
 
   function getCached(systemId: string, romName: string): ScrapedGameData | null {
     return _readCache(systemId, romName)
+  }
+
+  /**
+   * Resolve local blob URLs for the given types and store them in the session
+   * cache. Safe to call repeatedly — skips types already attempted.
+   */
+  async function resolveLocalUrls(
+    systemId: string,
+    romName:  string,
+    types:    string[],
+  ): Promise<void> {
+    const cached = _readCache(systemId, romName)
+    if (!cached) return
+    await Promise.all(types.map(async (type) => {
+      const k = `${systemId}::${romName}::${type}`
+      if (_resolveAttempted.has(k)) return
+      _resolveAttempted.add(k)
+      const item = cached.allMediaItems.find(m => m.type === type)
+      if (!item?.url) return
+      const blobUrl = await mediaStorage.readMedia(systemId, romName, item)
+      if (blobUrl) _localUrls[k] = blobUrl
+    }))
+  }
+
+  /**
+   * Resolve ALL allMediaItems entries of the given types into blob URLs,
+   * keyed by their original URL (for screenshot/artwork arrays).
+   * Safe to call repeatedly — skips items already attempted.
+   */
+  async function resolveLocalItems(
+    systemId: string,
+    romName:  string,
+    types:    string[],
+  ): Promise<void> {
+    const cached = _readCache(systemId, romName)
+    if (!cached) return
+    const items = cached.allMediaItems.filter(m => types.includes(m.type) && m.url)
+    await Promise.all(items.map(async (item) => {
+      const k = `item::${item.url}`
+      if (_resolveAttempted.has(k)) return
+      _resolveAttempted.add(k)
+      const blobUrl = await mediaStorage.readMedia(systemId, romName, item)
+      if (blobUrl) _localUrls[k] = blobUrl
+    }))
+  }
+
+  /** Convenience: resolve every image type in one call. */
+  async function resolveAllLocal(systemId: string, romName: string): Promise<void> {
+    await Promise.all([
+      resolveLocalUrls(systemId, romName, Array.from(IMAGE_MEDIA_TYPES)),
+      resolveLocalItems(systemId, romName, Array.from(IMAGE_MEDIA_TYPES)),
+    ])
   }
 
   async function scrapeGame(
@@ -395,6 +493,9 @@ export function useGameScraper() {
       }
 
       _writeCache(systemId, romName, data)
+      // Pre-warm blob URL cache for ALL image types so subsequent renders
+      // use local blobs instead of re-fetching from network.
+      void resolveAllLocal(systemId, romName)
       toast.complete(
         'Scraping Artwork',
         `${savedCount} of ${totalItems} file${totalItems !== 1 ? 's' : ''} saved`,
@@ -413,7 +514,7 @@ export function useGameScraper() {
     }
   }
 
-  return { isScraping, getError, getCached, scrapeGame }
+  return { isScraping, getError, getCached, scrapeGame, resolveLocalUrls, resolveLocalItems, resolveAllLocal }
 }
 
 export default useGameScraper

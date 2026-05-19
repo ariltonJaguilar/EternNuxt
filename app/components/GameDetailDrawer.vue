@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import {
   useGameScraper,
-  ssRegionText, ssLangText, ssMedia, ssRating,
+  ssRegionText, ssLangText, ssRating,
+  localMediaUrl, localFirstMediaUrl, localItemUrl,
   type ScrapedGameData,
 } from '~/composables/useGameScraper'
+import { useMediaStorage } from '~/composables/useMediaStorage'
 import { useFavorites } from '~/composables/useFavorites'
 
 const props = defineProps<{
@@ -87,29 +89,38 @@ const ratingStars = computed(() => {
   return '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r))
 })
 
-// ── Media ─────────────────────────────────────────────────────────────────────
+// ── Media (all served from local IndexedDB blobs, never from remote URLs) ────
 
-const mixUrl      = computed(() => ssMedia(data.value, 'mixrbv2') || ssMedia(data.value, 'mixrbv1'))
-const fanartUrl   = computed(() => ssMedia(data.value, 'fanart'))
-const boxArtUrl   = computed(() => ssMedia(data.value, 'box-2D'))
-const box3dUrl    = computed(() => ssMedia(data.value, 'box-3D'))
-const wheelUrl    = computed(() => ssMedia(data.value, 'wheel-hd') || ssMedia(data.value, 'wheel'))
-const discUrl     = computed(() => ssMedia(data.value, 'disc') || ssMedia(data.value, 'support-texture'))
-const marqueeUrl  = computed(() => ssMedia(data.value, 'screenmarquee') || ssMedia(data.value, 'steamgrid'))
-const heroImg     = computed(() => mixUrl.value || fanartUrl.value || screenshots.value[0] || '')
-const videoUrl    = computed(() => ssMedia(data.value, 'video') || ssMedia(data.value, 'video-normalized'))
+const boxArtUrl  = computed(() => localMediaUrl(props.systemId, props.romName, 'box-2D') || '')
+const wheelUrl   = computed(() => localFirstMediaUrl(props.systemId, props.romName, 'wheel-hd', 'wheel'))
+const discUrl    = computed(() => localFirstMediaUrl(props.systemId, props.romName, 'disc', 'support-texture'))
+const marqueeUrl = computed(() => localFirstMediaUrl(props.systemId, props.romName, 'screenmarquee', 'steamgrid'))
+const heroImg    = computed(() =>
+  localFirstMediaUrl(props.systemId, props.romName, 'fanart', 'mixrbv2', 'mixrbv1')
+  || screenshots.value[0]
+  || '',
+)
 
-// Auto-play video after 2 s once available
-const showVideo  = ref(false)
-const videoRef   = ref<HTMLVideoElement | null>(null)
+// Hero video — loaded from local storage only (never from SS remote URL)
+const mediaStorage = useMediaStorage()
+const showVideo    = ref(false)
+const videoRef     = ref<HTMLVideoElement | null>(null)
+const videoBlobUrl = ref<string | null>(null)
 let _videoTimer: ReturnType<typeof setTimeout> | null = null
 
-watch(videoUrl, (url) => {
-  if (_videoTimer) clearTimeout(_videoTimer)
+watch(data, async (d, _old, onCleanup) => {
+  if (_videoTimer) { clearTimeout(_videoTimer); _videoTimer = null }
   showVideo.value = false
-  if (url) {
-    _videoTimer = setTimeout(() => { showVideo.value = true }, 2000)
-  }
+  if (videoBlobUrl.value) { URL.revokeObjectURL(videoBlobUrl.value); videoBlobUrl.value = null }
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
+  if (!d?.allMediaItems) return
+  const item = d.allMediaItems.find(m => m.type === 'video' || m.type === 'video-normalized')
+  if (!item) return
+  const blob = await mediaStorage.readMedia(props.systemId, props.romName, item)
+  if (cancelled || !blob) return
+  videoBlobUrl.value = blob
+  _videoTimer = setTimeout(() => { showVideo.value = true }, 2000)
 }, { immediate: true })
 
 // Explicitly call .play() after the <video> element renders — autoplay on
@@ -127,14 +138,15 @@ onUnmounted(() => { if (_videoTimer) clearTimeout(_videoTimer) })
 const screenshots = computed<string[]>(() =>
   (data.value?.allMediaItems ?? [])
     .filter(m => m.type === 'ss' || m.type === 'ss-reg' || m.type === 'sstitle')
-    .map(m => m.url)
+    .map(m => localItemUrl(m.url))
     .slice(0, 8),
 )
 
 // Extra artworks row (box-3D, wheel, disc, marquee)
 const extraArts = computed(() => {
   const items: Array<{ label: string; url: string }> = []
-  if (box3dUrl.value)   items.push({ label: 'Box 3D',  url: box3dUrl.value })
+  const box3d = localMediaUrl(props.systemId, props.romName, 'box-3D')
+  if (box3d)            items.push({ label: 'Box 3D',  url: box3d })
   if (wheelUrl.value)   items.push({ label: 'Wheel',   url: wheelUrl.value })
   if (discUrl.value)    items.push({ label: 'Disc',    url: discUrl.value })
   if (marqueeUrl.value) items.push({ label: 'Marquee', url: marqueeUrl.value })
@@ -146,12 +158,25 @@ const isFav = computed(() => fav.isGameFavorited(props.systemId, props.romName))
 const videos = computed<string[]>(() =>
   (data.value?.allMediaItems ?? [])
     .filter(m => m.type === 'video' || m.type === 'video-normalized')
-    .map(m => m.url)
+    .map(m => localItemUrl(m.url))
 )
 
-const manualUrl = computed(() =>
-  data.value?.mediaUrls?.['manuel'] ?? null
-)
+const manualUrl = computed(() => localMediaUrl(props.systemId, props.romName, 'manuel') || null)
+
+onMounted(() => {
+  const allTypes = ['fanart', 'mixrbv2', 'mixrbv1', 'box-2D', 'box-3D',
+    'wheel-hd', 'wheel', 'disc', 'support-texture', 'screenmarquee', 'steamgrid', 'manuel']
+  void scraper.resolveLocalUrls(props.systemId, props.romName, allTypes)
+  void scraper.resolveLocalItems(props.systemId, props.romName,
+    ['ss', 'ss-reg', 'sstitle', 'video', 'video-normalized'])
+})
+watch(data, () => {
+  const allTypes = ['fanart', 'mixrbv2', 'mixrbv1', 'box-2D', 'box-3D',
+    'wheel-hd', 'wheel', 'disc', 'support-texture', 'screenmarquee', 'steamgrid', 'manuel']
+  void scraper.resolveLocalUrls(props.systemId, props.romName, allTypes)
+  void scraper.resolveLocalItems(props.systemId, props.romName,
+    ['ss', 'ss-reg', 'sstitle', 'video', 'video-normalized'])
+})
 </script>
 
 <template>
@@ -215,9 +240,9 @@ const manualUrl = computed(() =>
           <div class="gd-hero" :style="!showVideo && heroImg ? `background-image:url('${heroImg}')` : ''">
             <Transition name="gd-hero-video">
               <video
-                v-if="showVideo && videoUrl"
+                v-if="showVideo && videoBlobUrl"
                 ref="videoRef"
-                :src="videoUrl"
+                :src="videoBlobUrl"
                 class="gd-hero-video"
                 autoplay loop muted playsinline
               />

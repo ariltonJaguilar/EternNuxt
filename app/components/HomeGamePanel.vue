@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { useGameScraper, ssLangText } from '~/composables/useGameScraper'
+import { useGameScraper, ssLangText, localMediaUrl, localFirstMediaUrl } from '~/composables/useGameScraper'
 import { useMediaStorage }  from '~/composables/useMediaStorage'
 import { useFavorites }   from '~/composables/useFavorites'
 import { useEmulator }    from '~/composables/useEmulator'
@@ -45,19 +45,14 @@ async function loadAchievements() {
 const scraped = computed(() => scraper.getCached(props.systemId, props.romName))
 
 const coverUrl = computed(() =>
-  scraped.value?.mediaUrls?.['box-2D'] ?? null,
+  localMediaUrl(props.systemId, props.romName, 'box-2D') || null,
 )
 
 // Hero art: artwork (fanart → mix) → screenshot → box-2D as last resort
 const heroUrl = computed(() =>
-  scraped.value?.mediaUrls?.['fanart']
-  ?? scraped.value?.mediaUrls?.['mixrbv2']
-  ?? scraped.value?.mediaUrls?.['mixrbv1']
-  ?? scraped.value?.mediaUrls?.['ss']
-  ?? scraped.value?.mediaUrls?.['ss-reg']
-  ?? scraped.value?.mediaUrls?.['sstitle']
-  ?? scraped.value?.mediaUrls?.['box-2D']
-  ?? null,
+  localFirstMediaUrl(props.systemId, props.romName,
+    'fanart', 'mixrbv2', 'mixrbv1', 'ss', 'ss-reg', 'sstitle', 'box-2D',
+  ) || null,
 )
 
 const gameTitle = computed(() => {
@@ -221,6 +216,9 @@ function onKeyDown(e: KeyboardEvent) {
 onMounted(() => {
   window.addEventListener('keydown', onKeyDown, true)
   loadAchievements()
+  void scraper.resolveLocalUrls(props.systemId, props.romName,
+    ['box-2D', 'fanart', 'mixrbv2', 'mixrbv1', 'ss', 'ss-reg', 'sstitle']
+  )
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeyDown, true)

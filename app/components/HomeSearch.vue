@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRomScanner }   from '~/composables/useRomScanner'
-import { useGameScraper }  from '~/composables/useGameScraper'
+import { useGameScraper, localMediaUrl } from '~/composables/useGameScraper'
 import { useFavorites }    from '~/composables/useFavorites'
 import { useInputManager } from '~/composables/useInputManager'
 
@@ -66,11 +66,16 @@ const searchResults = computed(() => {
   return out
 })
 
-// Reset nav when results change
-watch(searchResults, () => {
+// Reset nav when results change; also pre-warm blob URL cache for covers
+watch(searchResults, (results) => {
   navSysIdx.value = 0
   navRomIdx.value = 0
   navZone.value = 'input'
+  for (const row of results) {
+    for (const rom of row.roms) {
+      void scraper.resolveLocalUrls(row.systemId, rom, ['box-2D'])
+    }
+  }
 })
 
 // ── Scroll selected item into view ────────────────────────────────────────────
@@ -155,7 +160,7 @@ function displayName(romName: string) {
 }
 
 function coverUrl(systemId: string, romName: string): string | null {
-  return scraper.getCached(systemId, romName)?.mediaUrls?.['box-2D'] ?? null
+  return localMediaUrl(systemId, romName, 'box-2D') || null
 }
 
 function toggleFav(sysIdx: number, romIdx: number) {

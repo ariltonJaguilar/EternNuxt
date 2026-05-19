@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useFavorites }   from '~/composables/useFavorites'
-import { useGameScraper } from '~/composables/useGameScraper'
+import { useGameScraper, localMediaUrl } from '~/composables/useGameScraper'
 import { useInputManager } from '~/composables/useInputManager'
 import { useRomScanner }  from '~/composables/useRomScanner'
 import { useBottomBar }   from '~/composables/useBottomBar'
@@ -427,7 +427,21 @@ watch(gridAreaRef, (el) => {
   _ro.observe(el)
 }, { immediate: true })
 
-onMounted(() => { window.addEventListener('keydown', onKeyDown) })
+onMounted(() => {
+  window.addEventListener('keydown', onKeyDown)
+  // Resolve cover art blob URLs for all favorited games so subsequent
+  // visits to this page display instantly from local storage.
+  for (const item of allFavGames.value) {
+    void scraper.resolveLocalUrls(item.systemId, item.romName, ['box-2D'])
+  }
+})
+
+// Also resolve covers for any newly-added games
+watch(allFavGames, (games) => {
+  for (const item of games) {
+    void scraper.resolveLocalUrls(item.systemId, item.romName, ['box-2D'])
+  }
+})
 onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disconnect() })
 </script>
 
@@ -486,10 +500,10 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
               @click="openItem(i)"
               @mouseenter="selectedIndex = i"
             >
-              <!-- Cover art (box-2D from scraped cache) -->
+              <!-- Cover art (box-2D from local blob cache, falls back to remote URL) -->
               <img
-                v-if="scraper.getCached(item.systemId, item.romName)?.mediaUrls?.['box-2D']"
-                :src="scraper.getCached(item.systemId, item.romName)!.mediaUrls['box-2D']"
+                v-if="localMediaUrl(item.systemId, item.romName, 'box-2D')"
+                :src="localMediaUrl(item.systemId, item.romName, 'box-2D')"
                 class="fav-cell-art"
                 :alt="item.romName"
                 draggable="false"
