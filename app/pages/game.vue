@@ -166,6 +166,56 @@ async function loadCachedVideos(): Promise<void> {
 // Re-check cache whenever scraped data changes (e.g. after a fresh scrape)
 watch(() => mediaVideos.value, () => { void loadCachedVideos() })
 
+// ── Manual blobs (PDFs stored locally) ───────────────────────────────────────
+const manualBlobUrls = ref<Record<string, string>>({})
+async function loadCachedManuals(): Promise<void> {
+  for (const m of mediaManuals.value) {
+    if (manualBlobUrls.value[m.url]) continue
+    const blobUrl = await mediaStorage.readMedia(systemId.value, romName.value, m)
+    if (blobUrl) manualBlobUrls.value = { ...manualBlobUrls.value, [m.url]: blobUrl }
+  }
+}
+watch(() => mediaManuals.value, () => { void loadCachedManuals() })
+
+// ── Media lightbox ────────────────────────────────────────────────────────────
+const mediaFocusIdx = ref(0)
+const lightboxOpen  = ref(false)
+const lightboxIdx   = ref(0)
+
+// Flat ordered list: videos → screenshots → artwork → box art → manuals
+const flatMediaItems = computed(() => [
+  ...mediaVideos.value.map(item      => ({ kind: 'video'  as const, item })),
+  ...mediaScreenshots.value.map(item => ({ kind: 'image'  as const, item })),
+  ...mediaArtwork.value.map(item     => ({ kind: 'image'  as const, item })),
+  ...mediaBoxArt.value.map(item      => ({ kind: 'image'  as const, item })),
+  ...mediaManuals.value.map(item     => ({ kind: 'manual' as const, item })),
+])
+
+// Per-section offsets into flatMediaItems
+const screenshotOffset = computed(() => mediaVideos.value.length)
+const artworkOffset    = computed(() => screenshotOffset.value + mediaScreenshots.value.length)
+const boxArtOffset     = computed(() => artworkOffset.value   + mediaArtwork.value.length)
+const manualOffset     = computed(() => boxArtOffset.value    + mediaBoxArt.value.length)
+
+function openLightbox(idx: number) { lightboxIdx.value = idx; lightboxOpen.value = true }
+function closeLightbox()           { lightboxOpen.value = false }
+function lightboxPrev()            { if (lightboxIdx.value > 0) lightboxIdx.value-- }
+function lightboxNext()            { if (lightboxIdx.value < flatMediaItems.value.length - 1) lightboxIdx.value++ }
+
+// Type-safe src computeds for lightbox (avoids "possibly undefined" TS errors in template)
+const lightboxVideoSrc  = computed(() => {
+  const it = flatMediaItems.value[lightboxIdx.value]
+  return it?.kind === 'video'  ? (videoBlobUrls.value[it.item.url] || '') : ''
+})
+const lightboxImageSrc  = computed(() => {
+  const it = flatMediaItems.value[lightboxIdx.value]
+  return it?.kind === 'image'  ? it.item.url : ''
+})
+const lightboxManualSrc = computed(() => {
+  const it = flatMediaItems.value[lightboxIdx.value]
+  return it?.kind === 'manual' ? (manualBlobUrls.value[it.item.url] || it.item.url) : ''
+})
+
 const galleryItems = computed<GalleryItem[]>(() => {
   const items: GalleryItem[] = []
   const firstSS = allScreenshots.value[0]
@@ -224,6 +274,7 @@ async function loadAchievements() {
 
 watch(activeTab, (tab) => {
   if (tab === 'achievements') loadAchievements()
+  if (tab === 'media') { mediaFocusIdx.value = 0; void loadCachedManuals() }
 })
 
 function prevTab() {
@@ -280,15 +331,28 @@ watch(activeTab, () => { focusedEl.value = 'play' })
 
 function onKey(e: KeyboardEvent) {
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+
+  // Lightbox captures navigation keys while open
+  if (lightboxOpen.value) {
+    if (e.code === 'ArrowLeft')  { e.preventDefault(); lightboxPrev(); return }
+    if (e.code === 'ArrowRight') { e.preventDefault(); lightboxNext(); return }
+    if (e.code === 'Escape')     { e.preventDefault(); closeLightbox(); return }
+    return
+  }
+
   switch (e.code) {
     case 'ArrowRight':
       e.preventDefault()
-      if (focusedEl.value === 'play') focusedEl.value = 'add'
+      if (focusedEl.value === 'content' && activeTab.value === 'media') {
+        mediaFocusIdx.value = Math.min(mediaFocusIdx.value + 1, flatMediaItems.value.length - 1)
+      } else if (focusedEl.value === 'play') focusedEl.value = 'add'
       else if (focusedEl.value === 'add') focusedEl.value = 'play'
       break
     case 'ArrowLeft':
       e.preventDefault()
-      if (focusedEl.value === 'add') focusedEl.value = 'play'
+      if (focusedEl.value === 'content' && activeTab.value === 'media') {
+        mediaFocusIdx.value = Math.max(mediaFocusIdx.value - 1, 0)
+      } else if (focusedEl.value === 'add') focusedEl.value = 'play'
       else if (focusedEl.value === 'play') focusedEl.value = 'add'
       break
     case 'ArrowDown':
@@ -305,6 +369,7 @@ function onKey(e: KeyboardEvent) {
       if (focusedEl.value === 'play') { playGame(); break }
       if (focusedEl.value === 'add') { menuOpen.value = !menuOpen.value; break }
       if (focusedEl.value === 'content' && activeTab.value === 'overview') { void doScrape(); break }
+      if (focusedEl.value === 'content' && activeTab.value === 'media') { openLightbox(mediaFocusIdx.value); break }
       break
     case 'KeyQ':   e.preventDefault(); prevTab(); break
     case 'KeyE':   e.preventDefault(); nextTab(); break
@@ -318,11 +383,24 @@ watch(input.pressedButtons, (buttons) => {
   const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
   _prevBtns.value = new Set(buttons)
   for (const btn of newPresses) {
+    // Lightbox intercepts all buttons while open
+    if (lightboxOpen.value) {
+      if (btn === 1)  { closeLightbox(); continue }
+      if (btn === 14) { lightboxPrev();  continue }
+      if (btn === 15) { lightboxNext();  continue }
+      continue
+    }
     if (btn === 15) {
+      if (focusedEl.value === 'content' && activeTab.value === 'media') {
+        mediaFocusIdx.value = Math.min(mediaFocusIdx.value + 1, flatMediaItems.value.length - 1); continue
+      }
       if (focusedEl.value === 'play') { focusedEl.value = 'add'; continue }
       if (focusedEl.value === 'add')  { focusedEl.value = 'play'; continue }
     }
     if (btn === 14) {
+      if (focusedEl.value === 'content' && activeTab.value === 'media') {
+        mediaFocusIdx.value = Math.max(mediaFocusIdx.value - 1, 0); continue
+      }
       if (focusedEl.value === 'add')  { focusedEl.value = 'play'; continue }
       if (focusedEl.value === 'play') { focusedEl.value = 'add'; continue }
     }
@@ -336,6 +414,7 @@ watch(input.pressedButtons, (buttons) => {
       if (focusedEl.value === 'play') { playGame(); continue }
       if (focusedEl.value === 'add')  { menuOpen.value = !menuOpen.value; continue }
       if (focusedEl.value === 'content' && activeTab.value === 'overview') { void doScrape(); continue }
+      if (focusedEl.value === 'content' && activeTab.value === 'media') { openLightbox(mediaFocusIdx.value); continue }
     }
     if (btn === 4) prevTab()
     if (btn === 5) nextTab()
@@ -357,6 +436,7 @@ onMounted(() => {
   const cached = scraper.getCached(systemId.value, romName.value)
   if (cached?.mediaUrls) data.value = cached
   void loadCachedVideos()
+  void loadCachedManuals()
   window.addEventListener('keydown', onKey)
   document.addEventListener('click', onDocClick)
   // Apply tab from URL query (e.g. opened from Achievements or ROM Settings)
@@ -369,6 +449,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (galleryTimer) { clearTimeout(galleryTimer); galleryTimer = null }
   for (const blobUrl of Object.values(videoBlobUrls.value)) URL.revokeObjectURL(blobUrl)
+  for (const blobUrl of Object.values(manualBlobUrls.value)) URL.revokeObjectURL(blobUrl)
   window.removeEventListener('keydown', onKey)
   document.removeEventListener('click', onDocClick)
 })
@@ -434,26 +515,6 @@ onBeforeUnmount(() => {
             <path d="M3 12l9-9 9 9v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           {{ isFav ? $t('game.menu.removeFromHomescreen') : $t('game.menu.addToHomescreen') }}
-          <svg class="gp-ctx-chevron" viewBox="0 0 16 16" fill="none" width="13" height="13">
-            <path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-        <button class="gp-ctx-item gp-ctx-item--disabled">
-          <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
-            <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>
-            <path d="M3 9h18M9 21V9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-          {{ $t('game.menu.addToCollection') }}
-          <svg class="gp-ctx-chevron" viewBox="0 0 16 16" fill="none" width="13" height="13">
-            <path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-        <button class="gp-ctx-item gp-ctx-item--disabled">
-          <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
-            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/>
-            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42M4.22 19.78l1.42-1.42m12.72-12.72 1.42-1.42" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-          {{ $t('game.menu.romSettings') }}
           <svg class="gp-ctx-chevron" viewBox="0 0 16 16" fill="none" width="13" height="13">
             <path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -723,8 +784,9 @@ onBeforeUnmount(() => {
               :key="ach.id"
               class="gp-ach-item"
               :class="{
-                'gp-ach-item--earned': !!ach.earnedAt,
-                'gp-ach-item--locked': !ach.earnedAt,
+                'gp-ach-item--earned':   !!ach.earnedAt,
+                'gp-ach-item--hardcore': !!ach.earnedAtHardcore,
+                'gp-ach-item--locked':   !ach.earnedAt,
               }"
             >
               <div class="gp-ach-badge-wrap">
@@ -743,7 +805,11 @@ onBeforeUnmount(() => {
                 <div class="gp-ach-title">{{ ach.title }}</div>
                 <div class="gp-ach-desc">{{ ach.description }}</div>
               </div>
-              <span class="gp-ach-pts">{{ ach.points }}</span>
+              <div class="gp-ach-right">
+                <span v-if="ach.earnedAtHardcore" class="gp-ach-mode-badge gp-ach-mode-badge--hc">HC</span>
+                <span v-else-if="ach.earnedAt" class="gp-ach-mode-badge gp-ach-mode-badge--sc">SC</span>
+                <span class="gp-ach-pts">{{ ach.points }}</span>
+              </div>
             </div>
           </div>
           </template><!-- /v-else (numAchievements > 0) -->
@@ -762,75 +828,103 @@ onBeforeUnmount(() => {
           <!-- Videos -->
           <div v-if="mediaVideos.length" class="gp-media-section">
             <p class="gp-media-section-title">{{ $t('game.media.videos') }}</p>
-            <video
-              v-for="(item, i) in mediaVideos"
-              :key="i"
-              :src="item.url"
-              class="gp-media-video"
-              controls
-              preload="metadata"
-            />
+            <div class="gp-media-grid">
+              <div
+                v-for="(item, i) in mediaVideos"
+                :key="i"
+                class="gp-media-cell gp-media-cell--video"
+                :class="{ 'gp-media-cell--focused': focusedEl === 'content' && mediaFocusIdx === i }"
+                @click="openLightbox(i)"
+              >
+                <video
+                  v-if="videoBlobUrls[item.url]"
+                  :src="videoBlobUrls[item.url]"
+                  class="gp-media-preview-video"
+                  preload="metadata"
+                  muted
+                />
+                <div v-else class="gp-media-no-video">
+                  <svg viewBox="0 0 24 24" fill="none" width="28" height="28">
+                    <rect x="2" y="7" width="15" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M17 10l5-3v10l-5-3V10z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  </svg>
+                  <span>Not downloaded</span>
+                </div>
+                <div class="gp-media-play-overlay">
+                  <svg viewBox="0 0 24 24" fill="currentColor" width="30" height="30">
+                    <path d="M8 5.14v14l11-7-11-7z"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Screenshots -->
           <div v-if="mediaScreenshots.length" class="gp-media-section">
             <p class="gp-media-section-title">{{ $t('game.media.screenshots') }}</p>
-            <div class="gp-media-img-grid">
-              <img
+            <div class="gp-media-grid">
+              <div
                 v-for="(item, i) in mediaScreenshots"
                 :key="i"
-                :src="item.url"
-                class="gp-media-img-item gp-media-img-item--wide"
-                alt=""
-              />
+                class="gp-media-cell"
+                :class="{ 'gp-media-cell--focused': focusedEl === 'content' && mediaFocusIdx === screenshotOffset + i }"
+                @click="openLightbox(screenshotOffset + i)"
+              >
+                <img :src="item.url" class="gp-media-cell-img" alt="" />
+              </div>
             </div>
           </div>
 
           <!-- Artwork (fanart, mix, marquee…) -->
           <div v-if="mediaArtwork.length" class="gp-media-section">
             <p class="gp-media-section-title">{{ $t('game.media.artwork') }}</p>
-            <div class="gp-media-img-grid">
-              <img
+            <div class="gp-media-grid">
+              <div
                 v-for="(item, i) in mediaArtwork"
                 :key="i"
-                :src="item.url"
-                class="gp-media-img-item gp-media-img-item--wide"
-                alt=""
-              />
+                class="gp-media-cell"
+                :class="{ 'gp-media-cell--focused': focusedEl === 'content' && mediaFocusIdx === artworkOffset + i }"
+                @click="openLightbox(artworkOffset + i)"
+              >
+                <img :src="item.url" class="gp-media-cell-img" alt="" />
+              </div>
             </div>
           </div>
 
           <!-- Box art -->
           <div v-if="mediaBoxArt.length" class="gp-media-section">
             <p class="gp-media-section-title">{{ $t('game.media.boxArt') }}</p>
-            <div class="gp-media-img-grid">
-              <img
+            <div class="gp-media-grid">
+              <div
                 v-for="(item, i) in mediaBoxArt"
                 :key="i"
-                :src="item.url"
-                class="gp-media-img-item gp-media-img-item--portrait"
-                alt=""
-              />
+                class="gp-media-cell gp-media-cell--portrait"
+                :class="{ 'gp-media-cell--focused': focusedEl === 'content' && mediaFocusIdx === boxArtOffset + i }"
+                @click="openLightbox(boxArtOffset + i)"
+              >
+                <img :src="item.url" class="gp-media-cell-img" style="object-fit: contain; background: rgba(0,0,0,0.35);" alt="" />
+              </div>
             </div>
           </div>
 
           <!-- Manuals -->
           <div v-if="mediaManuals.length" class="gp-media-section">
             <p class="gp-media-section-title">{{ $t('game.media.manuals') }}</p>
-            <a
-              v-for="(item, i) in mediaManuals"
-              :key="i"
-              :href="item.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="gp-media-manual-btn"
-            >
-              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              {{ $t('game.media.openManual') }} {{ i > 0 ? i + 1 : '' }}
-            </a>
+            <div class="gp-media-grid">
+              <div
+                v-for="(item, i) in mediaManuals"
+                :key="i"
+                class="gp-media-cell gp-media-cell--manual"
+                :class="{ 'gp-media-cell--focused': focusedEl === 'content' && mediaFocusIdx === manualOffset + i }"
+                @click="openLightbox(manualOffset + i)"
+              >
+                <svg viewBox="0 0 24 24" fill="none" width="32" height="32">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>{{ $t('game.media.openManual') }}{{ i > 0 ? ` ${i + 1}` : '' }}</span>
+              </div>
+            </div>
           </div>
         </template>
 
@@ -847,4 +941,44 @@ onBeforeUnmount(() => {
 
     </div><!-- /gp-content -->
   </main>
+
+  <!-- ══ Media Lightbox ══ -->
+  <Teleport to="body">
+    <div v-if="lightboxOpen" class="gp-lightbox" @click.self="closeLightbox">
+      <div class="gp-lightbox-inner">
+        <template v-if="flatMediaItems[lightboxIdx]?.kind === 'video'">
+          <video
+            :src="lightboxVideoSrc"
+            class="gp-lightbox-media"
+            controls
+            autoplay
+          />
+        </template>
+        <template v-else-if="flatMediaItems[lightboxIdx]?.kind === 'image'">
+          <img :src="lightboxImageSrc" class="gp-lightbox-media" alt="" />
+        </template>
+        <template v-else-if="flatMediaItems[lightboxIdx]?.kind === 'manual'">
+          <iframe
+            :src="lightboxManualSrc"
+            class="gp-lightbox-iframe"
+          />
+        </template>
+      </div>
+      <button class="gp-lightbox-close" @click="closeLightbox">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <button v-if="lightboxIdx > 0" class="gp-lightbox-prev" @click="lightboxPrev">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <button v-if="lightboxIdx < flatMediaItems.length - 1" class="gp-lightbox-next" @click="lightboxNext">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </Teleport>
 </template>

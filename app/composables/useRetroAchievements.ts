@@ -198,9 +198,13 @@ export async function fetchGameAchievements(
 
   try {
     const url = `${RA_BASE}/API_GetGameInfoAndUserProgress.php?u=${encodeURIComponent(username)}&g=${gameId}&y=${encodeURIComponent(apiKey)}`
+    // Debug: log the exact RetroAchievements endpoint used to fetch game progress
+    try { console.log('[RA] fetchGameAchievements URL:', url) } catch {}
     const res = await fetch(url)
     if (!res.ok) return null
     const data = await res.json()
+    // Debug: log the full JSON response for inspection
+    try { console.log('[RA] fetchGameAchievements response:', data) } catch {}
     return {
       gameId,
       numAchievements: Number(data.NumAchievements  ?? 0),
@@ -308,9 +312,13 @@ export async function fetchGameAchievementsDetailed(
   try {
     const url = `${RA_BASE}/API_GetGameInfoAndUserProgress.php`
       + `?u=${encodeURIComponent(username)}&g=${gameId}&y=${encodeURIComponent(apiKey)}`
+    // Debug: log the exact RetroAchievements endpoint used to fetch full achievements + user progress
+    try { console.log('[RA] fetchGameAchievementsDetailed URL:', url) } catch {}
     const res = await fetch(url)
     if (!res.ok) return null
     const data = await res.json()
+    // Debug: log the full JSON response (achievements + user progress)
+    try { console.log('[RA] fetchGameAchievementsDetailed response:', data) } catch {}
 
     const achMap: Record<string, any> = data.Achievements ?? {}
     const achievements: RaAchievement[] = Object.values(achMap).map((a: any) => ({
@@ -325,11 +333,17 @@ export async function fetchGameAchievementsDetailed(
       earnedAtHardcore: a.DateEarnedHardcore  || null,
     }))
 
+    // RA API does not include top-level Points/PointsEarned in all endpoint responses.
+    // Compute from the achievement list to be reliable.
+    const totalPoints  = achievements.reduce((sum, a) => sum + a.points, 0)
+    const earnedPoints = achievements
+      .filter(a => !!(a.earnedAt || a.earnedAtHardcore))
+      .reduce((sum, a) => sum + a.points, 0)
     return {
       gameId,
       title:           String(data.Title        ?? ''),
-      points:          Number(data.Points        ?? 0),
-      pointsEarned:    Number(data.PointsEarned  ?? 0),
+      points:          totalPoints,
+      pointsEarned:    earnedPoints,
       numAchievements: Number(data.NumAchievements   ?? achievements.length),
       numAwarded:      Number(data.NumAwardedToUser   ?? 0),
       achievements,
