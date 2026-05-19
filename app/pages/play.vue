@@ -10,7 +10,7 @@
  * SSR is disabled — everything depends on `window`.
  */
 
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { takePlaySession, type PlaySession } from '~/composables/usePlaySession'
 import { EJS_CDN_BASE, buildCorePaths, buildLoaderBlobUrl, isCoreCached, downloadCore, type DownloadProgress } from '~/composables/useEmulatorJs'
@@ -27,6 +27,132 @@ let _romBlobUrl:    string | null = null
 let _loaderBlobUrl: string | null = null
 let _coreCleanup:   (() => void) | null = null
 const session = ref<PlaySession | null>(null)
+
+// ── Game menu state ─────────────────────────────────────────────────────────
+const menuOpen    = ref(false)
+const isPaused    = ref(false)
+const isMuted     = ref(false)
+const volumeLevel = ref(80)
+const activePanel = ref<'state' | 'settings' | null>(null)
+const stateSlot   = ref(1)
+const playtimeMs  = ref(0)
+let _playtimeTimer: ReturnType<typeof setInterval> | null = null
+
+type EjsApi = {
+  pause?:           () => void
+  play?:            () => void
+  isPaused?:        () => boolean
+  restart?:         () => void
+  saveState?:       (slot?: number) => void
+  loadState?:       (slot?: number) => void
+  setVolume?:       (vol: number) => void
+  getVolume?:       () => number
+  toggleFullscreen?: () => void
+  callEvent?:       (e: string, data?: unknown) => void
+}
+const getEjs = (): EjsApi | undefined =>
+  (window as unknown as Record<string, unknown>).EJS_emulator as EjsApi | undefined
+
+const playtimeLabel = computed(() => {
+  const total = Math.floor(playtimeMs.value / 1000)
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`
+  if (m > 0) return `${m}m`
+  return `${s}s`
+})
+const tooMuchScreenTime = computed(() => playtimeMs.value >= 2 * 3600 * 1000)
+
+const gameTitle = computed(() =>
+  session.value?.gameMeta?.title
+  ?? session.value?.romName.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ')
+  ?? '',
+)
+
+function fmtDate(iso?: string): string {
+  if (!iso) return ''
+  try {
+    const d = new Date(iso.includes('T') ? iso : iso.replace(' ', 'T'))
+    return d.toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })
+  } catch { return '' }
+}
+
+function openMenu() {
+  getEjs()?.pause?.()
+  isPaused.value = true
+  menuOpen.value = true
+  activePanel.value = null
+}
+function closeMenu() {
+  menuOpen.value = false
+  activePanel.value = null
+  getEjs()?.play?.()
+  isPaused.value = false
+}
+function togglePanel(p: 'state' | 'settings') {
+  activePanel.value = activePanel.value === p ? null : p
+}
+function togglePause() {
+  if (isPaused.value) {
+    getEjs()?.play?.()
+    isPaused.value = false
+  } else {
+    getEjs()?.pause?.()
+    isPaused.value = true
+  }
+}
+function doRestart() {
+  getEjs()?.restart?.()
+  closeMenu()
+}
+function doSaveState(slot: number = stateSlot.value) {
+  getEjs()?.saveState?.(slot)
+}
+function doLoadState(slot: number = stateSlot.value) {
+  getEjs()?.loadState?.(slot)
+  closeMenu()
+}
+function setVolumeLevel(v: number) {
+  volumeLevel.value = v
+  if (!isMuted.value) getEjs()?.setVolume?.(v / 100)
+}
+function toggleMute() {
+  isMuted.value = !isMuted.value
+  getEjs()?.setVolume?.(isMuted.value ? 0 : volumeLevel.value / 100)
+}
+function doFullscreen() {
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {})
+  } else {
+    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {})
+  }
+}
+function openGamepadConfig() {
+  closeMenu()
+  getEjs()?.callEvent?.('gamepad')
+}
+function openCheats() {
+  closeMenu()
+  getEjs()?.callEvent?.('cheat')
+}
+function openCacheManager() {
+  closeMenu()
+  getEjs()?.callEvent?.('cacheManager')
+}
+function openContextMenu() {
+  closeMenu()
+  getEjs()?.callEvent?.('settings')
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (status.value !== 'running') return
+  if (e.key === 'Escape') {
+    if (menuOpen.value) closeMenu()
+    else openMenu()
+    e.preventDefault()
+  }
+}
 
 function exit() {
   void router.back()
@@ -64,10 +190,31 @@ async function startEmulator(s: PlaySession) {
   w.EJS_startOnLoaded = true
   w.EJS_gameName      = s.romName.replace(/\.[^.]+$/, '')
   w.EJS_paths         = paths
-  w.EJS_Buttons       = { exit: true }
+  w.EJS_Buttons = {
+    playPause: false, restart: false, mute: false, volume: false,
+    fullscreen: false, saveState: false, loadState: false,
+    screenRecord: false, screenshot: false, saveSavFiles: false,
+    loadSavFiles: false, quickSave: false, quickLoad: false,
+    exitEmulation: false,
+    // Keep these four so callEvent('settings' | 'gamepad' | 'cheat' | 'cacheManager') works.
+    settings: true, gamepad: true, cheat: true, cacheManager: true,
+  }
   w.EJS_DEBUG_XX      = false
-  // Hide our overlay as soon as EJS fires the game-start event.
-  w.EJS_onGameStart   = () => { status.value = 'running' }
+  // Hide EJS native toolbar (we provide our own UI) while keeping button handlers alive.
+  w.EJS_onGameStart   = () => {
+    const style = document.createElement('style')
+    style.id = 'ejs-hide-controls'
+    style.textContent = [
+      '#game [data-id="controls"]',
+      '#game .ejs_controls',
+      '#game .ejs-controls',
+      '#game .ejs-main-controls',
+    ].join(',') + '{ display: none !important; }'
+    document.head.appendChild(style)
+    status.value = 'running'
+    _playtimeTimer && clearInterval(_playtimeTimer)
+    _playtimeTimer = setInterval(() => { playtimeMs.value += 1000 }, 1000)
+  }
 
   // 5. Resolve loader URL — prefer the cached offline copy, fall back to CDN.
   _loaderBlobUrl = await buildLoaderBlobUrl()
@@ -107,6 +254,7 @@ async function startEmulator(s: PlaySession) {
 }
 
 onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
   const s = takePlaySession()
   if (!s) {
     status.value = 'missing'
@@ -117,6 +265,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  _playtimeTimer && clearInterval(_playtimeTimer)
+  document.getElementById('ejs-hide-controls')?.remove()
+
   if (_romBlobUrl)    URL.revokeObjectURL(_romBlobUrl)
   if (_loaderBlobUrl) URL.revokeObjectURL(_loaderBlobUrl)
   if (_coreCleanup)   _coreCleanup()
@@ -140,8 +292,6 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="play-page">
-    <button class="play-exit" type="button" @click="exit" aria-label="Exit">✕</button>
-
     <!-- EmulatorJS attaches its UI here. -->
     <div id="game" class="play-host" />
 
@@ -174,7 +324,237 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Error / missing overlays -->
+    <!-- Floating menu button (shown when game is running and menu is closed) -->
+    <button
+      v-if="status === 'running' && !menuOpen"
+      class="play-menu-fab"
+      type="button"
+      title="Menu (Esc)"
+      @click="openMenu"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6" />
+        <line x1="3" y1="12" x2="21" y2="12" />
+        <line x1="3" y1="18" x2="21" y2="18" />
+      </svg>
+    </button>
+
+    <!-- ── In-game menu overlay ─────────────────────────────────────────── -->
+    <Transition name="gm-fade">
+      <div v-if="menuOpen && status === 'running'" class="gm-overlay" role="dialog" aria-modal="true">
+
+          <!-- Main scroll area -->
+          <div class="gm-main">
+
+            <!-- Top row: cover badge (left) + achievement card (right) -->
+            <div class="gm-top-row">
+              <div class="gm-cover-badge">
+                <img v-if="session?.gameMeta?.coverUrl" :src="session.gameMeta.coverUrl" class="gm-cover-img" alt="Cover" />
+                <div v-else class="gm-cover-placeholder">{{ gameTitle.charAt(0).toUpperCase() }}</div>
+              </div>
+
+              <div v-if="session?.gameMeta?.achievements" class="gm-ach-card">
+                <img
+                  v-if="session.gameMeta.coverUrl"
+                  :src="session.gameMeta.coverUrl"
+                  class="gm-ach-thumb"
+                  alt=""
+                />
+                <div class="gm-ach-info">
+                  <p class="gm-ach-label">Last achievement</p>
+                  <p class="gm-ach-date">{{ fmtDate(session.gameMeta.achievements.lastDate) || 'None yet' }}</p>
+                  <div class="gm-ach-counts">
+                    <span>{{ session.gameMeta.achievements.earned }}/{{ session.gameMeta.achievements.total }} achievements</span>
+                    <span>{{ session.gameMeta.achievements.points }} pts</span>
+                  </div>
+                  <div class="gm-ach-bar-track">
+                    <div
+                      class="gm-ach-bar-fill"
+                      :style="{ width: `${Math.round((session.gameMeta.achievements.earned / Math.max(1, session.gameMeta.achievements.total)) * 100)}%` }"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Content row: title+description (left) + active panel (right) -->
+            <div class="gm-content-row">
+              <div class="gm-game-info">
+                <h1 class="gm-game-title">{{ gameTitle }}</h1>
+                <p v-if="session?.gameMeta?.description" class="gm-game-desc">{{ session.gameMeta.description }}</p>
+              </div>
+
+              <!-- Right panel (State or Settings) -->
+              <Transition name="gm-panel-slide">
+                <div v-if="activePanel" class="gm-panel">
+
+                  <!-- State panel -->
+                  <template v-if="activePanel === 'state'">
+                    <p class="gm-panel-head">Save slot</p>
+                    <div class="gm-slot-row">
+                      <button
+                        v-for="s in 5"
+                        :key="s"
+                        class="gm-slot-btn"
+                        :class="{ active: stateSlot === s }"
+                        @click="stateSlot = s"
+                      >{{ s }}</button>
+                    </div>
+                    <button class="gm-panel-action" @click="doSaveState()">
+                      <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                      <span>Save State</span>
+                      <span class="gm-pa-arrow">›</span>
+                    </button>
+                    <button class="gm-panel-action" @click="doLoadState()">
+                      <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                      <span>Load State</span>
+                      <span class="gm-pa-arrow">›</span>
+                    </button>
+                  </template>
+
+                  <!-- Settings panel -->
+                  <template v-else-if="activePanel === 'settings'">
+                    <button class="gm-panel-action" @click="openGamepadConfig">
+                      <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="3"/><polyline points="12 7 12 3"/><line x1="8" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="16" y2="12"/><line x1="12" y1="10" x2="12" y2="14"/></svg>
+                      <span>Gamepad Config</span>
+                      <span class="gm-pa-arrow">›</span>
+                    </button>
+                    <button class="gm-panel-action" @click="openCheats">
+                      <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      <span>Cheats</span>
+                      <span class="gm-pa-arrow">›</span>
+                    </button>
+                    <button class="gm-panel-action" @click="openCacheManager">
+                      <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                      <span>Cache Manager</span>
+                      <span class="gm-pa-arrow">›</span>
+                    </button>
+                    <div class="gm-panel-divider" />
+                    <div class="gm-panel-toggle" @click="toggleMute">
+                      <span>Mute</span>
+                      <div class="gm-toggle-switch" :class="{ on: isMuted }">
+                        <div class="gm-toggle-knob" />
+                      </div>
+                    </div>
+                    <div class="gm-panel-slider">
+                      <span>Volume</span>
+                      <input
+                        type="range" min="0" max="100" :value="volumeLevel"
+                        class="gm-volume-slider"
+                        :disabled="isMuted"
+                        @input="setVolumeLevel(+($event.target as HTMLInputElement).value)"
+                      />
+                      <span class="gm-vol-pct">{{ volumeLevel }}%</span>
+                    </div>
+                    <div class="gm-panel-divider" />
+                    <button class="gm-panel-action" @click="openContextMenu">
+                      <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+                      <span>Context Menu</span>
+                      <span class="gm-pa-arrow">›</span>
+                    </button>
+                  </template>
+
+                </div>
+              </Transition>
+            </div>
+          </div>
+
+          <!-- Bottom toolbar -->
+          <div class="gm-toolbar">
+            <div class="gm-toolbar-left">
+              <!-- Exit -->
+              <button class="gm-btn gm-btn--exit" title="Exit" @click="exit">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                  <polyline points="16 17 21 12 16 7"/>
+                  <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+              </button>
+              <!-- Restart -->
+              <button class="gm-btn" title="Restart" @click="doRestart">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="1 4 1 10 7 10"/>
+                  <path d="M3.51 15a9 9 0 1 0 .49-3.16"/>
+                </svg>
+                <span>Restart</span>
+              </button>
+              <!-- Achievements -->
+              <button class="gm-btn" title="Achievements">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="8" r="6"/>
+                  <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="gm-toolbar-right">
+              <!-- Pause / Play -->
+              <button class="gm-btn" :title="isPaused ? 'Resume' : 'Pause'" @click="togglePause">
+                <svg v-if="!isPaused" width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="4" width="4" height="16" rx="1"/>
+                  <rect x="14" y="4" width="4" height="16" rx="1"/>
+                </svg>
+                <svg v-else width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+              </button>
+              <!-- State -->
+              <button
+                class="gm-btn"
+                :class="{ 'gm-btn--active': activePanel === 'state' }"
+                title="Save / Load State"
+                @click="togglePanel('state')"
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                  <polyline points="17 21 17 13 7 13 7 21"/>
+                  <polyline points="7 3 7 8 15 8"/>
+                </svg>
+                <span>State</span>
+              </button>
+              <!-- Settings -->
+              <button
+                class="gm-btn"
+                :class="{ 'gm-btn--active': activePanel === 'settings' }"
+                title="Settings"
+                @click="togglePanel('settings')"
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3"/>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+              </button>
+              <!-- Fullscreen -->
+              <button class="gm-btn" title="Fullscreen" @click="doFullscreen">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Status bar -->
+          <div class="gm-statusbar">
+            <div class="gm-statusbar-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>Playtime: {{ playtimeLabel }}</span>
+              <template v-if="tooMuchScreenTime">
+                <span class="gm-status-sep">|</span>
+                <span class="gm-status-warning">⚠ Too much screen time today</span>
+                <button class="gm-go-outside" @click="closeMenu">Go outside</button>
+              </template>
+            </div>
+            <div class="gm-statusbar-hints">
+              <span><span class="gm-hint-glyph">⊕</span> Menu</span>
+              <span><span class="gm-hint-glyph">Ⓐ</span> Select</span>
+              <span><span class="gm-hint-glyph">Ⓑ</span> Back</span>
+            </div>
+          </div>
+
+        </div>
+      </Transition>
+
+      <!-- Error / missing overlays -->
     <div v-if="status === 'missing'" class="play-overlay play-overlay--error">
       <p>No game to play.</p>
       <button class="play-retry" type="button" @click="exit">Back</button>
@@ -204,23 +584,30 @@ onBeforeUnmount(() => {
   height: 100%;
   background: #000;
 }
-.play-exit {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 36px;
-  height: 36px;
-  border-radius: 18px;
-  border: none;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  font-size: 18px;
-  cursor: pointer;
-  z-index: 10000;
-}
-.play-exit:hover { background: rgba(0, 0, 0, 0.75); }
 
-/* ── Frostglass loading card ─────────────────────────────────────── */
+/* ── Floating menu button ─────────────────────────────────────────── */
+.play-menu-fab {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 9500;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(12, 12, 18, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.play-menu-fab:hover { background: rgba(30, 30, 42, 0.90); }
+
+/* ── Frostglass loading card ──────────────────────────────────────── */
 .play-launch-overlay {
   position: absolute;
   inset: 0;
@@ -253,7 +640,6 @@ onBeforeUnmount(() => {
   text-align: center;
   color: #fff;
 }
-
 .play-launch-spinner {
   width: 44px;
   height: 44px;
@@ -264,20 +650,17 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 @keyframes pl-spin { to { transform: rotate(360deg) } }
-
 .play-launch-title {
   font-family: system-ui, -apple-system, sans-serif;
   font-size: 18px;
   font-weight: 700;
   margin: 0;
 }
-
 .play-launch-sub {
   font-size: 13px;
   color: rgba(255, 255, 255, 0.55);
   margin: 0;
 }
-
 .play-launch-progress { width: 100%; }
 .play-launch-track {
   width: 100%;
@@ -294,7 +677,7 @@ onBeforeUnmount(() => {
   min-width: 4px;
 }
 
-/* ── Error overlays ──────────────────────────────────────────────── */
+/* ── Error overlays ───────────────────────────────────────────────── */
 .play-overlay {
   position: absolute;
   inset: 0;
@@ -320,4 +703,269 @@ onBeforeUnmount(() => {
   cursor: pointer;
   font-weight: 600;
 }
+
+/* ════════════════════════════════════════════════════════════════════
+   In-game menu overlay
+   ════════════════════════════════════════════════════════════════════ */
+
+/* Transition */
+.gm-fade-enter-active,
+.gm-fade-leave-active { transition: opacity 0.22s ease; }
+.gm-fade-enter-from,
+.gm-fade-leave-to    { opacity: 0; }
+
+.gm-panel-slide-enter-active,
+.gm-panel-slide-leave-active { transition: opacity 0.15s ease, transform 0.15s ease; }
+.gm-panel-slide-enter-from,
+.gm-panel-slide-leave-to     { opacity: 0; transform: translateX(12px); }
+
+/* Overlay backdrop */
+.gm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9900;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(7px) saturate(130%);
+  -webkit-backdrop-filter: blur(7px) saturate(130%);
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #fff;
+}
+
+/* Main scroll area */
+.gm-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 26px 14px;
+  gap: 18px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ── Top row ─────────────────────────────────────────────────────── */
+.gm-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.gm-cover-badge {
+  width: 72px;
+  height: 100px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+.gm-cover-img   { width: 100%; height: 100%; object-fit: cover; }
+.gm-cover-placeholder {
+  width: 100%; height: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px; font-weight: 700;
+}
+
+/* Achievement card */
+.gm-ach-card {
+  display: flex;
+  gap: 12px;
+  background: rgba(18, 18, 28, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 14px;
+  max-width: 320px;
+  min-width: 220px;
+  flex-shrink: 0;
+}
+.gm-ach-thumb {
+  width: 52px; height: 70px;
+  border-radius: 8px; object-fit: cover; flex-shrink: 0;
+}
+.gm-ach-info { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.gm-ach-label {
+  margin: 0;
+  font-size: 10px; font-weight: 600;
+  color: rgba(255,255,255,0.45);
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.gm-ach-date  { margin: 0; font-size: 13px; font-weight: 600; }
+.gm-ach-counts {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  font-size: 11px; color: rgba(255,255,255,0.65); margin-top: 2px;
+}
+.gm-ach-bar-track {
+  margin-top: 7px; width: 100%; height: 4px;
+  background: rgba(255,255,255,0.14); border-radius: 2px; overflow: hidden;
+}
+.gm-ach-bar-fill {
+  height: 100%; background: #D97706; border-radius: 2px; transition: width 0.3s ease;
+}
+
+/* ── Content row ─────────────────────────────────────────────────── */
+.gm-content-row {
+  flex: 1; display: flex; align-items: flex-end; gap: 24px; min-height: 0;
+}
+.gm-game-info {
+  flex: 1; min-width: 0; padding-bottom: 8px;
+}
+.gm-game-title {
+  font-size: clamp(22px, 4vw, 40px);
+  font-weight: 800; margin: 0 0 10px;
+  line-height: 1.12;
+  text-shadow: 0 2px 14px rgba(0,0,0,0.6);
+}
+.gm-game-desc {
+  font-size: 14px;
+  color: rgba(255,255,255,0.62);
+  line-height: 1.55; margin: 0;
+  max-height: 88px; overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  text-shadow: 0 1px 5px rgba(0,0,0,0.5);
+}
+
+/* ── Right panel ─────────────────────────────────────────────────── */
+.gm-panel {
+  width: 264px; flex-shrink: 0;
+  background: rgba(16, 16, 26, 0.86);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 18px;
+  padding: 14px 12px;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.gm-panel-head {
+  margin: 0 0 4px; padding: 0 4px;
+  font-size: 10px; font-weight: 600;
+  color: rgba(255,255,255,0.40);
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+
+/* Slot buttons */
+.gm-slot-row { display: flex; gap: 5px; padding: 0 4px 4px; }
+.gm-slot-btn {
+  flex: 1; height: 32px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.07);
+  color: rgba(255,255,255,0.62); font-size: 13px;
+  cursor: pointer; transition: background 0.12s, color 0.12s;
+}
+.gm-slot-btn.active {
+  background: rgba(217,119,6,0.30); border-color: #D97706; color: #fff;
+}
+
+/* Panel actions */
+.gm-panel-action {
+  display: flex; align-items: center; gap: 9px;
+  padding: 11px 12px;
+  background: rgba(255,255,255,0.045);
+  border: 1px solid transparent; border-radius: 12px;
+  color: #fff; font-size: 14px; cursor: pointer;
+  text-align: left; width: 100%;
+  transition: background 0.12s;
+}
+.gm-panel-action:hover { background: rgba(255,255,255,0.09); }
+.gm-pa-icon { flex-shrink: 0; opacity: 0.75; }
+.gm-pa-arrow { margin-left: auto; font-size: 18px; color: rgba(255,255,255,0.35); }
+
+.gm-panel-divider { height: 1px; background: rgba(255,255,255,0.09); margin: 4px; }
+
+/* Toggle row */
+.gm-panel-toggle {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px; cursor: pointer; font-size: 14px;
+  border-radius: 12px; transition: background 0.12s;
+}
+.gm-panel-toggle:hover { background: rgba(255,255,255,0.06); }
+.gm-toggle-switch {
+  width: 40px; height: 22px; border-radius: 11px;
+  background: rgba(255,255,255,0.16);
+  border: 1px solid rgba(255,255,255,0.18);
+  position: relative; transition: background 0.2s; flex-shrink: 0;
+}
+.gm-toggle-switch.on { background: #D97706; border-color: #D97706; }
+.gm-toggle-knob {
+  position: absolute; top: 2px; left: 2px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; transition: left 0.2s;
+}
+.gm-toggle-switch.on .gm-toggle-knob { left: 20px; }
+
+/* Volume slider */
+.gm-panel-slider {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 12px; font-size: 14px;
+}
+.gm-volume-slider { flex: 1; accent-color: #D97706; cursor: pointer; }
+.gm-volume-slider:disabled { opacity: 0.35; cursor: not-allowed; }
+.gm-vol-pct { font-size: 11px; color: rgba(255,255,255,0.45); min-width: 30px; text-align: right; }
+
+/* ── Bottom toolbar ───────────────────────────────────────────────── */
+.gm-toolbar {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 10px 22px;
+  background: rgba(8, 8, 14, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255,255,255,0.08);
+  gap: 8px; flex-shrink: 0;
+}
+.gm-toolbar-left,
+.gm-toolbar-right { display: flex; align-items: center; gap: 6px; }
+
+.gm-btn {
+  display: flex; align-items: center; gap: 7px;
+  padding: 8px 14px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.90);
+  font-size: 13px; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s;
+}
+.gm-btn:hover { background: rgba(255,255,255,0.12); }
+
+.gm-btn--exit {
+  background: rgba(217,119,6,0.22);
+  border-color: rgba(217,119,6,0.50);
+  color: #F59E0B;
+}
+.gm-btn--exit:hover { background: rgba(217,119,6,0.38); }
+
+.gm-btn--active {
+  background: rgba(255,255,255,0.13);
+  border-color: rgba(255,255,255,0.28);
+}
+
+/* ── Status bar ───────────────────────────────────────────────────── */
+.gm-statusbar {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 7px 22px;
+  background: rgba(0,0,0,0.50);
+  border-top: 1px solid rgba(255,255,255,0.06);
+  font-size: 12px; color: rgba(255,255,255,0.50);
+  flex-shrink: 0;
+}
+.gm-statusbar-left  { display: flex; align-items: center; gap: 9px; }
+.gm-status-sep      { color: rgba(255,255,255,0.20); }
+.gm-status-warning  { color: #FBBF24; }
+.gm-go-outside {
+  background: rgba(251,191,36,0.18);
+  border: 1px solid rgba(251,191,36,0.42);
+  border-radius: 6px; color: #FBBF24;
+  font-size: 11px; padding: 3px 10px; cursor: pointer;
+}
+.gm-statusbar-hints { display: flex; gap: 14px; color: rgba(255,255,255,0.42); }
+.gm-hint-glyph      { font-size: 14px; color: rgba(255,255,255,0.68); }
 </style>

@@ -4,11 +4,24 @@
  * navigation from the game detail page to the player page.
  */
 
+export interface GameMeta {
+  title:        string
+  description?: string
+  coverUrl?:    string
+  achievements?: {
+    earned:    number
+    total:     number
+    points:    number
+    lastDate?: string
+  }
+}
+
 export interface PlaySession {
   systemId: string
   core:     string
   romName:  string
   romBlob:  Blob
+  gameMeta?: GameMeta
 }
 
 let _pending: PlaySession | null = null

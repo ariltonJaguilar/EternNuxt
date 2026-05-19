@@ -17,7 +17,7 @@ import {
 } from '~/composables/useEmulatorSettings'
 import { useRomFile }      from '~/composables/useRomFile'
 import { usePlatform }     from '~/composables/usePlatform'
-import { setPlaySession }  from '~/composables/usePlaySession'
+import { setPlaySession, type GameMeta }  from '~/composables/usePlaySession'
 import { useAppToast }     from '~/composables/useAppToast'
 import { useFavorites }    from '~/composables/useFavorites'
 import { useBottomBar }    from '~/composables/useBottomBar'
@@ -607,7 +607,26 @@ async function playGame() {
     const elapsed = Date.now() - startTime
     if (elapsed < 2000) await new Promise<void>(r => setTimeout(r, 2000 - elapsed))
 
-    setPlaySession({ systemId: systemId.value, core, romName: romName.value, romBlob: blob })
+    // Build game metadata to display in the in-game overlay.
+    const earnedAchs = sortedAchievements.value.filter(a => a.earnedAt)
+    const lastDate = earnedAchs
+      .map(a => a.earnedAtHardcore ?? a.earnedAt)
+      .filter((d): d is string => !!d)
+      .sort()
+      .reverse()[0]
+    const gameMeta: GameMeta = {
+      title:       title.value,
+      description: description.value || undefined,
+      coverUrl:    boxArtUrl.value   || undefined,
+      achievements: raData.value ? {
+        earned:   earnedAchs.length,
+        total:    sortedAchievements.value.length,
+        points:   earnedAchs.reduce((sum, a) => sum + a.points, 0),
+        lastDate,
+      } : undefined,
+    }
+
+    setPlaySession({ systemId: systemId.value, core, romName: romName.value, romBlob: blob, gameMeta })
     launchModal.value = null
     await router.push('/play')
   } catch (err) {
