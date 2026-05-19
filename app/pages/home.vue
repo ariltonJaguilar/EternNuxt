@@ -536,7 +536,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
         :system-name="panelGame.systemName"
         :rom-name="panelGame.romName"
         @close="panelGame = null"
-        @open-detail="openGame = { ...panelGame! }; panelGame = null"
+        @open-detail="navigateTo({ path: '/game', query: { system: panelGame!.systemId, rom: panelGame!.romName, sysname: panelGame!.systemName } }); panelGame = null"
         @achievements="navigateTo('/achievements'); panelGame = null"
       />
     </Teleport>

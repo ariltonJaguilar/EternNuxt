@@ -275,9 +275,37 @@ async function doScrape() {
 }
 
 // ── Keyboard navigation ───────────────────────────────────────────────────────
+const focusedEl = ref<'play' | 'add' | 'content'>('play')
+watch(activeTab, () => { focusedEl.value = 'play' })
+
 function onKey(e: KeyboardEvent) {
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return
   switch (e.code) {
+    case 'ArrowRight':
+      e.preventDefault()
+      if (focusedEl.value === 'play') focusedEl.value = 'add'
+      else if (focusedEl.value === 'add') focusedEl.value = 'play'
+      break
+    case 'ArrowLeft':
+      e.preventDefault()
+      if (focusedEl.value === 'add') focusedEl.value = 'play'
+      else if (focusedEl.value === 'play') focusedEl.value = 'add'
+      break
+    case 'ArrowDown':
+      e.preventDefault()
+      if (focusedEl.value !== 'content') focusedEl.value = 'content'
+      break
+    case 'ArrowUp':
+      e.preventDefault()
+      if (focusedEl.value === 'content') focusedEl.value = 'play'
+      break
+    case 'Enter':
+    case 'Space':
+      e.preventDefault()
+      if (focusedEl.value === 'play') { playGame(); break }
+      if (focusedEl.value === 'add') { menuOpen.value = !menuOpen.value; break }
+      if (focusedEl.value === 'content' && activeTab.value === 'overview') { void doScrape(); break }
+      break
     case 'KeyQ':   e.preventDefault(); prevTab(); break
     case 'KeyE':   e.preventDefault(); nextTab(); break
     case 'Escape': e.preventDefault(); void router.back(); break
@@ -290,6 +318,25 @@ watch(input.pressedButtons, (buttons) => {
   const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
   _prevBtns.value = new Set(buttons)
   for (const btn of newPresses) {
+    if (btn === 15) {
+      if (focusedEl.value === 'play') { focusedEl.value = 'add'; continue }
+      if (focusedEl.value === 'add')  { focusedEl.value = 'play'; continue }
+    }
+    if (btn === 14) {
+      if (focusedEl.value === 'add')  { focusedEl.value = 'play'; continue }
+      if (focusedEl.value === 'play') { focusedEl.value = 'add'; continue }
+    }
+    if (btn === 13) {
+      if (focusedEl.value !== 'content') { focusedEl.value = 'content'; continue }
+    }
+    if (btn === 12) {
+      if (focusedEl.value === 'content') { focusedEl.value = 'play'; continue }
+    }
+    if (btn === 0) {
+      if (focusedEl.value === 'play') { playGame(); continue }
+      if (focusedEl.value === 'add')  { menuOpen.value = !menuOpen.value; continue }
+      if (focusedEl.value === 'content' && activeTab.value === 'overview') { void doScrape(); continue }
+    }
     if (btn === 4) prevTab()
     if (btn === 5) nextTab()
     if (btn === 1) void router.back()
@@ -351,12 +398,12 @@ onBeforeUnmount(() => {
             </span>
           </div>
           <div class="gp-title-actions">
-            <button class="gp-add-btn" @click="onAddClick" aria-label="Options">
+            <button class="gp-add-btn" :class="{ 'gp-btn--focused': focusedEl === 'add' }" @click="onAddClick" aria-label="Options">
               <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
                 <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
               </svg>
             </button>
-            <button class="gp-play-btn" @click="playGame" :disabled="emulator.isLaunching.value">
+            <button class="gp-play-btn" :class="{ 'gp-btn--focused': focusedEl === 'play' }" @click="playGame" :disabled="emulator.isLaunching.value">
               <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13">
                 <path d="M5 3l14 9-14 9V3z"/>
               </svg>
@@ -478,79 +525,85 @@ onBeforeUnmount(() => {
         <!-- Description -->
         <p v-if="description" class="gp-description">{{ description }}</p>
 
-        <!-- Details card — single column, no repeated data -->
-        <div v-if="data || raData" class="gp-details-card">
+        <!-- Details card + rating block side by side -->
+        <div class="gp-details-row">
 
-          <div v-if="rating !== null" class="gp-dc-row">
-            <span class="gp-dc-label">Rating</span>
-            <span class="gp-dc-value gp-dc-rating">
-              {{ rating!.toFixed(1) }} / 5
-              <span class="gp-dc-stars">
-                <svg v-for="i in 5" :key="i" viewBox="0 0 24 24" width="12" height="12" style="display:inline">
-                  <path :fill="i <= Math.round(rating!) ? '#F59E0B' : 'rgba(255,255,255,0.18)'"
-                    d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"/>
-                </svg>
-              </span>
-            </span>
-          </div>
+          <div v-if="data || raData" class="gp-details-card">
 
-          <div v-if="data?.ssSystemName || systemName" class="gp-dc-row">
-            <span class="gp-dc-label">{{ $t('game.platform') }}</span>
-            <span class="gp-dc-value">{{ data?.ssSystemName || systemName || systemId }}</span>
-          </div>
-
-          <div v-if="releaseDate" class="gp-dc-row">
-            <span class="gp-dc-label">{{ $t('game.launchDate') }}</span>
-            <span class="gp-dc-value">{{ releaseDate }}</span>
-          </div>
-
-          <div v-if="developer" class="gp-dc-row">
-            <span class="gp-dc-label">Developer</span>
-            <span class="gp-dc-value">{{ developer }}</span>
-          </div>
-
-          <div v-if="publisher" class="gp-dc-row">
-            <span class="gp-dc-label">Publisher</span>
-            <span class="gp-dc-value">{{ publisher }}</span>
-          </div>
-
-          <div v-if="players" class="gp-dc-row">
-            <span class="gp-dc-label">{{ $t('game.singlePlayer') }}</span>
-            <span class="gp-dc-value">{{ players === '1' ? '1 Player' : `${players} Players` }}</span>
-          </div>
-
-          <div v-if="genres.length" class="gp-dc-row">
-            <span class="gp-dc-label">Genre</span>
-            <span class="gp-dc-value">{{ genres.join(', ') }}</span>
-          </div>
-
-          <div v-if="families.length" class="gp-dc-row">
-            <span class="gp-dc-label">Series</span>
-            <span class="gp-dc-value">{{ families.join(', ') }}</span>
-          </div>
-
-          <template v-if="raData && raData.numAchievements > 0">
-            <div class="gp-dc-row">
-              <span class="gp-dc-label">Achievements</span>
-              <span class="gp-dc-value">{{ raData.numAwarded }} / {{ raData.numAchievements }} unlocked</span>
+            <div v-if="data?.ssSystemName || systemName" class="gp-dc-row">
+              <span class="gp-dc-label">{{ $t('game.platform') }}</span>
+              <span class="gp-dc-value">{{ data?.ssSystemName || systemName || systemId }}</span>
             </div>
-            <div class="gp-dc-row">
-              <span class="gp-dc-label">RA Points</span>
-              <span class="gp-dc-value">{{ raData.pointsEarned }} / {{ raData.points }}</span>
+
+            <div v-if="releaseDate" class="gp-dc-row">
+              <span class="gp-dc-label">{{ $t('game.launchDate') }}</span>
+              <span class="gp-dc-value">{{ releaseDate }}</span>
             </div>
-          </template>
 
-          <div v-if="data?.id" class="gp-dc-row">
-            <span class="gp-dc-label">Screenscraper ID</span>
-            <span class="gp-dc-value">#{{ data.id }}</span>
+            <div v-if="developer" class="gp-dc-row">
+              <span class="gp-dc-label">Developer</span>
+              <span class="gp-dc-value">{{ developer }}</span>
+            </div>
+
+            <div v-if="publisher" class="gp-dc-row">
+              <span class="gp-dc-label">Publisher</span>
+              <span class="gp-dc-value">{{ publisher }}</span>
+            </div>
+
+            <div v-if="players" class="gp-dc-row">
+              <span class="gp-dc-label">{{ $t('game.singlePlayer') }}</span>
+              <span class="gp-dc-value">{{ players === '1' ? '1 Player' : `${players} Players` }}</span>
+            </div>
+
+            <div v-if="genres.length" class="gp-dc-row">
+              <span class="gp-dc-label">Genre</span>
+              <span class="gp-dc-value">{{ genres.join(', ') }}</span>
+            </div>
+
+            <div v-if="families.length" class="gp-dc-row">
+              <span class="gp-dc-label">Series</span>
+              <span class="gp-dc-value">{{ families.join(', ') }}</span>
+            </div>
+
+            <template v-if="raData && raData.numAchievements > 0">
+              <div class="gp-dc-row">
+                <span class="gp-dc-label">Achievements</span>
+                <span class="gp-dc-value">{{ raData.numAwarded }} / {{ raData.numAchievements }} unlocked</span>
+              </div>
+              <div class="gp-dc-row">
+                <span class="gp-dc-label">RA Points</span>
+                <span class="gp-dc-value">{{ raData.pointsEarned }} / {{ raData.points }}</span>
+              </div>
+            </template>
+
+            <div v-if="data?.id" class="gp-dc-row">
+              <span class="gp-dc-label">Screenscraper ID</span>
+              <span class="gp-dc-value">#{{ data.id }}</span>
+            </div>
+
+            <div v-if="raData?.gameId" class="gp-dc-row">
+              <span class="gp-dc-label">RetroAchievements ID</span>
+              <span class="gp-dc-value">#{{ raData.gameId }}</span>
+            </div>
+
           </div>
 
-          <div v-if="raData?.gameId" class="gp-dc-row">
-            <span class="gp-dc-label">RetroAchievements ID</span>
-            <span class="gp-dc-value">#{{ raData.gameId }}</span>
+          <!-- Rating block — shown to the right of the details card -->
+          <div v-if="rating !== null" class="gp-rating-block">
+            <div class="gp-rb-score">{{ rating!.toFixed(1) }}</div>
+            <div class="gp-rb-stars">
+              <svg v-for="i in 5" :key="i" viewBox="0 0 24 24" width="16" height="16" style="display:inline">
+                <path
+                  :fill="i <= Math.round(rating!) ? '#F59E0B' : 'rgba(255,255,255,0.18)'"
+                  d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"
+                />
+              </svg>
+            </div>
+            <div class="gp-rb-label">Community<br>Rating</div>
+            <div class="gp-rb-out">out of 5</div>
           </div>
 
-        </div>
+        </div><!-- /gp-details-row -->
 
         <!-- No data state -->
         <div v-if="!data" class="gp-no-data">
@@ -563,7 +616,7 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Scrape / refresh game data -->
-        <button class="gp-scrape-btn" @click="doScrape">
+        <button class="gp-scrape-btn" :class="{ 'gp-btn--focused': focusedEl === 'content' && activeTab === 'overview' }" @click="doScrape">
           <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
             <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.5"/>
             <path d="m21 21-4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>

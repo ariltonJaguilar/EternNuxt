@@ -297,7 +297,11 @@ import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRetroAchievements, loginRa, connectRaApiKey, disconnectRaApiKey, type RaRecentGame } from '~/composables/useRetroAchievements'
 import { useBottomBar }    from '~/composables/useBottomBar'
 import { useInputManager } from '~/composables/useInputManager'
+import { useAppToast }     from '~/composables/useAppToast'
 import HintGlyph from '~/components/HintGlyph.vue'
+
+const router = useRouter()
+const toast  = useAppToast()
 
 const { t } = useI18n()
 
@@ -450,6 +454,48 @@ async function scrollToSelected() {
   el?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
 }
 
+// ── Library match — open game details for selected RA recent game ─────────────
+const SCRAPER_CACHE_PREFIX = 'etern:gs:'
+
+function _normTitle(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+function openSelectedGame() {
+  const game = recentGames.value[selectedIdx.value]
+  if (!game) return
+
+  const targetNorm = _normTitle(game.title)
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i)
+    if (!key?.startsWith(SCRAPER_CACHE_PREFIX)) continue
+    try {
+      const raw = localStorage.getItem(key)
+      if (!raw) continue
+      const cached = JSON.parse(raw) as { names?: Array<{ text: string }>; ssSystemName?: string }
+      const names: Array<{ text: string }> = cached.names ?? []
+      const matches = names.some(n => _normTitle(n.text) === targetNorm)
+      if (!matches) continue
+
+      // Parse systemId and romName from key: etern:gs:{systemId}::{encodedRomName}
+      const rest = key.slice(SCRAPER_CACHE_PREFIX.length)
+      const sep  = rest.indexOf('::')
+      if (sep === -1) continue
+      const systemId   = rest.slice(0, sep)
+      const romName    = decodeURIComponent(rest.slice(sep + 2))
+      const systemName = cached.ssSystemName ?? ''
+      void router.push({
+        path:  '/game',
+        query: { system: systemId, rom: romName, sysname: systemName },
+      })
+      return
+    } catch { /* ignore malformed cache entries */ }
+  }
+
+  toast.show('Game not found in library', `"${game.title}" hasn't been scraped yet`, 3000)
+}
+
 // ── Keyboard ──────────────────────────────────────────────────────────────────
 function onKey(e: KeyboardEvent) {
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return
@@ -458,6 +504,12 @@ function onKey(e: KeyboardEvent) {
     case 'ArrowLeft':  e.preventDefault(); navigate(0, -1); break
     case 'ArrowDown':  e.preventDefault(); navigate(1,  0); break
     case 'ArrowUp':    e.preventDefault(); navigate(-1, 0); break
+    case 'Enter':
+    case 'Space':
+      if (activeTab.value === 'retro' && ra.isRaLoggedIn.value) {
+        e.preventDefault(); openSelectedGame()
+      }
+      break
     case 'KeyQ':       e.preventDefault(); prevTab(); break
     case 'KeyE':       e.preventDefault(); nextTab(); break
   }
@@ -474,6 +526,7 @@ watch(input.pressedButtons, (buttons) => {
     if (btn === 13) navigate(1,  0)
     if (btn === 14) navigate(0, -1)
     if (btn === 15) navigate(0,  1)
+    if (btn === 0 && activeTab.value === 'retro' && ra.isRaLoggedIn.value) openSelectedGame()
   }
   _prevBtns.value = new Set(buttons)
 })

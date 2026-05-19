@@ -322,6 +322,16 @@ const contentItems = computed((): Array<{ activate: () => void; disabled?: boole
       { activate: () => { hideNoCover.value = !hideNoCover.value } },
     ]
   }
+  if (activeNav.value === 'library' && activeLibTab.value === 'scanning') {
+    const items: Array<{ activate: () => void }> = []
+    if (artworkFolderName.value) {
+      items.push({ activate: () => clearArtworkFolder() })
+      items.push({ activate: () => { void onPickArtworkFolder() } })
+    } else {
+      items.push({ activate: () => { void onPickArtworkFolder() } })
+    }
+    return items
+  }
   return []
 })
 // ── Keyboard navigation ───────────────────────────────────────────────────────
@@ -679,10 +689,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                 <button
                   v-if="artworkFolderName"
                   class="st-folder-clear-btn"
+                  :class="{ 'st-item--focused': focusZone === 'content' && artworkFolderName && contentFocusIdx === 0 }"
                   @click="clearArtworkFolder"
                 >Clear</button>
                 <button
                   class="st-folder-pick-btn"
+                  :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === (artworkFolderName ? 1 : 0) }"
                   :disabled="pickingFolder"
                   @click="onPickArtworkFolder"
                 >{{ artworkFolderName ? 'Change' : 'Choose folder' }}</button>

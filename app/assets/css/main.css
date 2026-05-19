@@ -4104,6 +4104,8 @@ right: 0;
   height: 38px;
   border-radius: 8px;
   background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255,255,255,0.18);
   color: rgba(255,255,255,0.85);
   cursor: pointer;
@@ -4114,6 +4116,11 @@ right: 0;
   flex-shrink: 0;
 }
 .gp-add-btn:hover { background: rgba(255,255,255,0.18); }
+.gp-add-btn.gp-btn--focused,
+.gp-play-btn.gp-btn--focused {
+  outline: 2px solid rgba(255,255,255,0.75);
+  outline-offset: 2px;
+}
 
 .gp-play-btn {
   display: inline-flex;
@@ -4362,6 +4369,8 @@ right: 0;
   font-size: 12px;
   color: rgba(255,255,255,0.52);
   background: rgba(255,255,255,0.07);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 6px;
   padding: 3px 10px;
@@ -4396,6 +4405,20 @@ right: 0;
 }
 
 /* ── Details card — single-column list ────────────────────────────── */
+
+.gp-details-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.gp-details-row .gp-details-card {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
 
 .gp-details-card {
   border: 1px solid rgba(255,255,255,0.1);
@@ -4444,6 +4467,50 @@ right: 0;
   line-height: 1;
 }
 
+/* ── Rating block (standalone, right of details card) ───────────────── */
+
+.gp-rating-block {
+  flex-shrink: 0;
+  width: 110px;
+  background: rgba(10,10,18,0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 14px;
+  padding: 18px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.gp-rb-score {
+  font-family: FractulLocal, ui-sans-serif, sans-serif;
+  font-size: 36px;
+  font-weight: 700;
+  color: #F59E0B;
+  line-height: 1;
+}
+.gp-rb-stars {
+  display: flex;
+  gap: 2px;
+  line-height: 1;
+}
+.gp-rb-label {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 10px;
+  color: rgba(255,255,255,0.4);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.gp-rb-out {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 10px;
+  color: rgba(255,255,255,0.25);
+}
+
 /* ── Scrape / refresh game data button ─────────────────────────────── */
 
 .gp-scrape-btn {
@@ -4467,6 +4534,10 @@ right: 0;
 .gp-scrape-btn:hover {
   background: rgba(255,255,255,0.09);
   color: rgba(255,255,255,0.85);
+}
+.gp-scrape-btn.gp-btn--focused {
+  outline: 2px solid rgba(255,255,255,0.75);
+  outline-offset: 2px;
 }
 /* ── No data ─────────────────────────────────────────────────────────────── */
 
