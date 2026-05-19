@@ -144,20 +144,21 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 <template>
   <main class="app-page settings-page">
 
+    <!-- ── Page title (outside two-column layout, like achievements) ── -->
+    <div class="st-page-header">
+      <h1 class="st-page-title">Settings</h1>
+    </div>
+
+    <!-- ── Two-column layout ── -->
+    <div class="st-layout">
+
     <!-- ── Left sidebar ── -->
     <aside
       class="st-sidebar"
       :class="{ 'st-sidebar--hidden': showMobileContent }"
       @mouseenter="focusZone = 'sidebar'"
     >
-      <div class="st-sidebar-logo">
-        <svg viewBox="0 0 32 32" fill="none" width="28" height="28">
-          <rect x="2"  y="2"  width="12" height="12" rx="3" fill="rgba(255,255,255,0.18)"/>
-          <rect x="18" y="2"  width="12" height="12" rx="3" fill="rgba(255,255,255,0.18)"/>
-          <rect x="2"  y="18" width="12" height="12" rx="3" fill="rgba(255,255,255,0.18)"/>
-          <rect x="18" y="18" width="12" height="12" rx="3" fill="rgba(255,255,255,0.18)"/>
-        </svg>
-      </div>
+      
 
       <nav class="st-nav">
         <button
@@ -220,7 +221,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
       :class="{ 'st-content--visible': showMobileContent }"
       @mouseenter="focusZone = 'content'"
     >
-      <!-- Top bar: back btn + title (always rendered, back btn hidden on desktop) -->
+      <!-- Top bar: back btn + section name only (title is outside) -->
       <div class="st-content-topbar">
         <button class="st-back-btn" @click="goBackMobile">
           <svg viewBox="0 0 16 16" fill="none" width="14" height="14">
@@ -228,10 +229,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           </svg>
           Back
         </button>
-        <div class="st-content-heading">
-          <h1 class="st-content-title">Settings</h1>
-          <span class="st-content-subtitle">{{ currentNavLabel }}</span>
-        </div>
       </div>
 
       <!-- ══ Library section ══ -->
@@ -402,6 +399,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
       </div>
 
     </div><!-- /st-content -->
+
+    </div><!-- /st-layout -->
 
   </main>
 </template>

@@ -13,7 +13,7 @@ const allHints     = computed(() => hints.value)
 
     <!-- No navmenu: all hints centered in one group -->
     <template v-if="!showNavMenu">
-      <div class="flex items-center justify-center gap-4 w-full">
+      <div class="bb-hints flex items-center justify-center gap-4 w-full">
         <template v-if="!isTouch">
           <div
             v-for="hint in allHints"
@@ -29,7 +29,7 @@ const allHints     = computed(() => hints.value)
 
     <!-- Navmenu visible: 3-column layout (left | center | right) -->
     <template v-else>
-      <div class="flex-1 flex items-center justify-center gap-3">
+      <div class="bb-hints flex-1 flex items-center justify-center gap-3">
         <template v-if="!isTouch">
           <div
             v-for="hint in leftHints"
@@ -46,7 +46,7 @@ const allHints     = computed(() => hints.value)
         <slot name="nav" />
       </div>
 
-      <div class="flex-1 flex items-center justify-center gap-3">
+      <div class="bb-hints flex-1 flex items-center justify-center gap-3">
         <template v-if="!isTouch">
           <div
             v-for="hint in rightHints"
