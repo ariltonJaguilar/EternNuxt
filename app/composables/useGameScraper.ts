@@ -113,11 +113,14 @@ export function ssMedia(data: ScrapedGameData | null, type: string): string {
 
 /** Convert Screenscraper note text/total to a 0-5 float, or null. */
 export function ssRating(data: ScrapedGameData | null): number | null {
-  if (!data?.rating || !data.ratingTotal) return null
+  if (!data?.rating) return null
   const v = parseFloat(data.rating)
-  const t = parseFloat(data.ratingTotal)
-  if (!t || isNaN(v) || isNaN(t)) return null
-  return Math.round((v / t) * 5 * 10) / 10
+  if (isNaN(v) || v < 0) return null
+  // ScreenScraper rating is out of 20 (same convention used in the Flutter app).
+  // Use ratingTotal when present and valid, otherwise fall back to 20.
+  const rawTotal = data.ratingTotal ? parseFloat(data.ratingTotal) : NaN
+  const denominator = (!isNaN(rawTotal) && rawTotal > 0) ? rawTotal : 20
+  return Math.round((v / denominator) * 5 * 10) / 10
 }
 
 // ── Cache ─────────────────────────────────────────────────────────────────────

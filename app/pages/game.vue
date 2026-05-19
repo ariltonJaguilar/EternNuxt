@@ -544,14 +544,15 @@ onBeforeUnmount(() => {
 
           <div v-if="data || raData" class="gp-details-card">
 
+            <!-- Title + release year header -->
+            <div class="gp-dc-header">
+              <span class="gp-dc-title">{{ title }}</span>
+              <span v-if="releaseDate" class="gp-dc-release">{{ releaseDate }}</span>
+            </div>
+
             <div v-if="data?.ssSystemName || systemName" class="gp-dc-row">
               <span class="gp-dc-label">{{ $t('game.platform') }}</span>
               <span class="gp-dc-value">{{ data?.ssSystemName || systemName || systemId }}</span>
-            </div>
-
-            <div v-if="releaseDate" class="gp-dc-row">
-              <span class="gp-dc-label">{{ $t('game.launchDate') }}</span>
-              <span class="gp-dc-value">{{ releaseDate }}</span>
             </div>
 
             <div v-if="developer" class="gp-dc-row">
