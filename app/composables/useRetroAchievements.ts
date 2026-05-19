@@ -351,6 +351,104 @@ export async function fetchGameAchievementsDetailed(
   } catch { return null }
 }
 
+// ── Leaderboards ─────────────────────────────────────────────────────────────
+
+export interface RaLeaderboard {
+  id:          number
+  title:       string
+  description: string
+  format:      string
+  rankAsc:     boolean
+  topUser:     string | null
+  topScore:    string | null
+}
+
+export interface RaLeaderboardEntry {
+  rank:  number
+  user:  string
+  score: string
+  date:  string | null
+}
+
+export interface RaUserLeaderboardResult {
+  lbId:  number
+  rank:  number
+  score: string
+  date:  string | null
+}
+
+export async function fetchGameLeaderboards(
+  systemId: string,
+  gameTitle: string,
+): Promise<RaLeaderboard[]> {
+  const apiKey = resolvedRaApiKey()
+  if (!apiKey) return []
+  const gameId = await _resolveRaGameId(systemId, gameTitle)
+  if (!gameId) return []
+  try {
+    const url = `${RA_BASE}/API_GetGameLeaderboards.php?i=${gameId}&y=${encodeURIComponent(apiKey)}&c=500`
+    const res = await fetch(url)
+    if (!res.ok) return []
+    const data = await res.json()
+    const results: any[] = Array.isArray(data) ? data : (data?.Results ?? [])
+    return results.map((lb: any) => ({
+      id:          Number(lb.ID ?? 0),
+      title:       String(lb.Title ?? ''),
+      description: String(lb.Description ?? ''),
+      format:      String(lb.Format ?? ''),
+      rankAsc:     !!lb.RankAsc,
+      topUser:     lb.TopEntry?.User ?? null,
+        topScore:    (lb.TopEntry?.FormattedScore ?? String(lb.TopEntry?.Score ?? '')) || null,
+    }))
+  } catch { return [] }
+}
+
+export async function fetchLeaderboardEntries(lbId: number): Promise<RaLeaderboardEntry[]> {
+  const apiKey = resolvedRaApiKey()
+  if (!apiKey) return []
+  try {
+    const url = `${RA_BASE}/API_GetLeaderboardEntries.php?i=${lbId}&y=${encodeURIComponent(apiKey)}&c=500`
+    const res = await fetch(url)
+    if (!res.ok) return []
+    const data = await res.json()
+    const results: any[] = Array.isArray(data) ? data : (data?.Results ?? [])
+    const entries = results.map((e: any) => ({
+      rank:  Number(e.Rank ?? 9999),
+      user:  String(e.User ?? ''),
+      score: String(e.FormattedScore ?? e.Score ?? ''),
+      date:  (e.DateSubmitted ?? null) as string | null,
+    }))
+    entries.sort((a, b) => a.rank - b.rank)
+    return entries
+  } catch { return [] }
+}
+
+export async function fetchUserGameLeaderboards(
+  systemId: string,
+  gameTitle: string,
+): Promise<RaUserLeaderboardResult[]> {
+  const username = raLoggedUsername.value
+  const apiKey   = resolvedRaApiKey()
+  if (!isRaLoggedIn.value || !username || !apiKey) return []
+  const gameId = await _resolveRaGameId(systemId, gameTitle)
+  if (!gameId) return []
+  try {
+    const url = `${RA_BASE}/API_GetUserGameLeaderboards.php?i=${gameId}&u=${encodeURIComponent(username)}&y=${encodeURIComponent(apiKey)}&c=500`
+    const res = await fetch(url)
+    if (!res.ok) return []
+    const data = await res.json()
+    const results: any[] = Array.isArray(data) ? data : (data?.Results ?? [])
+    return results
+      .filter((lb: any) => lb.UserEntry)
+      .map((lb: any) => ({
+        lbId:  Number(lb.ID ?? 0),
+        rank:  Number(lb.UserEntry?.Rank ?? 9999),
+        score: String(lb.UserEntry?.FormattedScore ?? lb.UserEntry?.Score ?? ''),
+        date:  (lb.UserEntry?.DateUpdated ?? null) as string | null,
+      }))
+  } catch { return [] }
+}
+
 export function useRetroAchievements() {
   return {
     isRaLoggedIn,
@@ -366,6 +464,9 @@ export function useRetroAchievements() {
     refreshRaProfile,
     fetchRecentlyPlayedGames,
     fetchGameAchievementsDetailed,
+    fetchGameLeaderboards,
+    fetchLeaderboardEntries,
+    fetchUserGameLeaderboards,
   }
 }
 

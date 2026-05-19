@@ -14,7 +14,13 @@ import { useInputManager } from '~/composables/useInputManager'
 import {
   useRetroAchievements,
   fetchGameAchievementsDetailed,
+  fetchGameLeaderboards,
+  fetchLeaderboardEntries,
+  fetchUserGameLeaderboards,
   type RaGameAchievements,
+  type RaLeaderboard,
+  type RaLeaderboardEntry,
+  type RaUserLeaderboardResult,
 } from '~/composables/useRetroAchievements'
 import { useScreenscraper } from '~/composables/useScreenscraper'
 import HintGlyph from '~/components/HintGlyph.vue'
@@ -26,7 +32,7 @@ const emulator = useEmulator()
 const fav      = useFavorites()
 const bar      = useBottomBar()
 const input    = useInputManager()
-const { isRaLoggedIn } = useRetroAchievements()
+const { isRaLoggedIn, raLoggedUsername } = useRetroAchievements()
 const ss           = useScreenscraper()
 const mediaStorage = useMediaStorage()
 const { t }        = useI18n()
@@ -115,7 +121,7 @@ const tags = computed(() => {
 })
 
 // ── Tabs ──────────────────────────────────────────────────────────────────────
-const TABS = ['overview', 'achievements', 'media', 'community', 'option'] as const
+const TABS = ['overview', 'achievements', 'leaderboards', 'media', 'community', 'option'] as const
 type TabId = typeof TABS[number]
 const activeTab = ref<TabId>('overview')
 
@@ -278,6 +284,7 @@ async function loadAchievements() {
 
 watch(activeTab, (tab) => {
   if (tab === 'achievements') loadAchievements()
+  if (tab === 'leaderboards') { lbFocusIdx.value = 0; void loadLeaderboards() }
   if (tab === 'media') { mediaFocusIdx.value = 0; void loadCachedManuals() }
 })
 
@@ -301,6 +308,57 @@ watch(contentRef, (newEl, oldEl) => {
   scrolled.value = false
   newEl?.addEventListener('scroll', onContentScroll, { passive: true })
 })
+
+// ── Leaderboards ──────────────────────────────────────────────────────────────
+const lbBoards         = ref<RaLeaderboard[]>([])
+const lbLoading        = ref(false)
+const lbError          = ref(false)
+const lbFocusIdx       = ref(0)
+const lbSelectedBoard  = ref<RaLeaderboard | null>(null)
+const lbEntries        = ref<RaLeaderboardEntry[]>([])
+const lbEntriesLoading = ref(false)
+const lbUserMap        = ref<Record<number, RaUserLeaderboardResult>>({})
+
+function formatLbDate(date: string | null): string {
+  if (!date) return ''
+  try {
+    return new Date(date).toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' })
+  } catch { return date }
+}
+
+async function loadLeaderboards() {
+  if (!isRaLoggedIn.value || lbBoards.value.length || lbLoading.value) return
+  lbLoading.value = true
+  lbError.value = false
+  try {
+    const [boards, userResults] = await Promise.all([
+      fetchGameLeaderboards(systemId.value, title.value),
+      fetchUserGameLeaderboards(systemId.value, title.value),
+    ])
+    lbBoards.value = boards
+    if (!boards.length) lbError.value = true
+    const map: Record<number, RaUserLeaderboardResult> = {}
+    for (const r of userResults) map[r.lbId] = r
+    lbUserMap.value = map
+  } catch {
+    lbError.value = true
+  } finally {
+    lbLoading.value = false
+  }
+}
+
+async function openLeaderboard(board: RaLeaderboard) {
+  lbSelectedBoard.value = board
+  lbEntriesLoading.value = true
+  lbEntries.value = []
+  lbEntries.value = await fetchLeaderboardEntries(board.id)
+  lbEntriesLoading.value = false
+}
+
+function closeLeaderboard() {
+  lbSelectedBoard.value = null
+  lbEntries.value = []
+}
 
 // ── Context menu ──────────────────────────────────────────────────────────────
 const menuOpen     = ref(false)
@@ -373,6 +431,8 @@ function onKey(e: KeyboardEvent) {
       e.preventDefault()
       if (focusedEl.value === 'content' && activeTab.value === 'media') {
         mediaFocusIdx.value = Math.min(mediaFocusIdx.value + MEDIA_COLS, flatMediaItems.value.length - 1)
+      } else if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value) {
+        lbFocusIdx.value = Math.min(lbFocusIdx.value + 1, lbBoards.value.length - 1)
       } else if (focusedEl.value !== 'content') {
         focusedEl.value = 'content'
       }
@@ -382,6 +442,9 @@ function onKey(e: KeyboardEvent) {
       if (focusedEl.value === 'content' && activeTab.value === 'media') {
         if (mediaFocusIdx.value < MEDIA_COLS) focusedEl.value = 'play'
         else mediaFocusIdx.value -= MEDIA_COLS
+      } else if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value) {
+        if (lbFocusIdx.value === 0) focusedEl.value = 'play'
+        else lbFocusIdx.value--
       } else if (focusedEl.value === 'content') {
         focusedEl.value = 'play'
       }
@@ -393,10 +456,17 @@ function onKey(e: KeyboardEvent) {
       if (focusedEl.value === 'add') { menuOpen.value = !menuOpen.value; break }
       if (focusedEl.value === 'content' && activeTab.value === 'overview') { void doScrape(); break }
       if (focusedEl.value === 'content' && activeTab.value === 'media') { openLightbox(mediaFocusIdx.value); break }
+      if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value && lbBoards.value[lbFocusIdx.value]) {
+        openLeaderboard(lbBoards.value[lbFocusIdx.value]!); break
+      }
       break
     case 'KeyQ':   e.preventDefault(); prevTab(); break
     case 'KeyE':   e.preventDefault(); nextTab(); break
-    case 'Escape': e.preventDefault(); void router.back(); break
+    case 'Escape':
+      e.preventDefault()
+      if (lbSelectedBoard.value) { closeLeaderboard(); break }
+      void router.back()
+      break
   }
 }
 
@@ -437,12 +507,19 @@ watch(input.pressedButtons, (buttons) => {
       if (focusedEl.value === 'content' && activeTab.value === 'media') {
         mediaFocusIdx.value = Math.min(mediaFocusIdx.value + MEDIA_COLS, flatMediaItems.value.length - 1); continue
       }
+      if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value) {
+        lbFocusIdx.value = Math.min(lbFocusIdx.value + 1, lbBoards.value.length - 1); continue
+      }
       if (focusedEl.value !== 'content') { focusedEl.value = 'content'; continue }
     }
     if (btn === 12) {
       if (focusedEl.value === 'content' && activeTab.value === 'media') {
         if (mediaFocusIdx.value < MEDIA_COLS) { focusedEl.value = 'play'; continue }
         mediaFocusIdx.value -= MEDIA_COLS; continue
+      }
+      if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value) {
+        if (lbFocusIdx.value === 0) { focusedEl.value = 'play'; continue }
+        lbFocusIdx.value--; continue
       }
       if (focusedEl.value === 'content') { focusedEl.value = 'play'; continue }
     }
@@ -451,10 +528,16 @@ watch(input.pressedButtons, (buttons) => {
       if (focusedEl.value === 'add')  { menuOpen.value = !menuOpen.value; continue }
       if (focusedEl.value === 'content' && activeTab.value === 'overview') { void doScrape(); continue }
       if (focusedEl.value === 'content' && activeTab.value === 'media') { openLightbox(mediaFocusIdx.value); continue }
+      if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value && lbBoards.value[lbFocusIdx.value]) {
+        openLeaderboard(lbBoards.value[lbFocusIdx.value]!); continue
+      }
     }
     if (btn === 4) prevTab()
     if (btn === 5) nextTab()
-    if (btn === 1) void router.back()
+    if (btn === 1) {
+      if (lbSelectedBoard.value) { closeLeaderboard(); continue }
+      void router.back()
+    }
   }
 })
 
@@ -465,6 +548,9 @@ watch(focusedEl, (el) => {
   nextTick(() => {
     if (activeTab.value === 'media') {
       document.querySelector<HTMLElement>(`[data-media-idx="${mediaFocusIdx.value}"]`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    } else if (activeTab.value === 'leaderboards') {
+      document.querySelector<HTMLElement>(`[data-lb-idx="${lbFocusIdx.value}"]`)
         ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     } else {
       scrapeBtnRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -481,9 +567,18 @@ watch(mediaFocusIdx, (idx) => {
   })
 })
 
+// Scroll focused leaderboard board into view when selector moves
+watch(lbFocusIdx, (idx) => {
+  if (activeTab.value !== 'leaderboards' || lbSelectedBoard.value) return
+  nextTick(() => {
+    document.querySelector<HTMLElement>(`[data-lb-idx="${idx}"]`)
+      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  })
+})
+
 // Dynamic bottom bar hints
-watch([lightboxOpen, menuOpen, focusedEl, activeTab], ([lb, menu, focused, tab]) => {
-  if (lb) {
+watch([lightboxOpen, menuOpen, lbSelectedBoard, focusedEl, activeTab], ([lb, menu, lbBoard, focused, tab]) => {
+  if (lb || lbBoard) {
     bar.setHintsLive([{ action: 'cancel', label: t('hints.back'), side: 'left' }])
     return
   }
@@ -499,6 +594,10 @@ watch([lightboxOpen, menuOpen, focusedEl, activeTab], ([lb, menu, focused, tab])
     return
   }
   if (focused === 'content' && tab === 'media') {
+    bar.setHintsLive([{ action: 'confirm', label: t('hints.open'), side: 'right' }])
+    return
+  }
+  if (focused === 'content' && tab === 'leaderboards' && !lbBoard) {
     bar.setHintsLive([{ action: 'confirm', label: t('hints.open'), side: 'right' }])
     return
   }
@@ -894,6 +993,130 @@ onBeforeUnmount(() => {
         </template><!-- /v-else-if raData -->
 
       </template><!-- /achievements tab -->
+
+      <!-- ══ Leaderboards tab ══ -->
+      <template v-else-if="activeTab === 'leaderboards'">
+
+        <!-- Not connected -->
+        <div v-if="!isRaLoggedIn" class="gp-ach-empty">
+          <svg viewBox="0 0 48 48" fill="none" width="40" height="40">
+            <circle cx="24" cy="24" r="22" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
+            <path d="M24 14v12M24 34v1" stroke="rgba(255,255,255,0.3)" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <p>{{ $t('game.leaderboards.notConnected') }}</p>
+        </div>
+
+        <!-- Loading boards -->
+        <div v-else-if="lbLoading" class="gp-ach-empty">
+          <p>{{ $t('game.leaderboards.loading') }}</p>
+        </div>
+
+        <!-- Not found -->
+        <div v-else-if="lbError || (!lbBoards.length && !lbLoading)" class="gp-ach-empty">
+          <svg viewBox="0 0 48 48" fill="none" width="40" height="40">
+            <circle cx="24" cy="24" r="22" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+            <path d="M16 16l16 16M32 16L16 32" stroke="rgba(255,255,255,0.25)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <p>{{ $t('game.leaderboards.notFound') }}</p>
+        </div>
+
+        <template v-else>
+
+          <!-- ─ Entries view (a board is open) ─ -->
+          <template v-if="lbSelectedBoard">
+
+            <div class="gp-lb-header">
+              <button class="gp-lb-back" @click="closeLeaderboard">
+                <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                  <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                {{ $t('game.leaderboards.back') }}
+              </button>
+              <div class="gp-lb-header-info">
+                <div class="gp-lb-header-title">{{ lbSelectedBoard.title }}</div>
+                <div v-if="lbSelectedBoard.description" class="gp-lb-header-desc">{{ lbSelectedBoard.description }}</div>
+              </div>
+              <span class="gp-lb-format-badge">{{ lbSelectedBoard.format }}</span>
+            </div>
+
+            <!-- User's result -->
+            <div v-if="lbUserMap[lbSelectedBoard.id]" class="gp-lb-user-section">
+              <p class="gp-lb-section-label">{{ $t('game.leaderboards.yourResult') }}</p>
+              <div class="gp-lb-row gp-lb-row--me">
+                <span class="gp-lb-rank">#{{ lbUserMap[lbSelectedBoard.id]!.rank }}</span>
+                <span class="gp-lb-username">{{ raLoggedUsername }}</span>
+                <span class="gp-lb-score">{{ lbUserMap[lbSelectedBoard.id]!.score }}</span>
+                <span class="gp-lb-date">{{ formatLbDate(lbUserMap[lbSelectedBoard.id]!.date) }}</span>
+              </div>
+            </div>
+
+            <!-- Loading entries -->
+            <div v-if="lbEntriesLoading" class="gp-ach-empty" style="padding: 40px 0">
+              <p>{{ $t('game.leaderboards.loading') }}</p>
+            </div>
+
+            <!-- Empty entries -->
+            <div v-else-if="!lbEntries.length" class="gp-ach-empty" style="padding: 40px 0">
+              <p>{{ $t('game.leaderboards.noEntries') }}</p>
+            </div>
+
+            <!-- Entries list -->
+            <div v-else class="gp-lb-entries">
+              <p class="gp-lb-entries-count">{{ lbEntries.length }} {{ $t('game.leaderboards.entries') }}</p>
+              <div
+                v-for="entry in lbEntries"
+                :key="entry.rank"
+                class="gp-lb-row"
+                :class="{ 'gp-lb-row--me': entry.user === raLoggedUsername }"
+              >
+                <span class="gp-lb-rank">#{{ entry.rank }}</span>
+                <span class="gp-lb-username">{{ entry.user }}</span>
+                <span class="gp-lb-score">{{ entry.score }}</span>
+                <span class="gp-lb-date">{{ formatLbDate(entry.date) }}</span>
+              </div>
+            </div>
+
+          </template>
+
+          <!-- ─ Boards list ─ -->
+          <template v-else>
+            <div class="gp-lb-boards">
+              <button
+                v-for="(board, bIdx) in lbBoards"
+                :key="board.id"
+                :data-lb-idx="bIdx"
+                class="gp-lb-board"
+                :class="{ 'gp-lb-board--focused': focusedEl === 'content' && lbFocusIdx === bIdx }"
+                @click="openLeaderboard(board)"
+                @mouseenter="focusedEl = 'content'; lbFocusIdx = bIdx"
+              >
+                <div class="gp-lb-board-left">
+                  <div class="gp-lb-board-title">
+                    {{ board.title }}
+                    <svg v-if="!board.rankAsc" viewBox="0 0 16 16" fill="currentColor" width="10" height="10" class="gp-lb-board-dir">
+                      <path d="M8 12L3 7h10l-5 5z"/>
+                    </svg>
+                    <svg v-else viewBox="0 0 16 16" fill="currentColor" width="10" height="10" class="gp-lb-board-dir">
+                      <path d="M8 4l5 5H3L8 4z"/>
+                    </svg>
+                  </div>
+                  <div v-if="board.description" class="gp-lb-board-desc">{{ board.description }}</div>
+                </div>
+                <div class="gp-lb-board-right">
+                  <span v-if="lbUserMap[board.id]" class="gp-lb-board-rank">#{{ lbUserMap[board.id]!.rank }}</span>
+                  <div v-if="board.topUser" class="gp-lb-board-top">
+                    <span class="gp-lb-board-top-user">{{ board.topUser }}</span>
+                    <span class="gp-lb-board-top-score">{{ board.topScore }}</span>
+                  </div>
+                  <span class="gp-lb-format-badge">{{ board.format }}</span>
+                </div>
+              </button>
+            </div>
+          </template>
+
+        </template>
+
+      </template><!-- /leaderboards tab -->
 
       <!-- ══ Media tab ══ -->
       <template v-else-if="activeTab === 'media'">

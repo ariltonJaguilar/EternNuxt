@@ -10,6 +10,7 @@
     "tabs": {
       "overview": "Overview",
       "achievements": "Achievements",
+      "leaderboards": "Leaderboards",
       "media": "Photos & Media",
       "community": "Community",
       "option": "Option"
@@ -27,6 +28,15 @@
       "noAchievements": "This game has no achievements available",
       "points": "Points",
       "progress": "Progress"
+    },
+    "leaderboards": {
+      "notConnected": "Connect your RetroAchievements account in Settings to see leaderboards",
+      "loading": "Loading leaderboards...",
+      "notFound": "No leaderboards found for this game",
+      "noEntries": "No entries found",
+      "yourResult": "Your Result",
+      "entries": "entries",
+      "back": "Back to boards"
     },
     "media": {
       "screenshots": "Screenshots",
