@@ -27,6 +27,12 @@ export interface FolderSetting {
 export interface UserSettings {
   /** Increment when the schema changes. Used for safe migration. */
   version: 1
+  /**
+   * ScreenScraper region code used when downloading and displaying scraped media.
+   * Follows the Screenscraper short-code convention: 'wor', 'us', 'eu', 'br', etc.
+   * Default is 'wor' (World / region-agnostic).
+   */
+  scraperRegion: string
   folders: {
     roms:    FolderSetting | null
     bios:    FolderSetting | null
@@ -46,6 +52,7 @@ const STORAGE_KEY = 'etern:user-settings'
 function defaultSettings(): UserSettings {
   return {
     version: CURRENT_VERSION,
+    scraperRegion: 'wor',
     folders: { roms: null, bios: null, artwork: null },
     extra:   {},
   }
@@ -54,6 +61,9 @@ function defaultSettings(): UserSettings {
 function migrate(raw: Record<string, unknown>): UserSettings {
   // v1 → v1 (no-op; add cases here as versions grow)
   const base = defaultSettings()
+  if (typeof raw.scraperRegion === 'string' && raw.scraperRegion) {
+    base.scraperRegion = raw.scraperRegion
+  }
   if (typeof raw.folders === 'object' && raw.folders !== null) {
     const f = raw.folders as Record<string, unknown>
     if (f.roms)    base.folders.roms    = f.roms    as FolderSetting
@@ -86,6 +96,13 @@ function persist() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(_settings.value))
   } catch { /* storage full or unavailable */ }
 }
+
+/**
+ * Module-level reactive export so other composables (e.g. useGameScraper) can
+ * reactively read the scraper region without calling useUserSettings() inside
+ * a setup context.
+ */
+export const scraperRegionRef = computed(() => _settings.value.scraperRegion)
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
@@ -133,6 +150,11 @@ export function useUserSettings() {
     }
   }
 
+  function setScraperRegion(code: string) {
+    _settings.value.scraperRegion = code
+    persist()
+  }
+
   function setOnboardCompleted(v: boolean) {
     _settings.value.extra.onboardCompleted = v
     persist()
@@ -143,10 +165,12 @@ export function useUserSettings() {
     romsFolder:         computed(() => _settings.value.folders.roms),
     biosFolder:         computed(() => _settings.value.folders.bios),
     artworkFolder:      computed(() => _settings.value.folders.artwork),
+    scraperRegion:      computed(() => _settings.value.scraperRegion),
     onboardCompleted:   computed(() => _settings.value.extra.onboardCompleted === true),
     setRomsFolder,
     setBiosFolder,
     setArtworkFolder,
+    setScraperRegion,
     setExtra,
     setOnboardCompleted,
     exportSettings,

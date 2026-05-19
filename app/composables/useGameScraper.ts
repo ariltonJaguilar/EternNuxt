@@ -16,6 +16,7 @@ import { reactive } from 'vue'
 import { ssApiParams } from './useScreenscraper'
 import { useAppToast } from './useAppToast'
 import { useMediaStorage } from './useMediaStorage'
+import { scraperRegionRef } from './useUserSettings'
 
 const BASE = 'https://api.screenscraper.fr/api2'
 const CACHE_PREFIX = 'etern:gs:'
@@ -75,18 +76,67 @@ export interface ScrapedGameData {
   scrapedAt: number
 }
 
-// ── Helpers exported for display components ──────────────────────────────────
+// ── Region / language helpers ─────────────────────────────────────────────────
 
-const _REGION_PREF = ['wor', 'us', 'eu', 'jp', 'ss', '']
-const _LANG_PREF   = ['en', 'fr', 'es', 'de', 'it', 'pt']
+/** All regions supported by ScreenScraper, in display order. */
+export const SS_REGIONS = [
+  { code: 'wor', label: 'World'          },
+  { code: 'us',  label: 'USA'            },
+  { code: 'eu',  label: 'Europe'         },
+  { code: 'br',  label: 'Brazil'         },
+  { code: 'jp',  label: 'Japan'          },
+  { code: 'fr',  label: 'France'         },
+  { code: 'de',  label: 'Germany'        },
+  { code: 'it',  label: 'Italy'          },
+  { code: 'sp',  label: 'Spain'          },
+  { code: 'uk',  label: 'United Kingdom' },
+  { code: 'pt',  label: 'Portugal'       },
+  { code: 'ca',  label: 'Canada'         },
+  { code: 'au',  label: 'Australia'      },
+  { code: 'kr',  label: 'Korea'          },
+  { code: 'cn',  label: 'China'          },
+  { code: 'asi', label: 'Asia'           },
+  { code: 'ame', label: 'Americas'       },
+  { code: 'mex', label: 'Mexico'         },
+] as const
+
+/** Maps ScreenScraper region code → primary description language. */
+const SS_REGION_LANG: Record<string, string> = {
+  wor: 'en', us: 'en', eu: 'en', uk: 'en', au: 'en', ca: 'en', asi: 'en', ame: 'en',
+  br: 'pt', pt: 'pt',
+  fr: 'fr',
+  de: 'de',
+  it: 'it',
+  sp: 'es', mex: 'es',
+  jp: 'ja',
+  cn: 'zh',
+  kr: 'ko',
+}
+
+/** Build the ordered region-preference list based on the user's preferred region. */
+function _regionPref(): string[] {
+  const r = scraperRegionRef.value ?? 'wor'
+  if (r === 'wor') return ['wor', 'us', 'eu', 'jp', 'ss', '']
+  return [r, 'wor', 'us', 'eu', 'jp', 'ss', '']
+}
+
+/** Build the ordered language-preference list derived from the user's preferred region. */
+function _langPref(): string[] {
+  const primary = SS_REGION_LANG[scraperRegionRef.value ?? 'wor'] ?? 'en'
+  const base = ['en', 'fr', 'es', 'de', 'it', 'pt', 'ja', 'zh', 'ko']
+  if (primary === 'en') return base
+  return [primary, ...base.filter(l => l !== primary)]
+}
+
 
 /** Pick the best localised text from a [{region,text}] array. */
 export function ssRegionText(
   arr: Array<{ region: string; text: string }> | undefined,
-  prefer = _REGION_PREF,
+  prefer?: string[],
 ): string {
+  const pref = prefer ?? _regionPref()
   if (!arr?.length) return ''
-  for (const reg of prefer) {
+  for (const reg of pref) {
     const found = arr.find(x => x.region === reg)
     if (found?.text) return found.text
   }
@@ -96,10 +146,11 @@ export function ssRegionText(
 /** Pick the best localised text from a [{langue,text}] array. */
 export function ssLangText(
   arr: Array<{ langue: string; text: string }> | undefined,
-  prefer = _LANG_PREF,
+  prefer?: string[],
 ): string {
+  const pref = prefer ?? _langPref()
   if (!arr?.length) return ''
-  for (const lang of prefer) {
+  for (const lang of pref) {
     const found = arr.find(x => x.langue === lang)
     if (found?.text) return found.text
   }
@@ -270,12 +321,12 @@ function _extractData(jeu: any): ScrapedGameData {
       parent: m.parent,
     }))
 
-  // Best URL per type — prefers wor > us > eu > jp
+  // Best URL per type — prefers user's region > wor > us > eu > jp
   const mediaUrls: Record<string, string> = {}
   for (const type of new Set(allMediaItems.map(m => m.type))) {
     const matches = allMediaItems.filter(m => m.type === type)
     let chosen = ''
-    for (const reg of _REGION_PREF) {
+    for (const reg of _regionPref()) {
       const found = matches.find(m => (m.region ?? '') === reg)
       if (found?.url) { chosen = found.url; break }
     }

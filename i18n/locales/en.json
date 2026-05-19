@@ -145,7 +145,13 @@
       "systemTitle": "System",
       "closeApp": "Close Application",
       "closeAppSub": "Exit and close the app.",
-      "closeAppAction": "Close"
+      "closeAppAction": "Close",
+      "scraperTitle": "Metadata & Artwork",
+      "scraperDesc": "Controls how game information and media are selected when scraping from Screenscraper.",
+      "preferredRegion": "Preferred Region",
+      "preferredRegionSub": "Prioritises names, artwork and release dates from this region.",
+      "prevRegion": "Previous region",
+      "nextRegion": "Next region"
     },
     "accounts": {
       "screenscraper": "Screenscraper",

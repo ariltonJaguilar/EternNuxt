@@ -9,6 +9,7 @@ import { useScreenscraper, loginScreenscraper, logoutScreenscraper } from '~/com
 import { useRetroAchievements, loginRa, logoutRa, connectRaApiKey, disconnectRaApiKey } from '~/composables/useRetroAchievements'
 import { useUserSettings } from '~/composables/useUserSettings'
 import { pickFolder } from '~/composables/useFilePicker'
+import { SS_REGIONS } from '~/composables/useGameScraper'
 
 const { t } = useI18n()
 
@@ -114,7 +115,31 @@ function clearArtworkFolder() {
   userSettings.setArtworkFolder(null)
 }
 
-// ── General: Fullscreen & Close ──────────────────────────────────────────────
+// ── General: Region preference ─────────────────────────────────────────────
+
+const currentRegionCode  = computed(() => userSettings.scraperRegion.value)
+const currentRegionLabel = computed(() => {
+  const r = SS_REGIONS.find(r => r.code === currentRegionCode.value)
+  return r?.label ?? currentRegionCode.value
+})
+const regionFocusIdx = computed(() => {
+  let idx = 0
+  if (showFullscreenToggle.value) idx++
+  if (showCloseButton.value) idx++
+  return idx
+})
+function prevRegion() {
+  const idx = SS_REGIONS.findIndex(r => r.code === currentRegionCode.value)
+  const prev = idx <= 0 ? SS_REGIONS.length - 1 : idx - 1
+  userSettings.setScraperRegion(SS_REGIONS[prev]!.code)
+}
+function nextRegion() {
+  const idx = SS_REGIONS.findIndex(r => r.code === currentRegionCode.value)
+  const next = (idx + 1) % SS_REGIONS.length
+  userSettings.setScraperRegion(SS_REGIONS[next]!.code)
+}
+
+// ── General: Fullscreen & Close ─────────────────────────────────────────────
 const fullscreenOnStartup  = ref(
   typeof localStorage !== 'undefined'
     ? localStorage.getItem('etern:fullscreen') !== 'false'
@@ -280,6 +305,8 @@ const contentItems = computed((): Array<{ activate: () => void; disabled?: boole
     if (showCloseButton.value) {
       items.push({ activate: () => { void closeApp() } })
     }
+    // Region selector — always present; Enter/Confirm advances to next region
+    items.push({ activate: () => { nextRegion() } })
     return items
   }
   if (activeNav.value === 'accounts') {
@@ -392,6 +419,20 @@ function onKey(e: KeyboardEvent) {
       case 'Space': {
         e.preventDefault()
         contentItems.value[contentFocusIdx.value]?.activate()
+        break
+      }
+      case 'ArrowLeft': {
+        e.preventDefault()
+        if (activeNav.value === 'general' && contentFocusIdx.value === regionFocusIdx.value) {
+          prevRegion()
+        }
+        break
+      }
+      case 'ArrowRight': {
+        e.preventDefault()
+        if (activeNav.value === 'general' && contentFocusIdx.value === regionFocusIdx.value) {
+          nextRegion()
+        }
         break
       }
       case 'KeyQ':
@@ -749,6 +790,36 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               <button class="st-action-btn st-action-btn--danger" @click="closeApp()">
                 {{ $t('settings.general.closeAppAction') }}
               </button>
+            </div>
+          </section>
+
+          <!-- Scraper & Metadata -->
+          <section class="st-section">
+            <div class="st-section-header">
+              <h2 class="st-section-title">{{ $t('settings.general.scraperTitle') }}</h2>
+              <p class="st-section-desc">{{ $t('settings.general.scraperDesc') }}</p>
+            </div>
+            <div
+              class="st-setting-row"
+              :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === regionFocusIdx }"
+            >
+              <div class="st-setting-info">
+                <span class="st-setting-label">{{ $t('settings.general.preferredRegion') }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.general.preferredRegionSub') }}</span>
+              </div>
+              <div class="st-region-picker">
+                <button
+                  class="st-region-arrow"
+                  @click.stop="prevRegion()"
+                  :aria-label="$t('settings.general.prevRegion')"
+                >&#8249;</button>
+                <span class="st-region-value">{{ currentRegionLabel }}</span>
+                <button
+                  class="st-region-arrow"
+                  @click.stop="nextRegion()"
+                  :aria-label="$t('settings.general.nextRegion')"
+                >&#8250;</button>
+              </div>
             </div>
           </section>
 
