@@ -230,7 +230,7 @@ async function driveList(params: Record<string, string>): Promise<GDriveFile[]> 
 }
 
 /** List all Drive folders inside `parentId` (default: root). */
-async function listFolders(parentId = 'root'): Promise<GDriveFolder[]> {
+export async function listFolders(parentId = 'root'): Promise<GDriveFolder[]> {
   const safe = parentId.replace(/'/g, "\\'")
   return driveList({
     q:       `'${safe}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
@@ -240,7 +240,7 @@ async function listFolders(parentId = 'root'): Promise<GDriveFolder[]> {
 }
 
 /** List all files inside a folder (up to 1 000 items). */
-async function listFiles(folderId: string): Promise<GDriveFile[]> {
+export async function listFiles(folderId: string): Promise<GDriveFile[]> {
   const safe = folderId.replace(/'/g, "\\'")
   return driveList({
     q:        `'${safe}' in parents and trashed=false`,
@@ -253,6 +253,22 @@ async function listFiles(folderId: string): Promise<GDriveFile[]> {
 function selectFolder(f: GDriveFolder): void {
   _folder.value = f
   localStorage.setItem(K_FOLDER, JSON.stringify(f))
+}
+
+/**
+ * Downloads the raw bytes of a Drive file by its ID.
+ * Requires a valid OAuth token (will auto-refresh if needed).
+ * Returns `null` if the user is not authenticated or the request fails.
+ */
+export async function downloadDriveFile(fileId: string): Promise<Blob | null> {
+  const token = await getValidToken()
+  if (!token) return null
+  try {
+    const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+    if (!res.ok) return null
+    return await res.blob()
+  } catch { return null }
 }
 
 // ── Public composable ─────────────────────────────────────────────────────────

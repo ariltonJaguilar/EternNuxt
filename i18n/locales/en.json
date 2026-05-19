@@ -1,6 +1,10 @@
 {
   "game": {
     "play": "Play",
+    "startingGame": "Starting game...",
+    "launchPreparing": "Preparing…",
+    "launchDownloading": "Downloading emulator core…",
+    "launchLoadingRom": "Loading ROM…",
     "search": "Search",
     "singlePlayer": "Single Player",
     "launchDate": "Launch date",
@@ -79,7 +83,9 @@
     "comingSoon": "Coming soon",
     "resetToDefault": "Reset to Default",
     "avatarAlt": "Avatar",
-    "coverAlt": "Cover"
+    "coverAlt": "Cover",
+    "error": "Error",
+    "close": "Close"
   },
   "hints": {
     "advance": "Advance",
@@ -192,7 +198,15 @@
       "noEmulators": "No emulators available for this platform.",
       "raCompatible": "RetroAchievements compatible",
       "prevEmulator": "Previous emulator",
-      "nextEmulator": "Next emulator"
+      "nextEmulator": "Next emulator",
+      "coreLabel": "Core",
+      "downloadCore": "Download core",
+      "coreDownloaded": "Core downloaded",
+      "downloading": "Downloading…",
+      "downloadError": "Download failed",
+      "removeCore": "Remove core",
+      "coreRequired": "EmulatorJS core required to play",
+      "emulatorjs": "EmulatorJS"
     },
     "help": {
       "retroachievements": {

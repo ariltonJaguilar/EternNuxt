@@ -8,6 +8,8 @@
  *  - resolveEmulator() → priority: saved → default → first
  */
 
+import { EJS_SUPPORTED_SYSTEMS, ejsUniqueId } from './useEmulatorJs'
+
 const EMU_PREFIX = 'etern:emulator:'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -17,6 +19,10 @@ export interface EmulatorInfo {
   uniqueId:       string
   isDefault:      boolean
   isRaCompatible: boolean
+  /** True for the synthetic EmulatorJS entry (runs in-app, no native launcher). */
+  isEmulatorJs?:  boolean
+  /** EmulatorJS core name (only set when `isEmulatorJs` is true). */
+  ejsCore?:       string
 }
 
 export interface SystemEmulators {
@@ -61,6 +67,23 @@ export async function loadEmulatorsForSystem(
         isDefault:      e.default === true,
         isRaCompatible: e.is_retroachievements_compatible === true,
       }))
+
+    // Inject the synthetic EmulatorJS option at the top of the list when
+    // this system is supported. It becomes the default (other defaults are
+    // demoted) since EmulatorJS works on every platform out-of-the-box.
+    const ejs = EJS_SUPPORTED_SYSTEMS[systemId]
+    if (ejs) {
+      for (const e of emulators) e.isDefault = false
+      emulators.unshift({
+        name:           ejs.label,
+        uniqueId:       ejsUniqueId(systemId),
+        isDefault:      true,
+        isRaCompatible: false,
+        isEmulatorJs:   true,
+        ejsCore:        ejs.core,
+      })
+    }
+
     if (emulators.length === 0) return null
     return {
       systemId,

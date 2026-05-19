@@ -9,6 +9,16 @@ import {
 } from '~/composables/useGameScraper'
 import { useMediaStorage } from '~/composables/useMediaStorage'
 import { useEmulator }     from '~/composables/useEmulator'
+import { useEmulatorJs, ejsCoreForSystem, isCoreCached, downloadCore } from '~/composables/useEmulatorJs'
+import {
+  loadEmulatorsForSystem,
+  getSelectedEmulatorId,
+  resolveEmulator,
+} from '~/composables/useEmulatorSettings'
+import { useRomFile }      from '~/composables/useRomFile'
+import { usePlatform }     from '~/composables/usePlatform'
+import { setPlaySession }  from '~/composables/usePlaySession'
+import { useAppToast }     from '~/composables/useAppToast'
 import { useFavorites }    from '~/composables/useFavorites'
 import { useBottomBar }    from '~/composables/useBottomBar'
 import { useInputManager } from '~/composables/useInputManager'
@@ -518,9 +528,89 @@ function toggleHomescreen() {
   fav.toggleGame(systemId.value, romName.value)
   menuOpen.value = false
 }
-function playGame() {
-  void emulator.launchRetroArch({ romPath: romName.value })
+// ── Play (EmulatorJS or external) ────────────────────────────────────────
+const romFile  = useRomFile()
+const platform = usePlatform()
+const isLaunching = ref(false)
+
+interface LaunchModal {
+  phase: 'preparing' | 'downloading' | 'loading-rom' | 'error'
+  progress?: number   // 0–100, only set during 'downloading'
+  errorMsg?: string
 }
+const launchModal = ref<LaunchModal | null>(null)
+
+function dismissLaunchModal() {
+  launchModal.value = null
+  isLaunching.value = false
+}
+
+async function playGame() {
+  if (isLaunching.value) return
+  if (!systemId.value || !romName.value) return
+
+  isLaunching.value = true
+  launchModal.value = { phase: 'preparing' }
+  try {
+    // Resolve the selected emulator for this system.
+    const platformKey = platform.platform.value === 'web' ? 'android' : platform.platform.value
+    const sys   = await loadEmulatorsForSystem(systemId.value, platformKey)
+    const saved = getSelectedEmulatorId(systemId.value)
+    const chosen = sys ? resolveEmulator(sys.emulators, saved) : null
+
+    const isEjs = chosen?.isEmulatorJs === true
+      || (!chosen && ejsCoreForSystem(systemId.value) !== null)
+
+    if (!isEjs) {
+      launchModal.value = null
+      void emulator.launchRetroArch({ romPath: romName.value })
+      return
+    }
+
+    const core = chosen?.ejsCore ?? ejsCoreForSystem(systemId.value)
+    if (!core) {
+      launchModal.value = { phase: 'error', errorMsg: 'This system is not supported by EmulatorJS.' }
+      return
+    }
+
+    // Download core if not already cached.
+    if (!(await isCoreCached(core))) {
+      launchModal.value = { phase: 'downloading', progress: 0 }
+      try {
+        await downloadCore(core, (p) => {
+          const pct = Math.round((p.loaded / Math.max(1, p.total)) * 100)
+          launchModal.value = { phase: 'downloading', progress: pct }
+        })
+      } catch (err) {
+        launchModal.value = { phase: 'error', errorMsg: err instanceof Error ? err.message : String(err) }
+        return
+      }
+    }
+
+    // Load ROM bytes from the user's roms folder (or Google Drive).
+    launchModal.value = { phase: 'loading-rom' }
+    const blob = await romFile.loadRomBlob(systemId.value, romName.value)
+    if (!blob) {
+      launchModal.value = { phase: 'error', errorMsg: 'ROM not found. Re-pick your ROMs folder in Settings.' }
+      return
+    }
+
+    setPlaySession({ systemId: systemId.value, core, romName: romName.value, romBlob: blob })
+    launchModal.value = null
+    await router.push('/play')
+  } catch (err) {
+    launchModal.value = { phase: 'error', errorMsg: err instanceof Error ? err.message : String(err) }
+  } finally {
+    // Only reset isLaunching if the modal was dismissed (not on error — user must dismiss)
+    if (!launchModal.value || launchModal.value.phase !== 'error') {
+      isLaunching.value = false
+    }
+  }
+}
+
+// Mark `useEmulatorJs` as used so tree-shaking keeps it available for the
+// /play page in any build mode. (No-op at runtime.)
+void useEmulatorJs
 async function doScrape() {
   if (!ss.isLoggedIn.value) {
     void router.push('/settings')
@@ -1822,6 +1912,41 @@ onBeforeUnmount(() => {
           <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
       </button>
+    </div>
+  </Teleport>
+
+  <!-- ══ Launch modal ══ -->
+  <Teleport to="body">
+    <div v-if="launchModal" class="launch-overlay" @click.self="launchModal?.phase === 'error' && dismissLaunchModal()">
+      <div class="launch-card">
+        <div v-if="launchModal.phase !== 'error'" class="launch-spinner" />
+        <svg v-else viewBox="0 0 24 24" fill="none" width="32" height="32" class="launch-error-icon">
+          <circle cx="12" cy="12" r="10" stroke="rgba(255,80,80,0.9)" stroke-width="2"/>
+          <path d="M8 8l8 8M16 8l-8 8" stroke="rgba(255,80,80,0.9)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+
+        <h2 class="launch-title">
+          {{ launchModal.phase === 'error' ? $t('common.error') : $t('game.startingGame') }}
+        </h2>
+
+        <p class="launch-subtitle">
+          <template v-if="launchModal.phase === 'preparing'">{{ $t('game.launchPreparing') }}</template>
+          <template v-else-if="launchModal.phase === 'downloading'">{{ $t('game.launchDownloading') }}</template>
+          <template v-else-if="launchModal.phase === 'loading-rom'">{{ $t('game.launchLoadingRom') }}</template>
+          <template v-else-if="launchModal.phase === 'error'">{{ launchModal.errorMsg }}</template>
+        </p>
+
+        <div v-if="launchModal.phase === 'downloading'" class="launch-progress">
+          <div class="launch-progress-track">
+            <div class="launch-progress-bar" :style="{ width: `${launchModal.progress ?? 0}%` }" />
+          </div>
+          <span class="launch-progress-pct">{{ launchModal.progress ?? 0 }}%</span>
+        </div>
+
+        <button v-if="launchModal.phase === 'error'" class="launch-dismiss" @click="dismissLaunchModal">
+          {{ $t('common.close') }}
+        </button>
+      </div>
     </div>
   </Teleport>
 </template>

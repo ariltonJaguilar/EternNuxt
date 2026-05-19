@@ -17,6 +17,7 @@ import {
   setSelectedEmulatorId,
   resolveEmulator,
 } from '~/composables/useEmulatorSettings'
+import { useEmulatorJs } from '~/composables/useEmulatorJs'
 
 const { t } = useI18n()
 
@@ -196,6 +197,66 @@ function nextEmulator(sys: SystemEmulators) {
 
 watch(activeNav, (nav) => {
   if (nav === 'emulators') void loadEmulators()
+})
+
+// ── EmulatorJS cores ─────────────────────────────────────────────────────
+const ejs = useEmulatorJs()
+
+/** Returns the EmulatorJS info for the currently selected emulator of a
+ *  system, or null if the user has picked a different (native) emulator. */
+function currentEjs(systemId: string): { core: string } | null {
+  const sys = emuSystems.value.find(s => s.systemId === systemId)
+  if (!sys) return null
+  const id = emuSelectedIds.value[systemId]
+  const emu = sys.emulators.find(e => e.uniqueId === id)
+  if (emu?.isEmulatorJs && emu.ejsCore) return { core: emu.ejsCore }
+  return null
+}
+
+function isCoreReady(core: string): boolean {
+  return ejs.cachedCores.value[core] === true
+}
+
+async function downloadCoreFor(systemId: string) {
+  const info = currentEjs(systemId)
+  if (!info) return
+  await ejs.ensureCore(info.core)
+}
+
+// Refresh cache status whenever the loaded systems list changes.
+watch(emuSystems, async (systems) => {
+  const cores = new Set<string>()
+  for (const sys of systems)
+    for (const e of sys.emulators)
+      if (e.isEmulatorJs && e.ejsCore) cores.add(e.ejsCore)
+  await ejs.refreshCacheStatus([...cores])
+})
+
+/**
+ * Flat ordered list of focusable rows in the emulators panel.
+ * Each system contributes 1 row (picker) + optionally 1 row (EJS download)
+ * when EmulatorJS is currently selected for that system.
+ */
+interface EmuFocusEntry { systemId: string; rowType: 'picker' | 'download' }
+const emuFocusMap = computed((): EmuFocusEntry[] => {
+  if (activeNav.value !== 'emulators') return []
+  const entries: EmuFocusEntry[] = []
+  for (const sys of emuSystems.value) {
+    entries.push({ systemId: sys.systemId, rowType: 'picker' })
+    if (currentEjs(sys.systemId)) entries.push({ systemId: sys.systemId, rowType: 'download' })
+  }
+  return entries
+})
+
+/** Lookup maps: systemId → contentFocusIdx for picker and download rows. */
+const emuRowIdx = computed(() => {
+  const picker: Record<string, number> = {}
+  const download: Record<string, number> = {}
+  emuFocusMap.value.forEach((entry, i) => {
+    if (entry.rowType === 'picker') picker[entry.systemId] = i
+    else download[entry.systemId] = i
+  })
+  return { picker, download }
 })
 
 // ── General: Region preference ─────────────────────────────────────────────
@@ -442,9 +503,18 @@ const contentItems = computed((): Array<{ activate: () => void; disabled?: boole
     return items
   }
   if (activeNav.value === 'emulators') {
-    return emuSystems.value.map(sys => ({
-      activate: () => nextEmulator(sys),
-    }))
+    return emuFocusMap.value.map(entry => {
+      const sys = emuSystems.value.find(s => s.systemId === entry.systemId)!
+      if (entry.rowType === 'picker') return { activate: () => nextEmulator(sys) }
+      // download/remove row
+      const ejsInfo = currentEjs(entry.systemId)
+      return {
+        activate: () => {
+          if (ejsInfo && isCoreReady(ejsInfo.core)) void ejs.removeCore(ejsInfo.core)
+          else void downloadCoreFor(entry.systemId)
+        },
+      }
+    })
   }
   return []
 })
@@ -513,8 +583,11 @@ function onKey(e: KeyboardEvent) {
         if (activeNav.value === 'general' && contentFocusIdx.value === regionFocusIdx.value) {
           prevRegion()
         } else if (activeNav.value === 'emulators') {
-          const sys = emuSystems.value[contentFocusIdx.value]
-          if (sys) prevEmulator(sys)
+          const entry = emuFocusMap.value[contentFocusIdx.value]
+          if (entry?.rowType === 'picker') {
+            const sys = emuSystems.value.find(s => s.systemId === entry.systemId)
+            if (sys) prevEmulator(sys)
+          }
         }
         break
       }
@@ -523,8 +596,11 @@ function onKey(e: KeyboardEvent) {
         if (activeNav.value === 'general' && contentFocusIdx.value === regionFocusIdx.value) {
           nextRegion()
         } else if (activeNav.value === 'emulators') {
-          const sys = emuSystems.value[contentFocusIdx.value]
-          if (sys) nextEmulator(sys)
+          const entry = emuFocusMap.value[contentFocusIdx.value]
+          if (entry?.rowType === 'picker') {
+            const sys = emuSystems.value.find(s => s.systemId === entry.systemId)
+            if (sys) nextEmulator(sys)
+          }
         }
         break
       }
@@ -589,13 +665,19 @@ watch(input.pressedButtons, (buttons) => {
       if (btn === 4 && activeNav.value === 'library') { prevLibTab(); break }
       if (btn === 5 && activeNav.value === 'library') { nextLibTab(); break }
       if (btn === 14 && activeNav.value === 'emulators') {
-        const sys = emuSystems.value[contentFocusIdx.value]
-        if (sys) prevEmulator(sys)
+        const entry = emuFocusMap.value[contentFocusIdx.value]
+        if (entry?.rowType === 'picker') {
+          const sys = emuSystems.value.find(s => s.systemId === entry.systemId)
+          if (sys) prevEmulator(sys)
+        }
         break
       }
       if (btn === 15 && activeNav.value === 'emulators') {
-        const sys = emuSystems.value[contentFocusIdx.value]
-        if (sys) nextEmulator(sys)
+        const entry = emuFocusMap.value[contentFocusIdx.value]
+        if (entry?.rowType === 'picker') {
+          const sys = emuSystems.value.find(s => s.systemId === entry.systemId)
+          if (sys) nextEmulator(sys)
+        }
         break
       }
     }
@@ -1227,7 +1309,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               <div class="st-row-divider" v-if="idx > 0" />
               <div
                 class="st-setting-row st-emu-row"
-                :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === idx }"
+                :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === emuRowIdx.picker[sys.systemId] }"
               >
                 <!-- System identity -->
                 <div class="st-emu-system">
@@ -1266,6 +1348,49 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                     @click.stop="nextEmulator(sys)"
                   >&#8250;</button>
                 </div>
+              </div>
+
+              <!-- EmulatorJS core download/status row -->
+              <div
+                v-if="currentEjs(sys.systemId)"
+                class="st-setting-row st-emu-ejs-row"
+                :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === emuRowIdx.download[sys.systemId] }"
+              >
+                <div class="st-emu-ejs-info">
+                  <span class="st-setting-sublabel">
+                    {{ $t('settings.emulators.coreLabel') }}:
+                    <code>{{ currentEjs(sys.systemId)!.core }}</code>
+                  </span>
+                  <span
+                    v-if="isCoreReady(currentEjs(sys.systemId)!.core)"
+                    class="st-emu-ejs-status st-emu-ejs-status--ok"
+                  >✓ {{ $t('settings.emulators.coreDownloaded') }}</span>
+                </div>
+
+                <button
+                  v-if="!isCoreReady(currentEjs(sys.systemId)!.core)"
+                  class="st-emu-ejs-btn"
+                  type="button"
+                  :disabled="ejs.isDownloading.value"
+                  @click.stop="downloadCoreFor(sys.systemId)"
+                >
+                  <template v-if="ejs.isDownloading.value && ejs.progress.value?.fileName?.includes(currentEjs(sys.systemId)!.core)">
+                    {{ $t('settings.emulators.downloading') }}
+                    {{ Math.round((ejs.progress.value.loaded / Math.max(1, ejs.progress.value.total)) * 100) }}%
+                  </template>
+                  <template v-else>
+                    {{ $t('settings.emulators.downloadCore') }}
+                  </template>
+                </button>
+
+                <button
+                  v-else
+                  class="st-emu-ejs-btn st-emu-ejs-btn--ghost"
+                  type="button"
+                  @click.stop="ejs.removeCore(currentEjs(sys.systemId)!.core)"
+                >
+                  {{ $t('settings.emulators.removeCore') }}
+                </button>
               </div>
             </template>
           </section>

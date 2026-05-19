@@ -2106,6 +2106,47 @@ body::before {
 /* ── Emulator settings ───────────────────────────────────────────────────── */
 .st-emu-row { flex-wrap: wrap; gap: 8px; align-items: center; }
 
+.st-emu-ejs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px 12px;
+  margin-top: -4px;
+}
+.st-emu-ejs-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.st-emu-ejs-info code {
+  font-size: 11px;
+  background: rgba(255,255,255,0.08);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.st-emu-ejs-status--ok {
+  font-size: 12px;
+  color: #6bd06b;
+}
+.st-emu-ejs-btn {
+  appearance: none;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.st-emu-ejs-btn:hover:not(:disabled) { background: rgba(255,255,255,0.14); }
+.st-emu-ejs-btn:disabled { opacity: 0.6; cursor: default; }
+.st-emu-ejs-btn--ghost { background: transparent; }
+
 .st-emu-system {
   display: flex;
   align-items: center;
@@ -5597,4 +5638,109 @@ right: 0;
   white-space: nowrap;
 }
 .gp-opt-reset-btn:hover { background: rgba(236,124,13,0.18); border-color: rgba(236,124,13,0.55); }
+
+/* ─── Launch modal (Starting game…) ──────────────────────────────────────── */
+.launch-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: rgba(0, 0, 0, 0.60);
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: launch-in 0.2s ease;
+}
+@keyframes launch-in { from { opacity: 0 } to { opacity: 1 } }
+
+.launch-card {
+  background: rgba(18, 18, 26, 0.80);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 24px;
+  padding: 32px 28px;
+  min-width: 260px;
+  max-width: 340px;
+  width: 90%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  text-align: center;
+  color: #fff;
+}
+
+.launch-spinner {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-top-color: rgba(255, 255, 255, 0.9);
+  animation: launch-spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes launch-spin { to { transform: rotate(360deg) } }
+
+.launch-error-icon { flex-shrink: 0; }
+
+.launch-title {
+  font-family: FractulLocal, InterLocal, ui-sans-serif, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+  color: #fff;
+}
+
+.launch-subtitle {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.launch-progress {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.launch-progress-track {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.launch-progress-bar {
+  height: 4px;
+  background: #fff;
+  border-radius: 2px;
+  transition: width 0.12s ease;
+  min-width: 4px;
+}
+
+.launch-progress-pct {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.launch-dismiss {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  padding: 9px 22px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.launch-dismiss:hover { background: rgba(255, 255, 255, 0.13); }
 
