@@ -1969,6 +1969,12 @@ body::before {
 .st-folder-clear-btn:hover  { background: rgba(239,68,68,0.22); }
 .st-folder-clear-btn:active { opacity: 0.7; }
 
+.st-folder-pick-btn.st-item--focused,
+.st-folder-clear-btn.st-item--focused {
+  outline: 1.5px solid var(--accentColor);
+  outline-offset: 3px;
+}
+
 /* ── Sections ─────────────────────────────────────────────────────────────── */
 .st-section {
   background: rgba(255,255,255,0.04);
@@ -2731,7 +2737,7 @@ body::before {
   padding: 0 14px;
   transition: border-color 0.15s;
 }
-.hs-field--focused  { border-color: #fff; }
+.hs-field--focused  { border-color: var(--accentColor); }
 .hs-field-icon      { color: #fff; flex-shrink: 0; opacity: 0.9; }
 .hs-field-input {
   flex: 1;
@@ -4118,7 +4124,7 @@ right: 0;
 .gp-add-btn:hover { background: rgba(255,255,255,0.18); }
 .gp-add-btn.gp-btn--focused,
 .gp-play-btn.gp-btn--focused {
-  outline: 2px solid rgba(255,255,255,0.75);
+  outline: 2px solid var(--accentColor);
   outline-offset: 2px;
 }
 
@@ -4536,7 +4542,7 @@ right: 0;
   color: rgba(255,255,255,0.85);
 }
 .gp-scrape-btn.gp-btn--focused {
-  outline: 2px solid rgba(255,255,255,0.75);
+  outline: 2px solid var(--accentColor);
   outline-offset: 2px;
 }
 /* ── No data ─────────────────────────────────────────────────────────────── */

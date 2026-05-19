@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useGameScraper, ssLangText } from '~/composables/useGameScraper'
+import { useMediaStorage }  from '~/composables/useMediaStorage'
 import { useFavorites }   from '~/composables/useFavorites'
 import { useEmulator }    from '~/composables/useEmulator'
 import { useInputManager } from '~/composables/useInputManager'
@@ -14,8 +15,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close:        []
-  openDetail:   []
-  achievements: []
+  openDetail:   [tab?: string]
+  startEdit:    []
 }>()
 
 // ── Data ─────────────────────────────────────────────────────────────────────
@@ -72,19 +73,34 @@ const gameDescription = computed(() =>
   ssLangText(scraped.value?.descriptions ?? []) || null,
 )
 
-// ── Hero video (2 s delay, same pattern as GameDetailDrawer) ─────────────────
+// ── Hero video — loaded from local storage only, never from SS API ────────────
+// mediaUrls contains raw screenscraper URLs; using them directly would trigger
+// live API calls. Instead we read the locally-cached blob (IndexedDB / folder).
 
-const videoUrl = computed(() =>
-  scraped.value?.mediaUrls?.['video'] || scraped.value?.mediaUrls?.['video-normalized'] || null
-)
-const showVideo = ref(false)
-const videoRef  = ref<HTMLVideoElement | null>(null)
+const mediaStorage = useMediaStorage()
+const showVideo  = ref(false)
+const videoRef   = ref<HTMLVideoElement | null>(null)
+const videoBlobUrl = ref<string | null>(null)
 let _videoTimer: ReturnType<typeof setTimeout> | null = null
 
-watch(videoUrl, (url) => {
-  if (_videoTimer) clearTimeout(_videoTimer)
+watch(() => scraped.value, async (data, _old, onCleanup) => {
+  // Cancel any pending timer and revoke the previous blob
+  if (_videoTimer) { clearTimeout(_videoTimer); _videoTimer = null }
   showVideo.value = false
-  if (url) {
+  if (videoBlobUrl.value) { URL.revokeObjectURL(videoBlobUrl.value); videoBlobUrl.value = null }
+
+  let cancelled = false
+  onCleanup(() => { cancelled = true })
+
+  if (!data?.allMediaItems) return
+  const item = data.allMediaItems.find(m => m.type === 'video' || m.type === 'video-normalized')
+  if (!item) return
+
+  const blob = await mediaStorage.readMedia(props.systemId, props.romName, item)
+  if (cancelled) return
+
+  if (blob) {
+    videoBlobUrl.value = blob
     _videoTimer = setTimeout(() => { showVideo.value = true }, 2000)
   }
 }, { immediate: true })
@@ -126,9 +142,9 @@ function activateFocused() {
   switch (focusedIndex.value) {
     case 0: playNow(); break
     case 1: toggleDropdown(); break          // "..." button
-    case 2: emit('openDetail'); break
-    case 3: emit('achievements'); break
-    case 4: break                            // ROM Settings — placeholder
+    case 2: emit('openDetail'); break                      // View in Library → overview
+    case 3: emit('openDetail', 'achievements'); break       // Achievements → achievements tab
+    case 4: emit('openDetail', 'option'); break             // ROM Settings → option tab
   }
 }
 
@@ -139,7 +155,7 @@ const dropdownFocusedIndex = ref(0)
 
 function activateDropdownItem(idx: number) {
   switch (idx) {
-    case 0: closeDropdown(); break           // Change position (placeholder)
+    case 0: emit('startEdit'); break         // Change position → edit mode
     case 1: removeFromHome(); break          // Remove from Homescreen
     case 2: scrapeGame(); break              // Scrape Game Info
   }
@@ -278,9 +294,9 @@ function removeFromHome() {
         >
           <Transition name="hgp-hero-video">
             <video
-              v-if="showVideo && videoUrl"
+              v-if="showVideo && videoBlobUrl"
               ref="videoRef"
-              :src="videoUrl"
+              :src="videoBlobUrl"
               class="hgp-hero-video"
               autoplay loop muted playsinline
             />
@@ -356,7 +372,7 @@ function removeFromHome() {
                   class="hgp-drop-item"
                   :class="{ 'hgp-drop-item--focused': dropdownFocusedIndex === 0 }"
                   @mouseenter="dropdownFocusedIndex = 0"
-                  @click.stop="closeDropdown"
+                  @click.stop="emit('startEdit')"
                 >
                   <img src="/game_menu/menu-changing-position.svg" class="hgp-drop-icon" width="16" height="16" alt="" />
                   Change position
@@ -399,7 +415,7 @@ function removeFromHome() {
           <button
             class="hgp-menu-item"
             :class="{ 'hgp-item-focused': focusedIndex === 3 }"
-            @click="emit('achievements')"
+            @click="emit('openDetail', 'achievements')"
             @mouseenter="focusedIndex = 3"
           >
             <img src="/game_menu/menu-trophy.svg" class="hgp-menu-icon" width="18" height="18" alt="" />
@@ -409,6 +425,7 @@ function removeFromHome() {
           <button
             class="hgp-menu-item"
             :class="{ 'hgp-item-focused': focusedIndex === 4 }"
+            @click="emit('openDetail', 'option')"
             @mouseenter="focusedIndex = 4"
           >
             <img src="/game_menu/menu-rom-settings.svg" class="hgp-menu-icon" width="18" height="18" alt="" />

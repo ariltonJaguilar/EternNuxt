@@ -343,6 +343,15 @@ watch(input.pressedButtons, (buttons) => {
   }
 })
 
+// ── Scroll to follow selector when content is focused ─────────────────────────
+const scrapeBtnRef = ref<HTMLElement | null>(null)
+watch(focusedEl, (el) => {
+  if (el !== 'content') return
+  nextTick(() => {
+    scrapeBtnRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  })
+})
+
 // ── Lifecycle ─────────────────────────────────────────────────────────────────
 onMounted(() => {
   const cached = scraper.getCached(systemId.value, romName.value)
@@ -350,6 +359,11 @@ onMounted(() => {
   void loadCachedVideos()
   window.addEventListener('keydown', onKey)
   document.addEventListener('click', onDocClick)
+  // Apply tab from URL query (e.g. opened from Achievements or ROM Settings)
+  const tabParam = route.query.tab as string
+  if (tabParam && (TABS as readonly string[]).includes(tabParam)) {
+    activeTab.value = tabParam as typeof TABS[number]
+  }
 })
 
 onBeforeUnmount(() => {
@@ -589,18 +603,30 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Rating block — shown to the right of the details card -->
-          <div v-if="rating !== null" class="gp-rating-block">
-            <div class="gp-rb-score">{{ rating!.toFixed(1) }}</div>
-            <div class="gp-rb-stars">
-              <svg v-for="i in 5" :key="i" viewBox="0 0 24 24" width="16" height="16" style="display:inline">
-                <path
-                  :fill="i <= Math.round(rating!) ? '#F59E0B' : 'rgba(255,255,255,0.18)'"
-                  d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"
-                />
-              </svg>
-            </div>
-            <div class="gp-rb-label">Community<br>Rating</div>
-            <div class="gp-rb-out">out of 5</div>
+          <div v-if="data" class="gp-rating-block">
+            <template v-if="rating !== null">
+              <div class="gp-rb-score">{{ rating!.toFixed(1) }}</div>
+              <div class="gp-rb-stars">
+                <svg v-for="i in 5" :key="i" viewBox="0 0 24 24" width="16" height="16" style="display:inline">
+                  <path
+                    :fill="i <= Math.round(rating!) ? '#F59E0B' : 'rgba(255,255,255,0.18)'"
+                    d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"
+                  />
+                </svg>
+              </div>
+              <div class="gp-rb-label">Community<br>Rating</div>
+              <div class="gp-rb-out">out of 5</div>
+            </template>
+            <template v-else>
+              <div class="gp-rb-score" style="opacity:0.3">—</div>
+              <div class="gp-rb-stars">
+                <svg v-for="i in 5" :key="i" viewBox="0 0 24 24" width="16" height="16" style="display:inline">
+                  <path fill="rgba(255,255,255,0.08)" d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z" />
+                </svg>
+              </div>
+              <div class="gp-rb-label" style="opacity:0.35">Community<br>Rating</div>
+              <div class="gp-rb-out" style="opacity:0.35">not rated</div>
+            </template>
           </div>
 
         </div><!-- /gp-details-row -->
@@ -616,7 +642,7 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Scrape / refresh game data -->
-        <button class="gp-scrape-btn" :class="{ 'gp-btn--focused': focusedEl === 'content' && activeTab === 'overview' }" @click="doScrape">
+        <button ref="scrapeBtnRef" class="gp-scrape-btn" :class="{ 'gp-btn--focused': focusedEl === 'content' && activeTab === 'overview' }" @click="doScrape">
           <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
             <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.5"/>
             <path d="m21 21-4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>

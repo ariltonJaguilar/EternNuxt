@@ -368,7 +368,6 @@ function onKey(e: KeyboardEvent) {
     }
   } else {
     switch (e.code) {
-      case 'ArrowLeft':
       case 'Escape':
         e.preventDefault()
         goBackMobile()
@@ -434,7 +433,7 @@ watch(input.pressedButtons, (buttons) => {
       }
       if (btn === 1) { void router.back(); break }
     } else {
-      if (btn === 1 || btn === 14) { goBackMobile(); break }
+      if (btn === 1) { goBackMobile(); break }
       if (btn === 0) {
         contentItems.value[contentFocusIdx.value]?.activate()
         break

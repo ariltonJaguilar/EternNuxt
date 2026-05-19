@@ -356,6 +356,33 @@ function openSelected() {
   if (item) panelGame.value = { ...item }
 }
 
+function openFromPanel(tab?: string) {
+  if (!panelGame.value) return
+  const q: Record<string, string> = {
+    system:  panelGame.value.systemId,
+    rom:     panelGame.value.romName,
+    sysname: panelGame.value.systemName,
+  }
+  if (tab) q.tab = tab
+  panelGame.value = null
+  void navigateTo({ path: '/game', query: q })
+}
+
+function startEditFromPanel() {
+  if (!panelGame.value) return
+  const globalIdx = allFavGames.value.findIndex(
+    g => g.systemId === panelGame.value!.systemId && g.romName === panelGame.value!.romName,
+  )
+  panelGame.value = null
+  if (globalIdx === -1) return
+  const targetPage = Math.floor(globalIdx / itemsPerPage.value)
+  page.value = targetPage
+  const localIdx = globalIdx - targetPage * itemsPerPage.value
+  selectedIndex.value = localIdx
+  editMode.value      = true
+  grabbedIndex.value  = localIdx
+}
+
 function openItem(i: number) {
   selectedIndex.value = i
   if (editMode.value) { grabDrop(i); return }
@@ -536,8 +563,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
         :system-name="panelGame.systemName"
         :rom-name="panelGame.romName"
         @close="panelGame = null"
-        @open-detail="navigateTo({ path: '/game', query: { system: panelGame!.systemId, rom: panelGame!.romName, sysname: panelGame!.systemName } }); panelGame = null"
-        @achievements="navigateTo('/achievements'); panelGame = null"
+        @open-detail="openFromPanel($event)"
+        @start-edit="startEditFromPanel()"
       />
     </Teleport>
 
