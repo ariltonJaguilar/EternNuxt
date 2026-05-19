@@ -54,6 +54,8 @@
     "help": "Help",
     "select": "Select",
     "open": "Open",
+    "play": "Play",
+    "fetchInfo": "Fetch Info",
     "addGame": "Add a Game",
     "editHomescreen": "Edit Homescreen",
     "exitEditMode": "Exit Edit Mode",

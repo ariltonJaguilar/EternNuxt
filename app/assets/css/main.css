@@ -4180,8 +4180,9 @@ right: 0;
   text-align: left;
   transition: background 0.12s;
 }
-.gp-ctx-item:hover      { background: rgba(255,255,255,0.08); }
-.gp-ctx-item--disabled  { opacity: 0.38; cursor: default; pointer-events: none; }
+.gp-ctx-item:hover,
+.gp-ctx-item--focused  { background: rgba(255,255,255,0.09); }
+.gp-ctx-item--disabled { opacity: 0.38; cursor: default; pointer-events: none; }
 .gp-ctx-chevron         { margin-left: auto; opacity: 0.45; }
 
 /* ── Tabs — achievements style ───────────────────────────────────────────── */
@@ -4675,7 +4676,10 @@ right: 0;
   overflow: hidden;
   position: relative;
   cursor: pointer;
-  background: rgba(255,255,255,0.04);
+  background: rgba(255,255,255,0.11);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,0.14);
   transition: opacity 0.15s;
 }
 .gp-media-cell:hover { opacity: 0.82; }
@@ -4685,6 +4689,9 @@ right: 0;
 }
 .gp-media-cell--portrait {
   flex: 0 0 calc(33.33% - 6px);
+}
+.gp-media-cell--video {
+  background: rgba(8,8,20,0.9);
 }
 .gp-media-cell--manual {
   display: flex;
@@ -4701,7 +4708,7 @@ right: 0;
 .gp-media-cell-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 

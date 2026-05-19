@@ -29,15 +29,18 @@ const input    = useInputManager()
 const { isRaLoggedIn } = useRetroAchievements()
 const ss           = useScreenscraper()
 const mediaStorage = useMediaStorage()
+const { t }        = useI18n()
 
 // ── Route params ─────────────────────────────────────────────────────────────
 const systemId   = computed(() => route.query.system  as string || '')
 const romName    = computed(() => route.query.rom     as string || '')
 const systemName = computed(() => route.query.sysname as string || '')
 
-// ── Bottom bar: no hints, no nav pill ────────────────────────────────────────
+// ── Bottom bar hints ─────────────────────────────────────────────────────────
 bar.setNavMenu(false)
-bar.setHints([])
+bar.setHints([
+  { action: 'confirm', label: t('hints.play'), side: 'right' },
+])
 
 // ── Game data ─────────────────────────────────────────────────────────────────
 const data = ref<ScrapedGameData | null>(null)
@@ -192,6 +195,7 @@ const flatMediaItems = computed(() => [
 ])
 
 // Per-section offsets into flatMediaItems
+const MEDIA_COLS       = 2 // columns per row in the media grid (for ↑/↓ navigation)
 const screenshotOffset = computed(() => mediaVideos.value.length)
 const artworkOffset    = computed(() => screenshotOffset.value + mediaScreenshots.value.length)
 const boxArtOffset     = computed(() => artworkOffset.value   + mediaArtwork.value.length)
@@ -299,7 +303,9 @@ watch(contentRef, (newEl, oldEl) => {
 })
 
 // ── Context menu ──────────────────────────────────────────────────────────────
-const menuOpen = ref(false)
+const menuOpen     = ref(false)
+const menuFocusIdx = ref(0)
+watch(menuOpen, (open) => { if (open) menuFocusIdx.value = 0 })
 function onAddClick(e: MouseEvent) {
   e.stopPropagation()
   menuOpen.value = !menuOpen.value
@@ -340,6 +346,14 @@ function onKey(e: KeyboardEvent) {
     return
   }
 
+  // Menu captures all navigation while open
+  if (menuOpen.value) {
+    e.preventDefault()
+    if (e.code === 'Escape') { menuOpen.value = false; return }
+    if (e.code === 'Enter' || e.code === 'Space') { toggleHomescreen(); return }
+    return
+  }
+
   switch (e.code) {
     case 'ArrowRight':
       e.preventDefault()
@@ -357,11 +371,20 @@ function onKey(e: KeyboardEvent) {
       break
     case 'ArrowDown':
       e.preventDefault()
-      if (focusedEl.value !== 'content') focusedEl.value = 'content'
+      if (focusedEl.value === 'content' && activeTab.value === 'media') {
+        mediaFocusIdx.value = Math.min(mediaFocusIdx.value + MEDIA_COLS, flatMediaItems.value.length - 1)
+      } else if (focusedEl.value !== 'content') {
+        focusedEl.value = 'content'
+      }
       break
     case 'ArrowUp':
       e.preventDefault()
-      if (focusedEl.value === 'content') focusedEl.value = 'play'
+      if (focusedEl.value === 'content' && activeTab.value === 'media') {
+        if (mediaFocusIdx.value < MEDIA_COLS) focusedEl.value = 'play'
+        else mediaFocusIdx.value -= MEDIA_COLS
+      } else if (focusedEl.value === 'content') {
+        focusedEl.value = 'play'
+      }
       break
     case 'Enter':
     case 'Space':
@@ -390,6 +413,12 @@ watch(input.pressedButtons, (buttons) => {
       if (btn === 15) { lightboxNext();  continue }
       continue
     }
+    // Menu intercepts all buttons while open
+    if (menuOpen.value) {
+      if (btn === 0) { toggleHomescreen(); continue }
+      if (btn === 1) { menuOpen.value = false; continue }
+      continue
+    }
     if (btn === 15) {
       if (focusedEl.value === 'content' && activeTab.value === 'media') {
         mediaFocusIdx.value = Math.min(mediaFocusIdx.value + 1, flatMediaItems.value.length - 1); continue
@@ -405,9 +434,16 @@ watch(input.pressedButtons, (buttons) => {
       if (focusedEl.value === 'play') { focusedEl.value = 'add'; continue }
     }
     if (btn === 13) {
+      if (focusedEl.value === 'content' && activeTab.value === 'media') {
+        mediaFocusIdx.value = Math.min(mediaFocusIdx.value + MEDIA_COLS, flatMediaItems.value.length - 1); continue
+      }
       if (focusedEl.value !== 'content') { focusedEl.value = 'content'; continue }
     }
     if (btn === 12) {
+      if (focusedEl.value === 'content' && activeTab.value === 'media') {
+        if (mediaFocusIdx.value < MEDIA_COLS) { focusedEl.value = 'play'; continue }
+        mediaFocusIdx.value -= MEDIA_COLS; continue
+      }
       if (focusedEl.value === 'content') { focusedEl.value = 'play'; continue }
     }
     if (btn === 0) {
@@ -427,9 +463,47 @@ const scrapeBtnRef = ref<HTMLElement | null>(null)
 watch(focusedEl, (el) => {
   if (el !== 'content') return
   nextTick(() => {
-    scrapeBtnRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    if (activeTab.value === 'media') {
+      document.querySelector<HTMLElement>(`[data-media-idx="${mediaFocusIdx.value}"]`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    } else {
+      scrapeBtnRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    }
   })
 })
+
+// Scroll focused media cell into view when selector moves
+watch(mediaFocusIdx, (idx) => {
+  if (activeTab.value !== 'media') return
+  nextTick(() => {
+    document.querySelector<HTMLElement>(`[data-media-idx="${idx}"]`)
+      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  })
+})
+
+// Dynamic bottom bar hints
+watch([lightboxOpen, menuOpen, focusedEl, activeTab], ([lb, menu, focused, tab]) => {
+  if (lb) {
+    bar.setHintsLive([{ action: 'cancel', label: t('hints.back'), side: 'left' }])
+    return
+  }
+  if (menu) {
+    bar.setHintsLive([
+      { action: 'cancel',  label: t('hints.back'),   side: 'left' },
+      { action: 'confirm', label: t('hints.select'), side: 'right' },
+    ])
+    return
+  }
+  if (focused === 'content' && tab === 'overview') {
+    bar.setHintsLive([{ action: 'confirm', label: t('hints.fetchInfo'), side: 'right' }])
+    return
+  }
+  if (focused === 'content' && tab === 'media') {
+    bar.setHintsLive([{ action: 'confirm', label: t('hints.open'), side: 'right' }])
+    return
+  }
+  bar.setHintsLive([{ action: 'confirm', label: t('hints.play'), side: 'right' }])
+}, { immediate: true })
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────────
 onMounted(() => {
@@ -510,7 +584,11 @@ onBeforeUnmount(() => {
 
       <!-- Context menu dropdown -->
       <div v-if="menuOpen" class="gp-ctx-menu" @click.stop>
-        <button class="gp-ctx-item" @click="toggleHomescreen">
+        <button class="gp-ctx-item"
+          :class="{ 'gp-ctx-item--focused': menuFocusIdx === 0 }"
+          @mouseenter="menuFocusIdx = 0"
+          @click="toggleHomescreen"
+        >
           <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
             <path d="M3 12l9-9 9 9v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -832,9 +910,11 @@ onBeforeUnmount(() => {
               <div
                 v-for="(item, i) in mediaVideos"
                 :key="i"
+                :data-media-idx="i"
                 class="gp-media-cell gp-media-cell--video"
                 :class="{ 'gp-media-cell--focused': focusedEl === 'content' && mediaFocusIdx === i }"
                 @click="openLightbox(i)"
+                @mouseenter="focusedEl = 'content'; mediaFocusIdx = i"
               >
                 <video
                   v-if="videoBlobUrls[item.url]"
@@ -866,9 +946,11 @@ onBeforeUnmount(() => {
               <div
                 v-for="(item, i) in mediaScreenshots"
                 :key="i"
+                :data-media-idx="screenshotOffset + i"
                 class="gp-media-cell"
                 :class="{ 'gp-media-cell--focused': focusedEl === 'content' && mediaFocusIdx === screenshotOffset + i }"
                 @click="openLightbox(screenshotOffset + i)"
+                @mouseenter="focusedEl = 'content'; mediaFocusIdx = screenshotOffset + i"
               >
                 <img :src="item.url" class="gp-media-cell-img" alt="" />
               </div>
@@ -882,9 +964,11 @@ onBeforeUnmount(() => {
               <div
                 v-for="(item, i) in mediaArtwork"
                 :key="i"
+                :data-media-idx="artworkOffset + i"
                 class="gp-media-cell"
                 :class="{ 'gp-media-cell--focused': focusedEl === 'content' && mediaFocusIdx === artworkOffset + i }"
                 @click="openLightbox(artworkOffset + i)"
+                @mouseenter="focusedEl = 'content'; mediaFocusIdx = artworkOffset + i"
               >
                 <img :src="item.url" class="gp-media-cell-img" alt="" />
               </div>
@@ -898,9 +982,11 @@ onBeforeUnmount(() => {
               <div
                 v-for="(item, i) in mediaBoxArt"
                 :key="i"
+                :data-media-idx="boxArtOffset + i"
                 class="gp-media-cell gp-media-cell--portrait"
                 :class="{ 'gp-media-cell--focused': focusedEl === 'content' && mediaFocusIdx === boxArtOffset + i }"
                 @click="openLightbox(boxArtOffset + i)"
+                @mouseenter="focusedEl = 'content'; mediaFocusIdx = boxArtOffset + i"
               >
                 <img :src="item.url" class="gp-media-cell-img" style="object-fit: contain; background: rgba(0,0,0,0.35);" alt="" />
               </div>
@@ -914,9 +1000,11 @@ onBeforeUnmount(() => {
               <div
                 v-for="(item, i) in mediaManuals"
                 :key="i"
+                :data-media-idx="manualOffset + i"
                 class="gp-media-cell gp-media-cell--manual"
                 :class="{ 'gp-media-cell--focused': focusedEl === 'content' && mediaFocusIdx === manualOffset + i }"
                 @click="openLightbox(manualOffset + i)"
+                @mouseenter="focusedEl = 'content'; mediaFocusIdx = manualOffset + i"
               >
                 <svg viewBox="0 0 24 24" fill="none" width="32" height="32">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
