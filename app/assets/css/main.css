@@ -2089,6 +2089,45 @@ body::before {
 }
 .st-reset-btn:hover { color: rgba(255,255,255,0.75); }
 
+/* ── Accordions (Help section) ───────────────────────────────────────────── */
+.st-accordion {
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.st-accordion:hover { border-color: rgba(255,255,255,0.18); }
+.st-accordion--open { border-color: rgba(255,255,255,0.18); }
+.st-accordion.nav-focused { outline: 2px solid var(--accentColor); outline-offset: 2px; }
+.st-accordion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.st-accordion-title {
+  font-family: FractulLocal, InterLocal, ui-sans-serif, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.st-accordion-chevron {
+  color: rgba(255,255,255,0.45);
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+.st-accordion-chevron--open { transform: rotate(180deg); }
+.st-accordion-body {
+  padding: 0 16px 16px;
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255,255,255,0.65);
+}
+
 /* ── Action buttons ──────────────────────────────────────────────────────── */
 .st-action-btn {
   display: inline-flex;

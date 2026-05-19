@@ -87,7 +87,41 @@
       "loggedAs": "Logged in as",
       "loginError": "Login failed. Check your credentials.",
       "createAccount": "Create account",
-      "togglePassword": "Toggle password visibility"
+      "togglePassword": "Toggle password visibility",
+      "apiKeyLabel": "API Key",
+      "apiKeyOptional": "optional",
+      "apiKeyPlaceholder": "Your RetroAchievements API Key",
+      "apiKeyDesc": "Provides access to leaderboards and improved achievement sync.",
+      "connectApiKey": "Connect",
+      "disconnectApiKey": "Disconnect",
+      "apiKeyConnected": "API Key connected",
+      "apiKeyConnectError": "Invalid or expired API Key"
+    },
+    "help": {
+      "retroachievements": {
+        "title": "RetroAchievements",
+        "body": "RetroAchievements is a free service that adds achievements to classic games. Create a free account at retroachievements.org and connect it in Settings → Accounts. Once logged in, Etern automatically tracks your progress across supported emulators. An API key is optional but enables leaderboard access and improved sync between sessions."
+      },
+      "emulators": {
+        "title": "Emulators",
+        "body": "Etern is a frontend — you still need emulators installed on your device. Each console requires its own emulator. Set the emulator path per system in Settings → Emulators. On Android, emulators must be installed separately via the Play Store or side-loaded. On iOS, emulation support depends on available apps."
+      },
+      "roms": {
+        "title": "ROMs & Game Files",
+        "body": "ROMs are digital backups of physical game media. You are responsible for complying with the copyright laws of your country. Etern does not distribute or download ROM files. Supported formats vary by system — most accept ZIP and 7Z archives in addition to native formats such as .nes, .sfc, .gba, and .iso."
+      },
+      "folders": {
+        "title": "Folder Structure",
+        "body": "Organize your ROMs in sub-folders named by system ID (e.g. /nes, /snes, /gba). Etern scans these folders and matches each file to metadata and artwork. Your ROM and BIOS folders can be configured in Settings → Library → Scanning. BIOS files required by some systems (like PlayStation) must be placed in the BIOS folder with the correct filename."
+      },
+      "platforms": {
+        "title": "Platform Support",
+        "body": "Etern runs on web browsers, Android, iOS, Windows, macOS, and Linux. Cloud sync via Google Drive is available across all platforms. Local file scanning works on Android, Windows, macOS, and Linux. Some features are restricted on iOS due to platform limitations — including direct filesystem access and certain background tasks."
+      },
+      "gettingHelp": {
+        "title": "Getting Help",
+        "body": "If something is not working, start by checking your folder paths and emulator setup. For RetroAchievements issues, verify your username and API key in Settings → Accounts. You can reach the community on our Discord server or open an issue on GitHub. Additional documentation is available at the Etern website."
+      }
     }
   },
   "achievements": {
@@ -113,7 +147,22 @@
     "pts": "{score} pts",
     "comingSoon": "Coming soon",
     "select": "Select",
-    "back": "Back"
+    "back": "Back",
+    "notLoggedIn": "Not connected",
+    "notLoggedInSubtitle": "Connect your RetroAchievements account to track your progress across supported games.",
+    "userLogin": "User Login",
+    "loginLabel": "Username",
+    "loginPlaceholder": "Your username",
+    "createAccount": "Create Account",
+    "login": "Login",
+    "loginError": "User not found. Check your username.",
+    "apiConnectTitle": "API Connect (optional)",
+    "apiKeyLabel": "API Key",
+    "apiKeyPlaceholder": "Your RetroAchievements API Key",
+    "connect": "Connect",
+    "connected": "API Key connected",
+    "disconnect": "Disconnect",
+    "connectError": "Invalid or expired API Key"
   },
   "systems": {
     "title": "Systems",

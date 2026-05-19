@@ -6,7 +6,7 @@ import { useBottomBar }   from '~/composables/useBottomBar'
 import HintGlyph from '~/components/HintGlyph.vue'
 import { usePlatform } from '~/composables/usePlatform'
 import { useScreenscraper, loginScreenscraper, logoutScreenscraper } from '~/composables/useScreenscraper'
-import { useRetroAchievements, loginRa, logoutRa } from '~/composables/useRetroAchievements'
+import { useRetroAchievements, loginRa, logoutRa, connectRaApiKey, disconnectRaApiKey } from '~/composables/useRetroAchievements'
 
 const { t } = useI18n()
 
@@ -167,6 +167,9 @@ const ra              = useRetroAchievements()
 const raUsernameInput = ref('')
 const raLoading       = ref(false)
 const raError         = ref('')
+const raApiKeyInput   = ref(ra.raStoredApiKey.value || '')
+const raApiLoading    = ref(false)
+const raApiError      = ref('')
 
 async function doRaLogin() {
   if (!raUsernameInput.value.trim()) return
@@ -186,6 +189,37 @@ function doRaLogout() {
   raError.value = ''
 }
 
+async function doRaConnect() {
+  if (!raApiKeyInput.value.trim()) return
+  raApiLoading.value = true
+  raApiError.value   = ''
+  const result = await connectRaApiKey(raApiKeyInput.value.trim())
+  raApiLoading.value = false
+  if (!result.success) raApiError.value = result.error ?? t('settings.accounts.apiKeyConnectError')
+}
+
+function doRaDisconnect() {
+  disconnectRaApiKey()
+  raApiKeyInput.value = ''
+  raApiError.value    = ''
+}
+
+// ── Help accordions ─────────────────────────────────────────────────────
+const HELP_TOPICS = [
+  'retroachievements',
+  'emulators',
+  'roms',
+  'folders',
+  'platforms',
+  'gettingHelp',
+] as const
+const openAccordions = ref<Set<number>>(new Set())
+function toggleAccordion(idx: number) {
+  const s = new Set(openAccordions.value)
+  s.has(idx) ? s.delete(idx) : s.add(idx)
+  openAccordions.value = s
+}
+
 // ── Content focus ───────────────────────────────────────────────────────────────
 const contentFocusIdx = ref(0)
 watch([activeNav, activeLibTab], () => { contentFocusIdx.value = 0 })
@@ -199,8 +233,10 @@ watch(contentFocusIdx, () => {
 })
 
 // Focus offset helpers for accounts panel
-const ssFocusCount  = computed(() => ss.isLoggedIn.value   ? 1 : 2)
-const raFocusOffset = computed(() => ssFocusCount.value)
+const ssFocusCount    = computed(() => ss.isLoggedIn.value   ? 1 : 2)
+const raFocusOffset   = computed(() => ssFocusCount.value)
+// API key item is always last in RA section (after login/logout items)
+const raApiFocusIdx   = computed(() => raFocusOffset.value + (ra.isRaLoggedIn.value ? 1 : 2))
 
 const contentItems = computed((): Array<{ activate: () => void; disabled?: boolean }> => {
   if (activeNav.value === 'general') {
@@ -227,7 +263,16 @@ const contentItems = computed((): Array<{ activate: () => void; disabled?: boole
       items.push({ activate: () => window.open('https://retroachievements.org/createaccount.php', '_blank', 'noopener,noreferrer') })
       items.push({ activate: () => { void doRaLogin() } })
     }
+    // API key connect/disconnect is always present in RA section
+    items.push(
+      ra.isRaApiConnected.value
+        ? { activate: () => doRaDisconnect() }
+        : { activate: () => { void doRaConnect() } }
+    )
     return items
+  }
+  if (activeNav.value === 'help') {
+    return HELP_TOPICS.map((_, idx) => ({ activate: () => toggleAccordion(idx) }))
   }
   if (activeNav.value === 'library' && activeLibTab.value === 'games') {
     return [
@@ -796,8 +841,103 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                 </button>
               </div>
             </template>
+
+            <!-- API Key section (always visible in RA) -->
+            <div class="st-row-divider" style="margin: 16px 0;" />
+            <div class="ra-section-header" style="font-size:14px; margin-bottom:8px;">
+              {{ $t('settings.accounts.apiKeyLabel') }}
+              <span style="font-size:12px; opacity:0.5; font-weight:400; margin-left:4px;">({{ $t('settings.accounts.apiKeyOptional') }})</span>
+            </div>
+            <p class="st-section-desc" style="margin-bottom:12px;">{{ $t('settings.accounts.apiKeyDesc') }}</p>
+
+            <template v-if="!ra.isRaApiConnected.value">
+              <div class="input-row">
+                <div class="input-field input-field--editable flex-1">
+                  <input
+                    id="settings-ra-apikey"
+                    class="input-text"
+                    type="text"
+                    v-model="raApiKeyInput"
+                    :placeholder="$t('settings.accounts.apiKeyPlaceholder')"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </div>
+              </div>
+              <div v-if="raApiError" class="ss-error-row" style="margin-top:10px; margin-bottom:6px;">
+                <span class="ss-error-circle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span>{{ raApiError }}</span>
+              </div>
+              <div class="flex justify-end mt-4">
+                <button
+                  type="button"
+                  class="browse-btn"
+                  :class="{ 'nav-focused': focusZone === 'content' && contentFocusIdx === raApiFocusIdx }"
+                  :disabled="raApiLoading"
+                  @click="doRaConnect"
+                >
+                  <span v-if="raApiLoading" class="st-btn-spinner" style="margin-right:6px;" />
+                  {{ $t('settings.accounts.connectApiKey') }}
+                </button>
+              </div>
+            </template>
+
+            <template v-else>
+              <div class="ss-success-row mb-2">
+                <span class="ss-success-circle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span>{{ $t('settings.accounts.apiKeyConnected') }}</span>
+              </div>
+              <div class="flex justify-end mt-4">
+                <button
+                  type="button"
+                  class="logout-btn"
+                  :class="{ 'nav-focused': focusZone === 'content' && contentFocusIdx === raApiFocusIdx }"
+                  @click="doRaDisconnect"
+                >
+                  {{ $t('settings.accounts.disconnectApiKey') }}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 17l5-5-5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </template>
           </section>
 
+        </div>
+      </template>
+
+      <!-- ══ Help section ══ -->
+      <template v-else-if="activeNav === 'help'">
+        <div class="st-panel-scroll" ref="panelScrollRef">
+          <section class="st-section">
+            <div class="st-section-header">
+              <h2 class="st-section-title">{{ $t('settings.nav.help') }}</h2>
+            </div>
+
+            <div
+              v-for="(topic, idx) in HELP_TOPICS"
+              :key="topic"
+              class="st-accordion"
+              :class="{ 'st-accordion--open': openAccordions.has(idx), 'nav-focused': focusZone === 'content' && contentFocusIdx === idx }"
+              @click="toggleAccordion(idx)"
+            >
+              <div class="st-accordion-header">
+                <span class="st-accordion-title">{{ $t('settings.help.' + topic + '.title') }}</span>
+                <svg
+                  class="st-accordion-chevron"
+                  :class="{ 'st-accordion-chevron--open': openAccordions.has(idx) }"
+                  viewBox="0 0 16 16" fill="none" width="16" height="16"
+                >
+                  <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div v-if="openAccordions.has(idx)" class="st-accordion-body">
+                {{ $t('settings.help.' + topic + '.body') }}
+              </div>
+            </div>
+          </section>
         </div>
       </template>
 
@@ -807,15 +947,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
       </div>
 
       <!-- Footer -->
-      <div class="st-footer">
-        <button class="st-reset-btn">
-          <svg viewBox="0 0 16 16" fill="none" width="14" height="14">
-            <path d="M2 8a6 6 0 1 0 1.1-3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-            <path d="M2 4v4h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          {{ $t('settings.resetToDefault') }}
-        </button>
-      </div>
+      
 
     </div><!-- /st-content -->
 

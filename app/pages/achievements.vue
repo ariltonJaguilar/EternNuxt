@@ -24,6 +24,119 @@
     <!-- ══ Retroachievements tab ══ -->
     <div v-if="activeTab === 'retro'" class="ach-retro">
 
+      <!-- ── NOT LOGGED IN ── -->
+      <template v-if="!ra.isRaLoggedIn.value">
+        <h2 class="step-title" style="margin-bottom:8px;">{{ $t('achievements.notLoggedIn') }}</h2>
+        <p class="step-subtitle" style="margin-bottom:32px;">{{ $t('achievements.notLoggedInSubtitle') }}</p>
+
+        <div class="flex flex-col md:flex-row gap-6">
+          <!-- LEFT — User Login -->
+          <div class="flex-1 min-w-0">
+            <div class="ra-section-header">{{ $t('achievements.userLogin') }}</div>
+
+            <label class="folder-label" for="ach-ra-username">{{ $t('achievements.loginLabel') }}</label>
+            <div class="input-row mt-2">
+              <div class="input-field input-field--editable flex-1">
+                <input
+                  id="ach-ra-username"
+                  class="input-text"
+                  type="text"
+                  v-model="achRaUsername"
+                  :placeholder="$t('achievements.loginPlaceholder')"
+                  autocomplete="username"
+                  spellcheck="false"
+                  @keydown.enter="doAchRaLogin"
+                />
+              </div>
+            </div>
+
+            <div v-if="achRaError" class="ss-error-row" style="margin-top:10px; margin-bottom:6px;">
+              <span class="ss-error-circle" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span>{{ achRaError }}</span>
+            </div>
+
+            <div class="flex gap-3 items-center mt-4">
+              <a
+                href="https://retroachievements.org/createaccount.php"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-sm-outline"
+              >
+                {{ $t('achievements.createAccount') }}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><polyline points="15 3 21 3 21 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="10" y1="14" x2="21" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+              <button
+                type="button"
+                class="browse-btn"
+                :disabled="achRaLoading"
+                @click="doAchRaLogin"
+              >
+                <span v-if="achRaLoading" class="st-btn-spinner" style="margin-right:6px;" />
+                {{ $t('achievements.login') }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Vertical divider -->
+          <div class="ra-col-divider" />
+
+          <!-- RIGHT — API Connect -->
+          <div class="flex-1 min-w-0">
+            <div class="ra-section-header">{{ $t('achievements.apiConnectTitle') }}</div>
+
+            <template v-if="!ra.isRaApiConnected.value">
+              <label class="folder-label" for="ach-ra-apikey">{{ $t('achievements.apiKeyLabel') }}</label>
+              <div class="input-row mt-2">
+                <div class="input-field input-field--editable flex-1">
+                  <input
+                    id="ach-ra-apikey"
+                    class="input-text"
+                    type="text"
+                    v-model="achRaApiKey"
+                    :placeholder="$t('achievements.apiKeyPlaceholder')"
+                    autocomplete="off"
+                    spellcheck="false"
+                    @keydown.enter="doAchRaConnect"
+                  />
+                </div>
+              </div>
+              <div v-if="achRaApiError" class="ss-error-row" style="margin-top:10px; margin-bottom:6px;">
+                <span class="ss-error-circle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span>{{ achRaApiError }}</span>
+              </div>
+              <div class="flex justify-end mt-4">
+                <button type="button" class="browse-btn" :disabled="achRaApiLoading" @click="doAchRaConnect">
+                  <span v-if="achRaApiLoading" class="st-btn-spinner" style="margin-right:6px;" />
+                  {{ $t('achievements.connect') }}
+                </button>
+              </div>
+            </template>
+
+            <template v-else>
+              <div class="ss-success-row mb-2">
+                <span class="ss-success-circle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span>{{ $t('achievements.connected') }}</span>
+              </div>
+              <div class="flex justify-end mt-4">
+                <button type="button" class="logout-btn" @click="doAchRaDisconnect">
+                  {{ $t('achievements.disconnect') }}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 17l5-5-5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </template>
+          </div>
+        </div>
+      </template>
+
+      <!-- ── LOGGED IN ── -->
+      <template v-if="ra.isRaLoggedIn.value">
+
       <!-- Info row: user · softcore score · hardcore score · recent game -->
       <div class="ach-info-row">
 
@@ -154,7 +267,9 @@
             </div>
           </div>
         </div>
-      </div>
+      </div><!-- /ach-games-grid container -->
+
+      </template><!-- /logged-in -->
 
     </div><!-- /ach-retro -->
 
@@ -172,7 +287,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
-import { useRetroAchievements, type RaRecentGame } from '~/composables/useRetroAchievements'
+import { useRetroAchievements, loginRa, connectRaApiKey, disconnectRaApiKey, type RaRecentGame } from '~/composables/useRetroAchievements'
 import { useBottomBar }    from '~/composables/useBottomBar'
 import { useInputManager } from '~/composables/useInputManager'
 import HintGlyph from '~/components/HintGlyph.vue'
@@ -183,10 +298,48 @@ const ra    = useRetroAchievements()
 const bar   = useBottomBar()
 const input = useInputManager()
 
+// ── RA login form (shown when not logged in) ──────────────────────────────────
+const achRaUsername   = ref('')
+const achRaLoading    = ref(false)
+const achRaError      = ref('')
+const achRaApiKey     = ref(ra.raStoredApiKey.value || '')
+const achRaApiLoading = ref(false)
+const achRaApiError   = ref('')
+
+async function doAchRaLogin() {
+  if (!achRaUsername.value.trim()) return
+  achRaLoading.value = true
+  achRaError.value   = ''
+  const result = await loginRa(achRaUsername.value.trim())
+  achRaLoading.value = false
+  if (result.success) {
+    achRaUsername.value = ''
+    loadingRecent.value = true
+    recentGames.value = await ra.fetchRecentlyPlayedGames(100)
+    loadingRecent.value = false
+  } else {
+    achRaError.value = result.error ?? t('achievements.loginError')
+  }
+}
+
+async function doAchRaConnect() {
+  if (!achRaApiKey.value.trim()) return
+  achRaApiLoading.value = true
+  achRaApiError.value   = ''
+  const result = await connectRaApiKey(achRaApiKey.value.trim())
+  achRaApiLoading.value = false
+  if (!result.success) achRaApiError.value = result.error ?? t('achievements.connectError')
+}
+
+function doAchRaDisconnect() {
+  disconnectRaApiKey()
+  achRaApiKey.value   = ''
+  achRaApiError.value = ''
+}
+
 bar.setNavMenu(true)
 bar.setHints([
   { action: 'confirm', label: t('hints.select'), side: 'right' },
-  { action: 'cancel',  label: t('hints.back'),   side: 'right' },
 ])
 
 // ── Tabs ──────────────────────────────────────────────────────────────────────
