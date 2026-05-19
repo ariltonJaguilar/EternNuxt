@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useRouter }     from 'vue-router'
 import { useRomScanner } from '~/composables/useRomScanner'
-import { useFavorites } from '~/composables/useFavorites'
+import { useFavorites }  from '~/composables/useFavorites'
 import { useGameScraper } from '~/composables/useGameScraper'
 
+const router  = useRouter()
 const scanner = useRomScanner()
 const scraper = useGameScraper()
 
@@ -39,16 +41,17 @@ async function toggleExpand(systemId: string) {
   }
 }
 
-// ── Game detail drawer ────────────────────────────────────────────────────────
-
-const openGame = ref<{ systemId: string; systemName: string; romName: string } | null>(null)
+// ── Game detail navigation ───────────────────────────────────────────────────
 
 function openDetail(systemId: string, systemName: string, romName: string) {
-  openGame.value = { systemId, systemName, romName }
-}
-
-function closeDetail() {
-  openGame.value = null
+  void router.push({
+    path: '/game',
+    query: {
+      system:  systemId,
+      rom:     romName,
+      sysname: systemName,
+    },
+  })
 }
 
 async function scrapeGame(systemId: string, romName: string) {
@@ -162,14 +165,5 @@ async function scrapeGame(systemId: string, romName: string) {
     </div>
   </main>
 
-  <!-- Game detail drawer (portal to body via Teleport) -->
-  <Teleport to="body">
-    <GameDetailDrawer
-      v-if="openGame"
-      :system-id="openGame.systemId"
-      :system-name="openGame.systemName"
-      :rom-name="openGame.romName"
-      @close="closeDetail"
-    />
-  </Teleport>
+
 </template>

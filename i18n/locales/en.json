@@ -1,4 +1,26 @@
 {
+  "game": {
+    "play": "Play",
+    "search": "Search",
+    "singlePlayer": "Single Player",
+    "launchDate": "Launch date",
+    "platform": "Platform",
+    "viewMore": "View More ({count})",
+    "noData": "No game data available yet",
+    "tabs": {
+      "overview": "Overview",
+      "achievements": "Achievements",
+      "media": "Photos & Media",
+      "community": "Community",
+      "option": "Option"
+    },
+    "menu": {
+      "addToHomescreen": "Add to Homescreen",
+      "removeFromHomescreen": "Remove from Homescreen",
+      "addToCollection": "Add to Collection",
+      "romSettings": "ROM Settings"
+    }
+  },
   "common": {
     "back": "Back",
     "on": "On",
