@@ -1828,7 +1828,10 @@ body::before {
   flex-shrink: 0;
 }
 .st-back-btn:hover { background: rgba(255,255,255,0.13); }
-@media (min-width: 768px) { .st-back-btn { display: none; } }
+@media (min-width: 768px) {
+  .st-back-btn { display: none; }
+  .st-content-topbar { display: none; }
+}
 
 .st-content-heading { display: flex; flex-direction: column; gap: 1px; }
 .st-content-title {
