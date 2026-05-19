@@ -48,11 +48,14 @@ const coverUrl = computed(() =>
   scraped.value?.mediaUrls?.['box-2D'] ?? null,
 )
 
-// Hero art: fanart → screenshot → mix → box-2D as last resort
+// Hero art: artwork (fanart → mix) → screenshot → box-2D as last resort
 const heroUrl = computed(() =>
   scraped.value?.mediaUrls?.['fanart']
-  ?? scraped.value?.mediaUrls?.['ss']
   ?? scraped.value?.mediaUrls?.['mixrbv2']
+  ?? scraped.value?.mediaUrls?.['mixrbv1']
+  ?? scraped.value?.mediaUrls?.['ss']
+  ?? scraped.value?.mediaUrls?.['ss-reg']
+  ?? scraped.value?.mediaUrls?.['sstitle']
   ?? scraped.value?.mediaUrls?.['box-2D']
   ?? null,
 )

@@ -485,9 +485,11 @@ export async function fetchAchievementComments(achId: string): Promise<RaComment
   if (!apiKey) return []
   try {
     const url = `${RA_BASE}/API_GetComments.php?t=2&i=${achId}&y=${encodeURIComponent(apiKey)}&c=500`
+    try { console.log('[RA] fetchAchievementComments URL:', url) } catch {}
     const res = await fetch(url)
-    if (!res.ok) return []
+    if (!res.ok) { console.warn('[RA] fetchAchievementComments non-OK:', res.status); return [] }
     const data = await res.json()
+    try { console.log('[RA] fetchAchievementComments raw data:', data) } catch {}
     const results: any[] = Array.isArray(data) ? data : (data?.Results ?? [])
     return results
       .filter((c: any) => String(c.User ?? '').toLowerCase() !== 'server')
@@ -497,7 +499,7 @@ export async function fetchAchievementComments(achId: string): Promise<RaComment
         submitted: String(c.Submitted ?? ''),
       }))
       .sort((a, b) => new Date(b.submitted).getTime() - new Date(a.submitted).getTime())
-  } catch { return [] }
+  } catch (e) { console.error('[RA] fetchAchievementComments error:', e); return [] }
 }
 
 export function useRetroAchievements() {

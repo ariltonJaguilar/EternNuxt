@@ -13,7 +13,22 @@
       "leaderboards": "Leaderboards",
       "media": "Photos & Media",
       "community": "Community",
-      "option": "Option"
+      "option": "Options"
+    },
+    "options": {
+      "artwork": "Artwork",
+      "data": "Game Data",
+      "customCover": "Custom Cover",
+      "coverSub": "Replace the box art used across the app",
+      "customHero": "Custom Hero Art",
+      "heroSub": "Replace the banner shown at the top of this page",
+      "customSet": "Custom image active",
+      "choose": "Choose",
+      "reset": "Restore",
+      "scrapeTitle": "Scrape Game Data",
+      "scrapeSub": "Re-fetch artwork, metadata and media from Screenscraper",
+      "scrapeNoLogin": "Connect Screenscraper in Settings to use this",
+      "run": "Run"
     },
     "menu": {
       "addToHomescreen": "Add to Homescreen",

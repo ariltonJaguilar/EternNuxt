@@ -97,11 +97,11 @@ const families = computed<string[]>(() =>
 
 // ── Media ─────────────────────────────────────────────────────────────────────
 const heroImg = computed(() =>
+  ssMedia(data.value, 'fanart') ||
   ssMedia(data.value, 'mixrbv2') ||
-  ssMedia(data.value, 'mixrbv1') ||
-  ssMedia(data.value, 'fanart'),
+  ssMedia(data.value, 'mixrbv1'),
 )
-const boxArtUrl = computed(() => ssMedia(data.value, 'box-2D'))
+const boxArtUrl = computed(() => customCoverUrl.value || ssMedia(data.value, 'box-2D'))
 const allScreenshots = computed<string[]>(() =>
   (data.value?.allMediaItems ?? [])
     .filter(m => m.type === 'ss' || m.type === 'ss-reg' || m.type === 'sstitle')
@@ -110,8 +110,8 @@ const allScreenshots = computed<string[]>(() =>
 const mainScreenshot   = computed(() => allScreenshots.value[0] || '')
 const thumbScreenshots = computed(() => allScreenshots.value.slice(1, 3))
 
-// Hero: prefer mix image, fall back to first screenshot
-const pageHeroImg = computed(() => heroImg.value || mainScreenshot.value)
+// Hero: fanart → mix v2 → mix v1 → screenshot
+const pageHeroImg = computed(() => customHeroUrl.value || heroImg.value || mainScreenshot.value)
 
 // ── Tags ──────────────────────────────────────────────────────────────────────
 const tags = computed(() => {
@@ -295,6 +295,7 @@ const _achCommentsCache  = new Map<string, RaComment[]>()
 
 async function openAchDetail(ach: RaAchievement) {
   achSelectedAch.value = ach
+  // Only use cache if we actually got comments before (don't cache empty — could be a transient error)
   if (_achCommentsCache.has(ach.id)) {
     achComments.value = _achCommentsCache.get(ach.id)!
     return
@@ -302,7 +303,9 @@ async function openAchDetail(ach: RaAchievement) {
   achCommentsLoading.value = true
   achComments.value = []
   const comments = await fetchAchievementComments(ach.id)
-  _achCommentsCache.set(ach.id, comments)
+  console.log('[RA] achievement comments for', ach.id, ':', comments.length, comments)
+  // Only cache if we got results — lets the user retry on transient failures
+  if (comments.length > 0) _achCommentsCache.set(ach.id, comments)
   achComments.value = comments
   achCommentsLoading.value = false
 }
@@ -317,6 +320,7 @@ watch(activeTab, (tab) => {
   if (tab === 'leaderboards') { lbFocusIdx.value = 0; void loadLeaderboards() }
   if (tab === 'community')    { cmFocusIdx.value = 0; void loadComments() }
   if (tab === 'media') { mediaFocusIdx.value = 0; void loadCachedManuals() }
+  if (tab === 'option') { optFocusIdx.value = 0 }
 })
 
 function prevTab() {
@@ -419,6 +423,72 @@ async function loadComments() {
   }
 }
 
+// ── Options tab ─────────────────────────────────────────────────────────────
+const optFocusIdx = ref(0)
+const OPT_COUNT = 3
+
+const _customCoverKey = computed(() => `etern:customCover:${systemId.value}:${romName.value}`)
+const _customHeroKey  = computed(() => `etern:customHero:${systemId.value}:${romName.value}`)
+const customCoverUrl  = ref<string | null>(null)
+const customHeroUrl   = ref<string | null>(null)
+
+function _loadCustomImages() {
+  try {
+    customCoverUrl.value = localStorage.getItem(_customCoverKey.value) || null
+    customHeroUrl.value  = localStorage.getItem(_customHeroKey.value)  || null
+  } catch { /* storage unavailable */ }
+}
+onMounted(_loadCustomImages)
+watch([systemId, romName], _loadCustomImages)
+
+const customCoverInput = ref<HTMLInputElement | null>(null)
+const customHeroInput  = ref<HTMLInputElement | null>(null)
+const coverPickBtnRef  = ref<HTMLElement | null>(null)
+const heroPickBtnRef   = ref<HTMLElement | null>(null)
+const optScrapeRef     = ref<HTMLElement | null>(null)
+
+async function _readImageAsDataUrl(file: File): Promise<string | null> {
+  if (file.size > 3_000_000) {
+    useAppToast().show('Image too large', 'Please use an image under 3 MB', 3000)
+    return null
+  }
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.onload  = () => resolve(reader.result as string)
+    reader.onerror = () => resolve(null)
+    reader.readAsDataURL(file)
+  })
+}
+
+async function onCoverFilePicked(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  const dataUrl = await _readImageAsDataUrl(file)
+  if (!dataUrl) return
+  try { localStorage.setItem(_customCoverKey.value, dataUrl) } catch { useAppToast().show('Storage error', 'Could not save image', 2000); return }
+  customCoverUrl.value = dataUrl
+  if (customCoverInput.value) customCoverInput.value.value = ''
+}
+
+async function onHeroFilePicked(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  const dataUrl = await _readImageAsDataUrl(file)
+  if (!dataUrl) return
+  try { localStorage.setItem(_customHeroKey.value, dataUrl) } catch { useAppToast().show('Storage error', 'Could not save image', 2000); return }
+  customHeroUrl.value = dataUrl
+  if (customHeroInput.value) customHeroInput.value.value = ''
+}
+
+function clearCustomCover() {
+  try { localStorage.removeItem(_customCoverKey.value) } catch { /* */ }
+  customCoverUrl.value = null
+}
+function clearCustomHero() {
+  try { localStorage.removeItem(_customHeroKey.value) } catch { /* */ }
+  customHeroUrl.value = null
+}
+
 // ── Context menu ──────────────────────────────────────────────────────────────
 const menuOpen     = ref(false)
 const menuFocusIdx = ref(0)
@@ -496,6 +566,8 @@ function onKey(e: KeyboardEvent) {
         lbFocusIdx.value = Math.min(lbFocusIdx.value + 1, lbBoards.value.length - 1)
       } else if (focusedEl.value === 'content' && activeTab.value === 'community') {
         cmFocusIdx.value = Math.min(cmFocusIdx.value + 1, cmComments.value.length - 1)
+      } else if (focusedEl.value === 'content' && activeTab.value === 'option') {
+        optFocusIdx.value = Math.min(optFocusIdx.value + 1, OPT_COUNT - 1)
       } else if (focusedEl.value !== 'content') {
         focusedEl.value = 'content'
       }
@@ -514,6 +586,9 @@ function onKey(e: KeyboardEvent) {
       } else if (focusedEl.value === 'content' && activeTab.value === 'community') {
         if (cmFocusIdx.value === 0) focusedEl.value = 'play'
         else cmFocusIdx.value--
+      } else if (focusedEl.value === 'content' && activeTab.value === 'option') {
+        if (optFocusIdx.value === 0) focusedEl.value = 'play'
+        else optFocusIdx.value--
       } else if (focusedEl.value === 'content') {
         focusedEl.value = 'play'
       }
@@ -530,6 +605,12 @@ function onKey(e: KeyboardEvent) {
       if (focusedEl.value === 'content' && activeTab.value === 'media') { openLightbox(mediaFocusIdx.value); break }
       if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value && lbBoards.value[lbFocusIdx.value]) {
         openLeaderboard(lbBoards.value[lbFocusIdx.value]!); break
+      }
+      if (focusedEl.value === 'content' && activeTab.value === 'option') {
+        if (optFocusIdx.value === 0) coverPickBtnRef.value?.click()
+        else if (optFocusIdx.value === 1) heroPickBtnRef.value?.click()
+        else if (optFocusIdx.value === 2) { void doScrape() }
+        break
       }
       break
     case 'KeyQ':   e.preventDefault(); prevTab(); break
@@ -589,6 +670,9 @@ watch(input.pressedButtons, (buttons) => {
       if (focusedEl.value === 'content' && activeTab.value === 'community') {
         cmFocusIdx.value = Math.min(cmFocusIdx.value + 1, cmComments.value.length - 1); continue
       }
+      if (focusedEl.value === 'content' && activeTab.value === 'option') {
+        optFocusIdx.value = Math.min(optFocusIdx.value + 1, OPT_COUNT - 1); continue
+      }
       if (focusedEl.value !== 'content') { focusedEl.value = 'content'; continue }
     }
     if (btn === 12) {
@@ -608,6 +692,10 @@ watch(input.pressedButtons, (buttons) => {
         if (cmFocusIdx.value === 0) { focusedEl.value = 'play'; continue }
         cmFocusIdx.value--; continue
       }
+      if (focusedEl.value === 'content' && activeTab.value === 'option') {
+        if (optFocusIdx.value === 0) { focusedEl.value = 'play'; continue }
+        optFocusIdx.value--; continue
+      }
       if (focusedEl.value === 'content') { focusedEl.value = 'play'; continue }
     }
     if (btn === 0) {
@@ -620,6 +708,12 @@ watch(input.pressedButtons, (buttons) => {
       if (focusedEl.value === 'content' && activeTab.value === 'media') { openLightbox(mediaFocusIdx.value); continue }
       if (focusedEl.value === 'content' && activeTab.value === 'leaderboards' && !lbSelectedBoard.value && lbBoards.value[lbFocusIdx.value]) {
         openLeaderboard(lbBoards.value[lbFocusIdx.value]!); continue
+      }
+      if (focusedEl.value === 'content' && activeTab.value === 'option') {
+        if (optFocusIdx.value === 0) coverPickBtnRef.value?.click()
+        else if (optFocusIdx.value === 1) heroPickBtnRef.value?.click()
+        else if (optFocusIdx.value === 2) void doScrape()
+        continue
       }
     }
     if (btn === 4) prevTab()
@@ -648,6 +742,9 @@ watch(focusedEl, (el) => {
         ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     } else if (activeTab.value === 'community') {
       document.querySelector<HTMLElement>(`[data-cm-idx="${cmFocusIdx.value}"]`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    } else if (activeTab.value === 'option') {
+      document.querySelector<HTMLElement>(`[data-opt-idx="${optFocusIdx.value}"]`)
         ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     } else {
       scrapeBtnRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -691,6 +788,15 @@ watch(cmFocusIdx, (idx) => {
   })
 })
 
+// Scroll focused option item into view when selector moves
+watch(optFocusIdx, (idx) => {
+  if (activeTab.value !== 'option') return
+  nextTick(() => {
+    document.querySelector<HTMLElement>(`[data-opt-idx="${idx}"]`)
+      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  })
+})
+
 // Dynamic bottom bar hints
 watch([lightboxOpen, menuOpen, achSelectedAch, lbSelectedBoard, focusedEl, activeTab], ([lb, menu, achBoard, lbBoard, focused, tab]) => {
   if (lb || achBoard || lbBoard) {
@@ -722,6 +828,10 @@ watch([lightboxOpen, menuOpen, achSelectedAch, lbSelectedBoard, focusedEl, activ
   }
   if (focused === 'content' && tab === 'community') {
     bar.setHintsLive([])
+    return
+  }
+  if (focused === 'content' && tab === 'option') {
+    bar.setHintsLive([{ action: 'confirm', label: t('hints.select'), side: 'right' }])
     return
   }
   bar.setHintsLive([{ action: 'confirm', label: t('hints.play'), side: 'right' }])
@@ -1492,6 +1602,145 @@ onBeforeUnmount(() => {
         </template>
 
       </template><!-- /community tab -->
+
+      <!-- ══ Options tab ══ -->
+      <template v-else-if="activeTab === 'option'">
+
+        <!-- Hidden file inputs -->
+        <input ref="customCoverInput" type="file" accept="image/*" class="gp-opt-hidden-input" @change="onCoverFilePicked" />
+        <input ref="customHeroInput"  type="file" accept="image/*" class="gp-opt-hidden-input" @change="onHeroFilePicked" />
+
+        <!-- Custom cover -->
+        <p class="gp-opt-section-label">{{ $t('game.options.artwork') }}</p>
+
+        <div
+          :data-opt-idx="0"
+          class="gp-opt-item"
+          :class="{ 'gp-opt-item--focused': focusedEl === 'content' && optFocusIdx === 0 }"
+          @mouseenter="focusedEl = 'content'; optFocusIdx = 0"
+          @click="coverPickBtnRef?.click()"
+        >
+          <div class="gp-opt-thumb-wrap">
+            <img v-if="customCoverUrl" :src="customCoverUrl" class="gp-opt-thumb" alt="" />
+            <img v-else-if="boxArtUrl" :src="boxArtUrl" class="gp-opt-thumb gp-opt-thumb--default" alt="" />
+            <div v-else class="gp-opt-thumb gp-opt-thumb--empty">
+              <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+                <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5" opacity=".4"/>
+                <path d="m3 16 5-5 4 4 3-3 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".4"/>
+              </svg>
+            </div>
+            <div v-if="customCoverUrl" class="gp-opt-thumb-badge">
+              <svg viewBox="0 0 24 24" fill="none" width="10" height="10"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+            </div>
+          </div>
+          <div class="gp-opt-info">
+            <div class="gp-opt-title">{{ $t('game.options.customCover') }}</div>
+            <div class="gp-opt-sub">{{ customCoverUrl ? $t('game.options.customSet') : $t('game.options.coverSub') }}</div>
+          </div>
+          <div class="gp-opt-actions">
+            <button
+              ref="coverPickBtnRef"
+              class="gp-opt-pick-btn"
+              @click.stop="customCoverInput?.click()"
+            >
+              <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+                <path d="M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1M12 3v13M8 7l4-4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              {{ $t('game.options.choose') }}
+            </button>
+            <button
+              v-if="customCoverUrl"
+              class="gp-opt-reset-btn"
+              @click.stop="clearCustomCover"
+            >
+              <svg viewBox="0 0 24 24" fill="none" width="13" height="13">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M3 3v5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              {{ $t('game.options.reset') }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom hero art -->
+        <div
+          :data-opt-idx="1"
+          class="gp-opt-item"
+          :class="{ 'gp-opt-item--focused': focusedEl === 'content' && optFocusIdx === 1 }"
+          @mouseenter="focusedEl = 'content'; optFocusIdx = 1"
+          @click="heroPickBtnRef?.click()"
+        >
+          <div class="gp-opt-thumb-wrap">
+            <img v-if="customHeroUrl" :src="customHeroUrl" class="gp-opt-thumb gp-opt-thumb--wide" alt="" />
+            <img v-else-if="pageHeroImg" :src="pageHeroImg" class="gp-opt-thumb gp-opt-thumb--wide gp-opt-thumb--default" alt="" />
+            <div v-else class="gp-opt-thumb gp-opt-thumb--wide gp-opt-thumb--empty">
+              <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+                <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5" opacity=".4"/>
+                <path d="m3 16 5-5 4 4 3-3 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".4"/>
+              </svg>
+            </div>
+            <div v-if="customHeroUrl" class="gp-opt-thumb-badge">
+              <svg viewBox="0 0 24 24" fill="none" width="10" height="10"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+            </div>
+          </div>
+          <div class="gp-opt-info">
+            <div class="gp-opt-title">{{ $t('game.options.customHero') }}</div>
+            <div class="gp-opt-sub">{{ customHeroUrl ? $t('game.options.customSet') : $t('game.options.heroSub') }}</div>
+          </div>
+          <div class="gp-opt-actions">
+            <button
+              ref="heroPickBtnRef"
+              class="gp-opt-pick-btn"
+              @click.stop="customHeroInput?.click()"
+            >
+              <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+                <path d="M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1M12 3v13M8 7l4-4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              {{ $t('game.options.choose') }}
+            </button>
+            <button
+              v-if="customHeroUrl"
+              class="gp-opt-reset-btn"
+              @click.stop="clearCustomHero"
+            >
+              <svg viewBox="0 0 24 24" fill="none" width="13" height="13">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M3 3v5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              {{ $t('game.options.reset') }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Scrape game data -->
+        <p class="gp-opt-section-label" style="margin-top: 20px;">{{ $t('game.options.data') }}</p>
+
+        <div
+          :data-opt-idx="2"
+          class="gp-opt-item gp-opt-item--scrape"
+          :class="{ 'gp-opt-item--focused': focusedEl === 'content' && optFocusIdx === 2 }"
+          @mouseenter="focusedEl = 'content'; optFocusIdx = 2"
+          @click="doScrape"
+        >
+          <div class="gp-opt-thumb-wrap gp-opt-thumb-wrap--icon">
+            <svg viewBox="0 0 24 24" fill="none" width="22" height="22">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.5"/>
+              <path d="m21 21-4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="gp-opt-info">
+            <div class="gp-opt-title">{{ $t('game.options.scrapeTitle') }}</div>
+            <div class="gp-opt-sub">{{ ss.isLoggedIn.value ? $t('game.options.scrapeSub') : $t('game.options.scrapeNoLogin') }}</div>
+          </div>
+          <button ref="optScrapeRef" class="gp-opt-pick-btn" @click.stop="doScrape">
+            <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+              <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            {{ $t('game.options.run') }}
+          </button>
+        </div>
+
+      </template><!-- /option tab -->
 
       <div v-else class="gp-coming-soon">
         <svg viewBox="0 0 48 48" fill="none" width="40" height="40">

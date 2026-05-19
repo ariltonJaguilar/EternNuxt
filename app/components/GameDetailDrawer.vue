@@ -96,7 +96,7 @@ const box3dUrl    = computed(() => ssMedia(data.value, 'box-3D'))
 const wheelUrl    = computed(() => ssMedia(data.value, 'wheel-hd') || ssMedia(data.value, 'wheel'))
 const discUrl     = computed(() => ssMedia(data.value, 'disc') || ssMedia(data.value, 'support-texture'))
 const marqueeUrl  = computed(() => ssMedia(data.value, 'screenmarquee') || ssMedia(data.value, 'steamgrid'))
-const heroImg     = computed(() => mixUrl.value || fanartUrl.value)
+const heroImg     = computed(() => mixUrl.value || fanartUrl.value || screenshots.value[0] || '')
 const videoUrl    = computed(() => ssMedia(data.value, 'video') || ssMedia(data.value, 'video-normalized'))
 
 // Auto-play video after 2 s once available
