@@ -6,9 +6,11 @@ import {
   ssRegionText, ssLangText, ssMedia, ssRating,
   type ScrapedGameData,
 } from '~/composables/useGameScraper'
-import { useEmulator }    from '~/composables/useEmulator'
-import { useFavorites }   from '~/composables/useFavorites'
-import { useBottomBar }   from '~/composables/useBottomBar'
+import { useEmulator }     from '~/composables/useEmulator'
+import { useFavorites }    from '~/composables/useFavorites'
+import { useBottomBar }    from '~/composables/useBottomBar'
+import { useInputManager } from '~/composables/useInputManager'
+import HintGlyph from '~/components/HintGlyph.vue'
 
 const route  = useRoute()
 const router = useRouter()
@@ -16,11 +18,12 @@ const scraper  = useGameScraper()
 const emulator = useEmulator()
 const fav      = useFavorites()
 const bar      = useBottomBar()
+const input    = useInputManager()
 
 // ── Route params ─────────────────────────────────────────────────────────────
-const systemId   = computed(() => route.query.system   as string || '')
-const romName    = computed(() => route.query.rom      as string || '')
-const systemName = computed(() => route.query.sysname  as string || '')
+const systemId   = computed(() => route.query.system  as string || '')
+const romName    = computed(() => route.query.rom     as string || '')
+const systemName = computed(() => route.query.sysname as string || '')
 
 // ── Bottom bar: no hints, no nav pill ────────────────────────────────────────
 bar.setNavMenu(false)
@@ -28,11 +31,6 @@ bar.setHints([])
 
 // ── Game data ─────────────────────────────────────────────────────────────────
 const data = ref<ScrapedGameData | null>(null)
-
-onMounted(() => {
-  const cached = scraper.getCached(systemId.value, romName.value)
-  if (cached?.mediaUrls) data.value = cached
-})
 
 // ── Derived fields ────────────────────────────────────────────────────────────
 const displayName = computed(() =>
@@ -67,10 +65,10 @@ const genres      = computed<string[]>(() =>
     .map((g: any) => ssLangText(g.noms ?? g.names))
     .filter(Boolean),
 )
-const rating      = computed(() => ssRating(data.value))
+const rating = computed(() => ssRating(data.value))
 
 // ── Media ─────────────────────────────────────────────────────────────────────
-const heroImg  = computed(() =>
+const heroImg = computed(() =>
   ssMedia(data.value, 'mixrbv2') ||
   ssMedia(data.value, 'mixrbv1') ||
   ssMedia(data.value, 'fanart'),
@@ -81,8 +79,11 @@ const allScreenshots = computed<string[]>(() =>
     .filter(m => m.type === 'ss' || m.type === 'ss-reg' || m.type === 'sstitle')
     .map(m => m.url),
 )
-const mainScreenshot  = computed(() => allScreenshots.value[0] || heroImg.value || '')
+const mainScreenshot   = computed(() => allScreenshots.value[0] || '')
 const thumbScreenshots = computed(() => allScreenshots.value.slice(1, 3))
+
+// Hero: prefer mix image, fall back to first screenshot
+const pageHeroImg = computed(() => heroImg.value || mainScreenshot.value)
 
 // ── Tags ──────────────────────────────────────────────────────────────────────
 const tags = computed(() => {
@@ -100,11 +101,20 @@ const TABS = ['overview', 'achievements', 'media', 'community', 'option'] as con
 type TabId = typeof TABS[number]
 const activeTab = ref<TabId>('overview')
 
-// ── Scroll / sticky ───────────────────────────────────────────────────────────
+function prevTab() {
+  const idx = TABS.indexOf(activeTab.value)
+  if (idx > 0) activeTab.value = TABS[idx - 1]!
+}
+function nextTab() {
+  const idx = TABS.indexOf(activeTab.value)
+  if (idx < TABS.length - 1) activeTab.value = TABS[idx + 1]!
+}
+
+// ── Scroll tracking — hero area collapses on scroll ───────────────────────────
 const scrolled   = ref(false)
 const contentRef = ref<HTMLElement | null>(null)
 function onContentScroll() {
-  scrolled.value = (contentRef.value?.scrollTop ?? 0) > 60
+  scrolled.value = (contentRef.value?.scrollTop ?? 0) > 50
 }
 watch(contentRef, (newEl, oldEl) => {
   oldEl?.removeEventListener('scroll', onContentScroll)
@@ -118,10 +128,7 @@ function onAddClick(e: MouseEvent) {
   e.stopPropagation()
   menuOpen.value = !menuOpen.value
 }
-function closeMenu() { menuOpen.value = false }
 function onDocClick() { menuOpen.value = false }
-onMounted(() => document.addEventListener('click', onDocClick))
-onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 
 // ── Actions ───────────────────────────────────────────────────────────────────
 const isFav = computed(() => fav.isGameFavorited(systemId.value, romName.value))
@@ -133,53 +140,94 @@ function toggleHomescreen() {
 function playGame() {
   void emulator.launchRetroArch({ romPath: romName.value })
 }
+
+// ── Keyboard navigation ───────────────────────────────────────────────────────
+function onKey(e: KeyboardEvent) {
+  if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+  switch (e.code) {
+    case 'KeyQ':   e.preventDefault(); prevTab(); break
+    case 'KeyE':   e.preventDefault(); nextTab(); break
+    case 'Escape': e.preventDefault(); void router.back(); break
+  }
+}
+
+// ── Gamepad navigation ────────────────────────────────────────────────────────
+const _prevBtns = ref<Set<number>>(new Set())
+watch(input.pressedButtons, (buttons) => {
+  const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
+  _prevBtns.value = new Set(buttons)
+  for (const btn of newPresses) {
+    if (btn === 4) prevTab()
+    if (btn === 5) nextTab()
+    if (btn === 1) void router.back()
+  }
+})
+
+// ── Lifecycle ─────────────────────────────────────────────────────────────────
+onMounted(() => {
+  const cached = scraper.getCached(systemId.value, romName.value)
+  if (cached?.mediaUrls) data.value = cached
+  window.addEventListener('keydown', onKey)
+  document.addEventListener('click', onDocClick)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  document.removeEventListener('click', onDocClick)
+})
 </script>
 
 <template>
   <main class="gp-page" :class="{ 'gp-page--scrolled': scrolled }">
 
-    <!-- ── Blurred hero background ── -->
+    <!-- ── Full-page blurred background ── -->
     <div
       class="gp-bg"
-      :style="heroImg ? `background-image:url('${heroImg}')` : ''"
+      :style="pageHeroImg ? `background-image:url('${pageHeroImg}')` : ''"
     />
     <div class="gp-bg-overlay" />
 
-    <!-- ── Sticky header ── -->
+    <!-- ── Sticky top section ── -->
     <div class="gp-sticky">
 
-      <!-- Back row (slides in on scroll) -->
-      <div class="gp-back-row">
-        <button class="gp-back-btn" @click="router.back()">
+      <!-- Hero image area: collapses when scrolled -->
+      <div class="gp-hero-area">
+        <img v-if="pageHeroImg" :src="pageHeroImg" class="gp-hero-img" alt="" />
+        <div class="gp-hero-fade" />
+        <!-- Back button floated over hero -->
+   
+      </div>
+
+      <!-- Title + actions (always visible below hero) -->
+      <div class="gp-title-area">
+        <div class="gp-title-row">
+          <div class="gp-title-info">
+                 <button class="gp-back-btn" @click="router.back()">
           <svg viewBox="0 0 16 16" fill="none" width="13" height="13">
             <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           {{ $t('common.back') }}
         </button>
-      </div>
-
-      <!-- Title + actions -->
-      <div class="gp-title-row">
-        <div class="gp-title-info">
-          <h1 class="gp-title">{{ title }}</h1>
-          <span class="gp-title-sub">
-            <span v-if="year">{{ year }}</span>
-            <template v-if="year && publisher"> · </template>
-            <span v-if="publisher">{{ publisher }}</span>
-          </span>
-        </div>
-        <div class="gp-title-actions">
-          <button class="gp-add-btn" @click="onAddClick" aria-label="Options">
-            <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
-              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-          </button>
-          <button class="gp-play-btn" @click="playGame" :disabled="emulator.isLaunching.value">
-            <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13">
-              <path d="M5 3l14 9-14 9V3z"/>
-            </svg>
-            {{ $t('game.play') }}
-          </button>
+            <h1 class="gp-title">{{ title }}</h1>
+            <span class="gp-title-sub">
+              <span v-if="year">{{ year }}</span>
+              <template v-if="year && publisher"> · </template>
+              <span v-if="publisher">{{ publisher }}</span>
+            </span>
+          </div>
+          <div class="gp-title-actions">
+            <button class="gp-add-btn" @click="onAddClick" aria-label="Options">
+              <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button class="gp-play-btn" @click="playGame" :disabled="emulator.isLaunching.value">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13">
+                <path d="M5 3l14 9-14 9V3z"/>
+              </svg>
+              {{ $t('game.play') }}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -216,55 +264,61 @@ function playGame() {
         </button>
       </div>
 
-      <!-- Tabs -->
+      <!-- Tabs with shoulder-button glyphs — achievements style -->
       <div class="gp-tabs-row">
-        <button
-          v-for="tabId in TABS"
-          :key="tabId"
-          class="gp-tab"
-          :class="{ 'gp-tab--active': activeTab === tabId }"
-          @click="activeTab = tabId"
-        >{{ $t('game.tabs.' + tabId) }}</button>
+        <HintGlyph v-if="input.activeInput.value !== 'touch'" action="trigger_l" class="gp-tab-glyph" />
+        <div class="gp-tabs">
+          <button
+            v-for="tabId in TABS"
+            :key="tabId"
+            class="gp-tab"
+            :class="{ 'gp-tab--active': activeTab === tabId }"
+            @click="activeTab = tabId"
+          >{{ $t('game.tabs.' + tabId) }}</button>
+        </div>
+        <HintGlyph v-if="input.activeInput.value !== 'touch'" action="trigger_r" class="gp-tab-glyph" />
       </div>
       <div class="gp-tabs-rule" />
-    </div>
+
+    </div><!-- /gp-sticky -->
 
     <!-- ── Scrollable content ── -->
     <div class="gp-content" ref="contentRef">
 
-      <!-- ══ Overview ══ -->
+      <!-- ══ Overview tab ══ -->
       <template v-if="activeTab === 'overview'">
 
-        <!-- Media row: large screenshot + thumbnails + box art -->
+        <!-- Media row: screenshots (flex-left) + box art (right, full portrait) -->
         <div v-if="data" class="gp-overview-media">
-          <!-- Large screenshot -->
-          <div class="gp-large-ss">
-            <img v-if="mainScreenshot" :src="mainScreenshot" class="gp-ss-img" alt="" />
-            <div v-else class="gp-ss-placeholder">
-              <svg viewBox="0 0 24 24" fill="none" width="40" height="40">
-                <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>
-                <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" opacity=".4"/>
-                <path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".4"/>
-              </svg>
+
+          <!-- Screenshots area -->
+          <div class="gp-screenshots-area">
+            <div class="gp-large-ss">
+              <img v-if="mainScreenshot" :src="mainScreenshot" class="gp-ss-img" alt="" />
+              <div v-else class="gp-ss-placeholder">
+                <svg viewBox="0 0 24 24" fill="none" width="40" height="40">
+                  <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                  <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" opacity=".4"/>
+                  <path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".4"/>
+                </svg>
+              </div>
+            </div>
+            <div class="gp-thumbs-row">
+              <img
+                v-for="(url, i) in thumbScreenshots"
+                :key="i"
+                :src="url"
+                class="gp-thumb-img"
+                alt=""
+              />
+              <div v-if="allScreenshots.length > 3" class="gp-view-more">
+                <span class="gp-view-more-text">{{ $t('game.viewMore', { count: allScreenshots.length - 1 }) }}</span>
+                <span class="gp-more-dots">···</span>
+              </div>
             </div>
           </div>
 
-          <!-- Thumbnails column -->
-          <div class="gp-thumbs-col">
-            <img
-              v-for="(url, i) in thumbScreenshots"
-              :key="i"
-              :src="url"
-              class="gp-thumb-img"
-              alt=""
-            />
-            <div v-if="allScreenshots.length > 3" class="gp-view-more">
-              <span class="gp-view-more-text">{{ $t('game.viewMore', { count: allScreenshots.length - 1 }) }}</span>
-              <span class="gp-more-dots">···</span>
-            </div>
-          </div>
-
-          <!-- Box art -->
+          <!-- Box art: full portrait, no crop -->
           <div class="gp-box-art-col">
             <img v-if="boxArtUrl" :src="boxArtUrl" class="gp-box-art-img" alt="" />
             <div v-else class="gp-box-art-placeholder">
@@ -273,14 +327,15 @@ function playGame() {
               </svg>
             </div>
           </div>
+
         </div>
 
-        <!-- Tags row -->
+        <!-- Tags -->
         <div class="gp-tags-row">
           <span v-for="tag in tags" :key="tag" class="gp-tag">{{ tag }}</span>
         </div>
 
-        <!-- Search button -->
+        <!-- Search -->
         <button class="gp-search-btn">
           <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
             <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="1.5"/>
@@ -294,7 +349,6 @@ function playGame() {
 
         <!-- Details card -->
         <div v-if="data" class="gp-details-card">
-          <!-- Left: mini game info -->
           <div class="gp-dc-left">
             <div class="gp-dc-title-row">
               <span class="gp-dc-title">{{ title }}</span>
@@ -307,7 +361,7 @@ function playGame() {
               <span class="gp-dc-label">{{ $t('game.launchDate') }}</span>
               <span class="gp-dc-value">{{ releaseDate }}</span>
             </div>
-            <button class="gp-search-btn" style="margin-top:12px;">
+            <button class="gp-search-btn" style="margin-top:12px; margin-bottom:0;">
               <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
                 <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="1.5"/>
                 <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
@@ -315,7 +369,6 @@ function playGame() {
               {{ $t('game.search') }}
             </button>
           </div>
-          <!-- Right: rating + metadata -->
           <div class="gp-dc-right">
             <div v-if="rating !== null" class="gp-rating-block">
               <span class="gp-rating-score">{{ rating.toFixed(1) }}</span>

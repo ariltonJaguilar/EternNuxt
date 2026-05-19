@@ -3891,6 +3891,8 @@ right: 0;
    Game Detail Page
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* ── Page shell ────────────────────────────────────────────────────────────── */
+
 .gp-page {
   height: 100dvh;
   display: flex;
@@ -3898,16 +3900,17 @@ right: 0;
   overflow: hidden;
   color: #fff;
   position: relative;
+  background: #08080e;
 }
 
-/* ── Background ─────────────────────────────────────────────────────────────── */
+/* ── Full-page blurred background ───────────────────────────────────────────── */
 
 .gp-bg {
   position: absolute;
   inset: -8%;
   background-size: cover;
   background-position: center 30%;
-  filter: blur(40px) brightness(0.3) saturate(1.3);
+  filter: blur(40px) brightness(0.25) saturate(1.3);
   z-index: 0;
   pointer-events: none;
 }
@@ -3915,39 +3918,67 @@ right: 0;
 .gp-bg-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(160deg, rgba(6,6,12,0.55) 0%, rgba(6,6,12,0.82) 60%);
+  background: rgba(6,6,14,0.6);
   z-index: 1;
   pointer-events: none;
 }
 
-/* ── Sticky header ───────────────────────────────────────────────────────────── */
+/* ── Sticky top (hero + title + tabs) ─────────────────────────────────────── */
 
 .gp-sticky {
   flex-shrink: 0;
   position: relative;
   z-index: 20;
-  padding: calc(var(--topbar-h) + 16px) clamp(16px, 4vw, 60px) 0;
 }
 
-/* Back row — hidden until scrolled */
-.gp-back-row {
-  height: 0;
+/* ── Hero image area — collapses when scrolled ───────────────────────────── */
+
+.gp-hero-area {
+  position: relative;
+  height: clamp(200px, 44vw, 340px);
   overflow: hidden;
-  transition: height 0.2s ease, margin-bottom 0.2s ease;
-}
-.gp-page--scrolled .gp-back-row {
-  height: 32px;
-  margin-bottom: 6px;
+  transition: height 0.3s ease;
 }
 
+.gp-page--scrolled .gp-hero-area {
+  height: calc(var(--topbar-h) + 50px);
+}
+
+.gp-hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+/* Gradient: transparent at top → page dark color at bottom */
+.gp-hero-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(6, 6, 14, 0.08) 0%,
+    rgba(6, 6, 14, 0.25) 35%,
+    rgba(6, 6, 14, 0.80) 72%,
+    rgba(6, 6, 14, 0.98) 100%
+  );
+}
+
+/* Back button — floated over hero image */
 .gp-back-btn {
+  width: fit-content;
+  z-index: 10;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: rgba(255,255,255,0.1);
-  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.18);
   border-radius: 8px;
-  color: rgba(255,255,255,0.8);
+  color: rgba(255,255,255,0.9);
   font-size: 13px;
   font-family: InterLocal, ui-sans-serif, sans-serif;
   padding: 5px 11px;
@@ -3955,9 +3986,16 @@ right: 0;
   transition: background 0.15s;
   white-space: nowrap;
 }
-.gp-back-btn:hover { background: rgba(255,255,255,0.16); }
+.gp-back-btn:hover { background: rgba(255,255,255,0.2); }
 
-/* Title row */
+/* ── Title area (always visible, below hero) ─────────────────────────────── */
+
+.gp-title-area {
+  padding: 14px clamp(16px, 4vw, 60px) 0;
+  position: relative;
+  z-index: 10;
+}
+
 .gp-title-row {
   display: flex;
   align-items: center;
@@ -4031,10 +4069,11 @@ right: 0;
   white-space: nowrap;
   flex-shrink: 0;
 }
-.gp-play-btn:hover   { opacity: 0.88; }
+.gp-play-btn:hover    { opacity: 0.88; }
 .gp-play-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-/* Context dropdown */
+/* ── Context dropdown ────────────────────────────────────────────────────── */
+
 .gp-ctx-menu {
   position: absolute;
   right: clamp(16px, 4vw, 60px);
@@ -4066,41 +4105,68 @@ right: 0;
   text-align: left;
   transition: background 0.12s;
 }
-.gp-ctx-item:hover           { background: rgba(255,255,255,0.08); }
-.gp-ctx-item--disabled       { opacity: 0.38; cursor: default; pointer-events: none; }
-.gp-ctx-chevron              { margin-left: auto; opacity: 0.45; }
+.gp-ctx-item:hover      { background: rgba(255,255,255,0.08); }
+.gp-ctx-item--disabled  { opacity: 0.38; cursor: default; pointer-events: none; }
+.gp-ctx-chevron         { margin-left: auto; opacity: 0.45; }
 
-/* Tabs */
+/* ── Tabs — achievements style ───────────────────────────────────────────── */
+
 .gp-tabs-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px clamp(8px, 2vw, 24px) 0;
+}
+
+.gp-tab-glyph { flex-shrink: 0; opacity: 0.65; }
+
+.gp-tabs {
+  flex: 1;
+  min-width: 0;
   display: flex;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.gp-tabs-row::-webkit-scrollbar { display: none; }
+.gp-tabs::-webkit-scrollbar { display: none; }
 
 .gp-tab {
-  flex-shrink: 0;
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: rgba(255,255,255,0.48);
   font-family: InterLocal, ui-sans-serif, sans-serif;
   font-size: 14px;
   font-weight: 500;
-  padding: 10px 16px;
+  color: rgba(255,255,255,0.5);
+  background: none;
+  border: none;
+  padding: 8px 20px 10px;
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
   white-space: nowrap;
+  position: relative;
+  transition: color 0.15s;
+  flex-shrink: 0;
 }
-.gp-tab:hover     { color: rgba(255,255,255,0.8); }
-.gp-tab--active   { color: var(--accentColor); border-bottom-color: var(--accentColor); }
+.gp-tab:hover { color: rgba(255,255,255,0.8); }
+
+.gp-tab--active {
+  color: var(--accentColor, #EC7C0D);
+  background: linear-gradient(to top, rgba(236, 124, 13, 0.18) 0%, transparent 100%);
+  border-radius: 6px 6px 0 0;
+}
+.gp-tab--active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 8px;
+  right: 8px;
+  height: 3px;
+  background: #eca414;
+  border-radius: 3px 3px 0 0;
+}
 
 .gp-tabs-rule {
   height: 1px;
   background: rgba(255,255,255,0.1);
 }
 
-/* ── Scrollable content ───────────────────────────────────────────────────── */
+/* ── Scrollable content ──────────────────────────────────────────────────── */
 
 .gp-content {
   flex: 1;
@@ -4111,22 +4177,30 @@ right: 0;
   padding: 20px clamp(16px, 4vw, 60px) calc(var(--bottombar-h) + 24px);
 }
 
-/* ── Overview: media row ──────────────────────────────────────────────────── */
+/* ── Overview: media layout ─────────────────────────────────────────────── */
 
 .gp-overview-media {
-  display: grid;
-  grid-template-columns: 1fr 110px clamp(110px, 16%, 180px);
-  gap: 8px;
-  align-items: stretch;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
   margin-bottom: 20px;
 }
 
+/* Screenshots column (left, flexible) */
+.gp-screenshots-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .gp-large-ss {
+  width: 100%;
+  aspect-ratio: 16/9;
   border-radius: 10px;
   overflow: hidden;
   background: rgba(255,255,255,0.05);
-  aspect-ratio: 16/9;
-  align-self: start;
 }
 
 .gp-ss-img {
@@ -4145,14 +4219,14 @@ right: 0;
   color: rgba(255,255,255,0.2);
 }
 
-.gp-thumbs-col {
+.gp-thumbs-row {
   display: flex;
-  flex-direction: column;
   gap: 6px;
 }
 
 .gp-thumb-img {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   aspect-ratio: 16/9;
   object-fit: cover;
   border-radius: 6px;
@@ -4160,10 +4234,12 @@ right: 0;
 }
 
 .gp-view-more {
-  margin-top: 2px;
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  justify-content: center;
+  gap: 3px;
 }
 
 .gp-view-more-text {
@@ -4179,7 +4255,10 @@ right: 0;
   line-height: 1;
 }
 
+/* Box art column (right, fixed width, no crop) */
 .gp-box-art-col {
+  width: clamp(100px, 22%, 175px);
+  flex-shrink: 0;
   border-radius: 8px;
   overflow: hidden;
   background: rgba(255,255,255,0.05);
@@ -4187,14 +4266,13 @@ right: 0;
 
 .gp-box-art-img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;        /* full portrait — no crop */
+  object-fit: contain;
   display: block;
 }
 
 .gp-box-art-placeholder {
-  width: 100%;
-  height: 100%;
+  aspect-ratio: 2/3;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4237,7 +4315,7 @@ right: 0;
 }
 .gp-search-btn:hover { background: rgba(255,255,255,0.06); }
 
-/* ── Description ──────────────────────────────────────────────────────────── */
+/* ── Description ─────────────────────────────────────────────────────────── */
 
 .gp-description {
   font-family: InterLocal, ui-sans-serif, sans-serif;
@@ -4248,7 +4326,7 @@ right: 0;
   max-width: 800px;
 }
 
-/* ── Details card ─────────────────────────────────────────────────────────── */
+/* ── Details card ────────────────────────────────────────────────────────── */
 
 .gp-details-card {
   display: grid;
@@ -4352,7 +4430,6 @@ right: 0;
   gap: 2px;
 }
 
-/* Right metadata */
 .gp-dc-meta { margin-top: auto; }
 
 .gp-dc-meta-row {
