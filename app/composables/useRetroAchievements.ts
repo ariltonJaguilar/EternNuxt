@@ -205,12 +205,19 @@ export async function fetchGameAchievements(
     const data = await res.json()
     // Debug: log the full JSON response for inspection
     try { console.log('[RA] fetchGameAchievements response:', data) } catch {}
+    // RA API's top-level PointsEarned is unreliable — compute from achievement list
+    const achMap: Record<string, any> = data.Achievements ?? {}
+    const achValues = Object.values(achMap)
+    const totalPoints  = achValues.reduce((sum: number, a: any) => sum + Number(a.Points ?? 0), 0)
+    const earnedPoints = achValues
+      .filter((a: any) => !!(a.DateEarned || a.DateEarnedHardcore))
+      .reduce((sum: number, a: any) => sum + Number(a.Points ?? 0), 0)
     return {
       gameId,
-      numAchievements: Number(data.NumAchievements  ?? 0),
+      numAchievements: Number(data.NumAchievements  ?? achValues.length),
       numAwarded:      Number(data.NumAwardedToUser  ?? 0),
-      points:          Number(data.Points            ?? 0),
-      pointsEarned:    Number(data.PointsEarned      ?? 0),
+      points:          totalPoints,
+      pointsEarned:    earnedPoints,
     }
   } catch { return null }
 }

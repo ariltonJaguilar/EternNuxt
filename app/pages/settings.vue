@@ -27,8 +27,8 @@ const NAV_ITEMS = [
 ] as const
 type NavId = typeof NAV_ITEMS[number]['id']
 
-const activeNav         = ref<NavId>('library')
-const sidebarFocusIdx   = ref(1)
+const activeNav         = ref<NavId>('general')
+const sidebarFocusIdx   = ref(0)
 const focusZone         = ref<'sidebar' | 'content'>('sidebar')
 const showMobileContent = ref(false)
 
@@ -122,12 +122,7 @@ const currentRegionLabel = computed(() => {
   const r = SS_REGIONS.find(r => r.code === currentRegionCode.value)
   return r?.label ?? currentRegionCode.value
 })
-const regionFocusIdx = computed(() => {
-  let idx = 0
-  if (showFullscreenToggle.value) idx++
-  if (showCloseButton.value) idx++
-  return idx
-})
+const regionFocusIdx = computed(() => showFullscreenToggle.value ? 1 : 0)
 function prevRegion() {
   const idx = SS_REGIONS.findIndex(r => r.code === currentRegionCode.value)
   const prev = idx <= 0 ? SS_REGIONS.length - 1 : idx - 1
@@ -302,11 +297,12 @@ const contentItems = computed((): Array<{ activate: () => void; disabled?: boole
     if (showFullscreenToggle.value) {
       items.push({ activate: () => { fullscreenOnStartup.value = !fullscreenOnStartup.value } })
     }
+    // Region selector — always present; Enter/Confirm advances to next region
+    items.push({ activate: () => { nextRegion() } })
+    // System/Close — always last
     if (showCloseButton.value) {
       items.push({ activate: () => { void closeApp() } })
     }
-    // Region selector — always present; Enter/Confirm advances to next region
-    items.push({ activate: () => { nextRegion() } })
     return items
   }
   if (activeNav.value === 'accounts') {
@@ -775,24 +771,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             </div>
           </section>
 
-          <section v-if="showCloseButton" class="st-section">
-            <div class="st-section-header">
-              <h2 class="st-section-title">{{ $t('settings.general.systemTitle') }}</h2>
-            </div>
-            <div
-              class="st-setting-row"
-              :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === (showFullscreenToggle ? 1 : 0) }"
-            >
-              <div class="st-setting-info">
-                <span class="st-setting-label">{{ $t('settings.general.closeApp') }}</span>
-                <span class="st-setting-sublabel">{{ $t('settings.general.closeAppSub') }}</span>
-              </div>
-              <button class="st-action-btn st-action-btn--danger" @click="closeApp()">
-                {{ $t('settings.general.closeAppAction') }}
-              </button>
-            </div>
-          </section>
-
           <!-- Scraper & Metadata -->
           <section class="st-section">
             <div class="st-section-header">
@@ -820,6 +798,25 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                   :aria-label="$t('settings.general.nextRegion')"
                 >&#8250;</button>
               </div>
+            </div>
+          </section>
+
+          <!-- System — always last -->
+          <section v-if="showCloseButton" class="st-section">
+            <div class="st-section-header">
+              <h2 class="st-section-title">{{ $t('settings.general.systemTitle') }}</h2>
+            </div>
+            <div
+              class="st-setting-row"
+              :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === regionFocusIdx + 1 }"
+            >
+              <div class="st-setting-info">
+                <span class="st-setting-label">{{ $t('settings.general.closeApp') }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.general.closeAppSub') }}</span>
+              </div>
+              <button class="st-action-btn st-action-btn--danger" @click="closeApp()">
+                {{ $t('settings.general.closeAppAction') }}
+              </button>
             </div>
           </section>
 

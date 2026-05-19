@@ -135,9 +135,14 @@ watch(showVideo, (val) => {
 
 onUnmounted(() => { if (_videoTimer) clearTimeout(_videoTimer) })
 
+function _dedupeByUrl<T extends { url: string }>(items: T[]): T[] {
+  const seen = new Set<string>()
+  return items.filter(m => { if (!m.url || seen.has(m.url)) return false; seen.add(m.url); return true })
+}
+
 const screenshots = computed<string[]>(() =>
-  (data.value?.allMediaItems ?? [])
-    .filter(m => m.type === 'ss' || m.type === 'ss-reg' || m.type === 'sstitle')
+  _dedupeByUrl((data.value?.allMediaItems ?? [])
+    .filter(m => m.type === 'ss' || m.type === 'ss-reg' || m.type === 'sstitle'))
     .map(m => localItemUrl(m.url))
     .slice(0, 8),
 )

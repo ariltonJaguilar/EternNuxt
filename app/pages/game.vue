@@ -101,9 +101,14 @@ const heroImg = computed(() =>
   localFirstMediaUrl(systemId.value, romName.value, 'fanart', 'mixrbv2', 'mixrbv1'),
 )
 const boxArtUrl = computed(() => customCoverUrl.value || localMediaUrl(systemId.value, romName.value, 'box-2D'))
+function _dedupeByUrl<T extends { url: string }>(items: T[]): T[] {
+  const seen = new Set<string>()
+  return items.filter(m => { if (!m.url || seen.has(m.url)) return false; seen.add(m.url); return true })
+}
+
 const allScreenshots = computed<string[]>(() =>
-  (data.value?.allMediaItems ?? [])
-    .filter(m => m.type === 'ss' || m.type === 'ss-reg' || m.type === 'sstitle')
+  _dedupeByUrl((data.value?.allMediaItems ?? [])
+    .filter(m => m.type === 'ss' || m.type === 'ss-reg' || m.type === 'sstitle'))
     .map(m => localItemUrl(m.url)),
 )
 const mainScreenshot   = computed(() => allScreenshots.value[0] || '')
@@ -130,19 +135,19 @@ const activeTab = ref<TabId>('overview')
 
 // ── Media categories ──────────────────────────────────────────────────────────
 const mediaScreenshots = computed(() =>
-  (data.value?.allMediaItems ?? []).filter(m => ['ss','ss-reg','sstitle'].includes(m.type))
+  _dedupeByUrl((data.value?.allMediaItems ?? []).filter(m => ['ss','ss-reg','sstitle'].includes(m.type)))
 )
 const mediaArtwork = computed(() =>
-  (data.value?.allMediaItems ?? []).filter(m => ['fanart','screenmarquee','steamgrid','mixrbv2','mixrbv1'].includes(m.type))
+  _dedupeByUrl((data.value?.allMediaItems ?? []).filter(m => ['fanart','screenmarquee','steamgrid','mixrbv2','mixrbv1'].includes(m.type)))
 )
 const mediaBoxArt = computed(() =>
-  (data.value?.allMediaItems ?? []).filter(m => ['box-2D','box-2D-side','box-2D-back','box-3D','box-texture'].includes(m.type))
+  _dedupeByUrl((data.value?.allMediaItems ?? []).filter(m => ['box-2D','box-2D-side','box-2D-back','box-3D','box-texture'].includes(m.type)))
 )
 const mediaVideos = computed(() =>
-  (data.value?.allMediaItems ?? []).filter(m => ['video','video-normalized'].includes(m.type))
+  _dedupeByUrl((data.value?.allMediaItems ?? []).filter(m => ['video','video-normalized'].includes(m.type)))
 )
 const mediaManuals = computed(() =>
-  (data.value?.allMediaItems ?? []).filter(m => m.type === 'manuel')
+  _dedupeByUrl((data.value?.allMediaItems ?? []).filter(m => m.type === 'manuel'))
 )
 const hasAnyMedia = computed(() =>
   mediaScreenshots.value.length > 0 || mediaArtwork.value.length > 0 ||
