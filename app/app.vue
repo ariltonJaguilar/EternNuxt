@@ -46,6 +46,20 @@ const raLists    = useRaGameLists()
 const profilePanel = useProfilePanel()
 
 onMounted(() => {
+  // Apply fullscreen preference on startup (Tauri desktop + Web)
+  // Default is true (fullscreen) when the key has never been set.
+  if (typeof localStorage !== 'undefined' && localStorage.getItem('etern:fullscreen') !== 'false') {
+    const isTauri = '__TAURI_INTERNALS__' in window || '__TAURI__' in window
+    if (isTauri) {
+      import('@tauri-apps/api/window').then(({ getCurrentWindow }) => {
+        getCurrentWindow().setFullscreen(true).catch(() => {})
+      }).catch(() => {})
+    } else if (document.documentElement.requestFullscreen) {
+      // Browser requires a user gesture; may silently fail on page load
+      document.documentElement.requestFullscreen().catch(() => {})
+    }
+  }
+
   // Auth callback routes (e.g. /auth/google) must not be interrupted by the
   // splash screen redirect — they run in a popup and need to postMessage + close.
   const isAuthRoute = router.currentRoute.value.path.startsWith('/auth')

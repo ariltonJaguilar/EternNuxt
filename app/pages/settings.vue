@@ -4,6 +4,9 @@ import { useRouter, useRoute } from 'vue-router'
 import { useInputManager } from '~/composables/useInputManager'
 import { useBottomBar }   from '~/composables/useBottomBar'
 import HintGlyph from '~/components/HintGlyph.vue'
+import { usePlatform } from '~/composables/usePlatform'
+import { useScreenscraper, loginScreenscraper, logoutScreenscraper } from '~/composables/useScreenscraper'
+import { useRetroAchievements, loginRa, logoutRa } from '~/composables/useRetroAchievements'
 
 const { t } = useI18n()
 
@@ -86,6 +89,103 @@ const playVideoPreview    = ref(true)
 const showRecommendations = ref(true)
 const hideNoMetadata      = ref(true)
 const hideNoCover         = ref(true)
+
+// ── Platform ─────────────────────────────────────────────────────────────────
+const platform = usePlatform()
+
+// ── General: Fullscreen & Close ──────────────────────────────────────────────
+const fullscreenOnStartup  = ref(
+  typeof localStorage !== 'undefined'
+    ? localStorage.getItem('etern:fullscreen') !== 'false'
+    : true
+)
+const showFullscreenToggle = computed(() => !platform.isNative.value)
+const showCloseButton      = computed(() => platform.platform.value !== 'ios')
+
+async function applyFullscreen(enable: boolean) {
+  if (platform.isTauri.value) {
+    try {
+      const { getCurrentWindow } = await import('@tauri-apps/api/window')
+      await getCurrentWindow().setFullscreen(enable)
+    } catch {}
+  } else if (platform.isWeb.value) {
+    if (enable && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {})
+    } else if (!enable && document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {})
+    }
+  }
+}
+
+watch(fullscreenOnStartup, (val) => {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem('etern:fullscreen', String(val))
+  }
+  void applyFullscreen(val)
+})
+
+async function closeApp() {
+  if (platform.isTauri.value) {
+    try {
+      const { getCurrentWindow } = await import('@tauri-apps/api/window')
+      await getCurrentWindow().close()
+    } catch { window.close() }
+  } else {
+    window.close()
+  }
+}
+
+// ── Accounts: Screenscraper ──────────────────────────────────────────────────
+const ss              = useScreenscraper()
+const ssUsernameInput = ref('')
+const ssPasswordInput = ref('')
+const ssShowPassword  = ref(false)
+const ssLoading       = ref(false)
+const ssError         = ref('')
+
+async function doSsLogin() {
+  if (!ssUsernameInput.value.trim() || !ssPasswordInput.value.trim()) return
+  ssLoading.value = true
+  ssError.value   = ''
+  const result = await loginScreenscraper(ssUsernameInput.value.trim(), ssPasswordInput.value.trim())
+  ssLoading.value = false
+  if (result.success) {
+    ssUsernameInput.value = ''
+    ssPasswordInput.value = ''
+  } else {
+    ssError.value = result.error ?? t('settings.accounts.loginError')
+  }
+}
+
+function doSsLogout() {
+  logoutScreenscraper()
+  ssError.value = ''
+}
+
+// ── Accounts: RetroAchievements ──────────────────────────────────────────────
+const ra              = useRetroAchievements()
+const raUsernameInput = ref('')
+const raLoading       = ref(false)
+const raError         = ref('')
+
+async function doRaLogin() {
+  if (!raUsernameInput.value.trim()) return
+  raLoading.value = true
+  raError.value   = ''
+  const result = await loginRa(raUsernameInput.value.trim())
+  raLoading.value = false
+  if (result.success) {
+    raUsernameInput.value = ''
+  } else {
+    raError.value = result.error ?? t('settings.accounts.loginError')
+  }
+}
+
+function doRaLogout() {
+  logoutRa()
+  raError.value = ''
+}
+
 // ── Content focus ───────────────────────────────────────────────────────────────
 const contentFocusIdx = ref(0)
 watch([activeNav, activeLibTab], () => { contentFocusIdx.value = 0 })
@@ -93,12 +193,42 @@ watch([activeNav, activeLibTab], () => { contentFocusIdx.value = 0 })
 const panelScrollRef = ref<HTMLElement | null>(null)
 watch(contentFocusIdx, () => {
   nextTick(() => {
-    panelScrollRef.value?.querySelector('.st-item--focused')
+    panelScrollRef.value?.querySelector('.st-item--focused, .nav-focused')
       ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   })
 })
 
+// Focus offset helpers for accounts panel
+const ssFocusCount  = computed(() => ss.isLoggedIn.value   ? 1 : 2)
+const raFocusOffset = computed(() => ssFocusCount.value)
+
 const contentItems = computed((): Array<{ activate: () => void; disabled?: boolean }> => {
+  if (activeNav.value === 'general') {
+    const items: Array<{ activate: () => void; disabled?: boolean }> = []
+    if (showFullscreenToggle.value) {
+      items.push({ activate: () => { fullscreenOnStartup.value = !fullscreenOnStartup.value } })
+    }
+    if (showCloseButton.value) {
+      items.push({ activate: () => { void closeApp() } })
+    }
+    return items
+  }
+  if (activeNav.value === 'accounts') {
+    const items: Array<{ activate: () => void }> = []
+    if (ss.isLoggedIn.value) {
+      items.push({ activate: () => doSsLogout() })
+    } else {
+      items.push({ activate: () => window.open('https://www.screenscraper.fr/membreinscription.php', '_blank', 'noopener,noreferrer') })
+      items.push({ activate: () => { void doSsLogin() } })
+    }
+    if (ra.isRaLoggedIn.value) {
+      items.push({ activate: () => doRaLogout() })
+    } else {
+      items.push({ activate: () => window.open('https://retroachievements.org/createaccount.php', '_blank', 'noopener,noreferrer') })
+      items.push({ activate: () => { void doRaLogin() } })
+    }
+    return items
+  }
   if (activeNav.value === 'library' && activeLibTab.value === 'games') {
     return [
       { activate: () => { viewMode.value = 'grid' } },
@@ -242,6 +372,7 @@ watch(input.pressedButtons, (buttons) => {
 })
 
 onMounted(() => {
+  void platform.detectPlatform()
   window.addEventListener('keydown', onKey)
   const navParam = route.query.nav as string | undefined
   if (navParam) {
@@ -452,6 +583,221 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           <span class="st-coming-soon">
             {{ $t('settings.comingSoon', { section: $t('settings.tabs.' + activeLibTab) }) }}
           </span>
+        </div>
+      </template>
+
+      <!-- ══ General section ══ -->
+      <template v-else-if="activeNav === 'general'">
+        <div class="st-panel-scroll" ref="panelScrollRef">
+
+          <section v-if="showFullscreenToggle" class="st-section">
+            <div class="st-section-header">
+              <h2 class="st-section-title">{{ $t('settings.general.displayTitle') }}</h2>
+            </div>
+            <div
+              class="st-setting-row"
+              :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 0 }"
+            >
+              <div class="st-setting-info">
+                <span class="st-setting-label">{{ $t('settings.general.fullscreenOnStartup') }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.general.fullscreenOnStartupSub') }}</span>
+              </div>
+              <button
+                class="st-toggle"
+                :class="{ 'st-toggle--on': fullscreenOnStartup }"
+                @click="fullscreenOnStartup = !fullscreenOnStartup"
+              />
+            </div>
+          </section>
+
+          <section v-if="showCloseButton" class="st-section">
+            <div class="st-section-header">
+              <h2 class="st-section-title">{{ $t('settings.general.systemTitle') }}</h2>
+            </div>
+            <div
+              class="st-setting-row"
+              :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === (showFullscreenToggle ? 1 : 0) }"
+            >
+              <div class="st-setting-info">
+                <span class="st-setting-label">{{ $t('settings.general.closeApp') }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.general.closeAppSub') }}</span>
+              </div>
+              <button class="st-action-btn st-action-btn--danger" @click="closeApp()">
+                {{ $t('settings.general.closeAppAction') }}
+              </button>
+            </div>
+          </section>
+
+        </div>
+      </template>
+
+      <!-- ══ Accounts section ══ -->
+      <template v-else-if="activeNav === 'accounts'">
+        <div class="st-panel-scroll">
+
+          <!-- Screenscraper -->
+          <section class="st-section">
+            <div class="st-section-header">
+              <h2 class="st-section-title">{{ $t('settings.accounts.screenscraper') }}</h2>
+              <p class="st-section-desc">{{ $t('settings.accounts.screenscrapeDesc') }}</p>
+            </div>
+
+            <!-- Logged in state -->
+            <div v-if="ss.isLoggedIn.value" class="st-setting-row">
+              <div class="st-setting-info">
+                <span class="st-setting-label">{{ ss.loggedUsername.value }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.accounts.loggedAs') }}</span>
+              </div>
+              <button
+                class="logout-btn"
+                :class="{ 'nav-focused': focusZone === 'content' && contentFocusIdx === 0 }"
+                @click="doSsLogout"
+              >
+                {{ $t('settings.accounts.logout') }}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 17l5-5-5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+
+            <!-- Login form -->
+            <template v-else>
+              <label class="folder-label" for="settings-ss-username">{{ $t('settings.accounts.username') }}</label>
+              <div class="input-row mt-2">
+                <div class="input-field input-field--editable flex-1">
+                  <input
+                    id="settings-ss-username"
+                    class="input-text"
+                    type="text"
+                    v-model="ssUsernameInput"
+                    :placeholder="$t('settings.accounts.usernamePlaceholder')"
+                    autocomplete="username"
+                    spellcheck="false"
+                  />
+                </div>
+              </div>
+
+              <label class="folder-label mt-4" for="settings-ss-password">{{ $t('settings.accounts.password') }}</label>
+              <div class="input-row mt-2">
+                <div class="input-field input-field--editable flex-1">
+                  <input
+                    id="settings-ss-password"
+                    class="input-text"
+                    :type="ssShowPassword ? 'text' : 'password'"
+                    v-model="ssPasswordInput"
+                    :placeholder="$t('settings.accounts.passwordPlaceholder')"
+                    autocomplete="current-password"
+                    spellcheck="false"
+                  />
+                  <button type="button" class="eye-btn" @click="ssShowPassword = !ssShowPassword" :title="$t('settings.accounts.togglePassword')">
+                    <svg v-if="!ssShowPassword" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/></svg>
+                    <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div v-if="ssError" class="ss-error-row" style="margin-top:10px; margin-bottom:6px;">
+                <span class="ss-error-circle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span>{{ ssError }}</span>
+              </div>
+
+              <div class="flex gap-3 items-center justify-end mt-4">
+                <a
+                  href="https://www.screenscraper.fr/membreinscription.php"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-sm-outline"
+                  :class="{ 'nav-focused': focusZone === 'content' && contentFocusIdx === 0 }"
+                >
+                  {{ $t('settings.accounts.createAccount') }}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><polyline points="15 3 21 3 21 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="10" y1="14" x2="21" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+                <button
+                  type="button"
+                  class="browse-btn"
+                  :class="{ 'nav-focused': focusZone === 'content' && contentFocusIdx === 1 }"
+                  :disabled="ssLoading"
+                  @click="doSsLogin"
+                >
+                  <span v-if="ssLoading" class="st-btn-spinner" style="margin-right:6px;" />
+                  {{ $t('settings.accounts.login') }}
+                </button>
+              </div>
+            </template>
+          </section>
+
+          <!-- RetroAchievements -->
+          <section class="st-section">
+            <div class="st-section-header">
+              <h2 class="st-section-title">{{ $t('settings.accounts.retroachievements') }}</h2>
+              <p class="st-section-desc">{{ $t('settings.accounts.raDesc') }}</p>
+            </div>
+
+            <!-- Logged in state -->
+            <div v-if="ra.isRaLoggedIn.value" class="st-setting-row">
+              <div class="st-setting-info">
+                <span class="st-setting-label">{{ ra.raLoggedUsername.value }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.accounts.loggedAs') }}</span>
+              </div>
+              <button
+                class="logout-btn"
+                :class="{ 'nav-focused': focusZone === 'content' && contentFocusIdx === raFocusOffset }"
+                @click="doRaLogout"
+              >
+                {{ $t('settings.accounts.logout') }}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 17l5-5-5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+
+            <!-- Login form -->
+            <template v-else>
+              <label class="folder-label" for="settings-ra-username">{{ $t('settings.accounts.username') }}</label>
+              <div class="input-row mt-2">
+                <div class="input-field input-field--editable flex-1">
+                  <input
+                    id="settings-ra-username"
+                    class="input-text"
+                    type="text"
+                    v-model="raUsernameInput"
+                    :placeholder="$t('settings.accounts.usernamePlaceholder')"
+                    autocomplete="username"
+                    spellcheck="false"
+                  />
+                </div>
+              </div>
+
+              <div v-if="raError" class="ss-error-row" style="margin-top:10px; margin-bottom:6px;">
+                <span class="ss-error-circle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span>{{ raError }}</span>
+              </div>
+
+              <div class="flex gap-3 items-center justify-end mt-4">
+                <a
+                  href="https://retroachievements.org/createaccount.php"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-sm-outline"
+                  :class="{ 'nav-focused': focusZone === 'content' && contentFocusIdx === raFocusOffset }"
+                >
+                  {{ $t('settings.accounts.createAccount') }}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><polyline points="15 3 21 3 21 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="10" y1="14" x2="21" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </a>
+                <button
+                  type="button"
+                  class="browse-btn"
+                  :class="{ 'nav-focused': focusZone === 'content' && contentFocusIdx === raFocusOffset + 1 }"
+                  :disabled="raLoading"
+                  @click="doRaLogin"
+                >
+                  <span v-if="raLoading" class="st-btn-spinner" style="margin-right:6px;" />
+                  {{ $t('settings.accounts.login') }}
+                </button>
+              </div>
+            </template>
+          </section>
+
         </div>
       </template>
 

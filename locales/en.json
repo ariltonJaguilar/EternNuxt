@@ -63,7 +63,32 @@
       "hideNoCover": "Hide games without cover art"
     },
     "comingSoon": "{section} settings coming soon",
-    "resetToDefault": "Reset to Default"
+    "resetToDefault": "Reset to Default",
+    "general": {
+      "displayTitle": "Display",
+      "fullscreenOnStartup": "Open in fullscreen",
+      "fullscreenOnStartupSub": "Automatically enter fullscreen when the app launches.",
+      "systemTitle": "System",
+      "closeApp": "Close Application",
+      "closeAppSub": "Exit and close the app.",
+      "closeAppAction": "Close"
+    },
+    "accounts": {
+      "screenscraper": "Screenscraper",
+      "screenscrapeDesc": "Log in to fetch artwork and metadata for your games.",
+      "retroachievements": "RetroAchievements",
+      "raDesc": "Log in to track your achievements across supported games.",
+      "username": "Username",
+      "usernamePlaceholder": "Your username",
+      "password": "Password",
+      "passwordPlaceholder": "Your password",
+      "login": "Login",
+      "logout": "Logout",
+      "loggedAs": "Logged in as",
+      "loginError": "Login failed. Check your credentials.",
+      "createAccount": "Create account",
+      "togglePassword": "Toggle password visibility"
+    }
   },
   "achievements": {
     "title": "Achievements",

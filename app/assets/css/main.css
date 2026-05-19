@@ -2089,6 +2089,125 @@ body::before {
 }
 .st-reset-btn:hover { color: rgba(255,255,255,0.75); }
 
+/* ── Action buttons ──────────────────────────────────────────────────────── */
+.st-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.07);
+  color: rgba(255,255,255,0.85);
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+  flex-shrink: 0;
+}
+.st-action-btn:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.3); }
+.st-action-btn--danger { border-color: rgba(231,76,60,0.35); color: #e74c3c; }
+.st-action-btn--danger:hover { background: rgba(231,76,60,0.1); border-color: rgba(231,76,60,0.55); }
+
+/* ── Account login form ──────────────────────────────────────────────────── */
+.st-account-form { padding: 4px 0 12px; }
+.st-account-field { margin-bottom: 14px; }
+.st-account-label {
+  display: block;
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 6px;
+}
+.st-account-input-wrap { position: relative; display: flex; align-items: center; }
+.st-account-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.05);
+  color: rgba(255,255,255,0.9);
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.st-account-input-wrap .st-account-input { padding-right: 40px; }
+.st-account-input:focus { border-color: rgba(255,255,255,0.28); background: rgba(255,255,255,0.07); }
+.st-account-input::placeholder { color: rgba(255,255,255,0.22); }
+.st-eye-btn {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.35);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  transition: color 0.15s;
+}
+.st-eye-btn:hover { color: rgba(255,255,255,0.65); }
+.st-account-error {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  color: #e74c3c;
+  margin-bottom: 10px;
+  margin-top: -4px;
+}
+.st-account-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+.st-link-btn {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  color: rgba(255,255,255,0.4);
+  text-decoration: none;
+  padding: 7px 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.st-link-btn:hover { color: rgba(255,255,255,0.65); }
+.st-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: none;
+  background: var(--accentColor, #EC7C0D);
+  color: #fff;
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.st-primary-btn:disabled { opacity: 0.5; cursor: default; }
+.st-primary-btn:not(:disabled):hover { opacity: 0.85; }
+.st-primary-btn.st-item--focused { outline: 2px solid var(--accentColor, #EC7C0D); outline-offset: 3px; }
+.st-btn-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: st-btn-spin 0.6s linear infinite;
+}
+@keyframes st-btn-spin { to { transform: rotate(360deg); } }
+
 
 /* ── Home Page — Favorites Grid ─────────────────────────────────────────────── */
 .home-page {
