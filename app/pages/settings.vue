@@ -10,6 +10,13 @@ import { useRetroAchievements, loginRa, logoutRa, connectRaApiKey, disconnectRaA
 import { useUserSettings } from '~/composables/useUserSettings'
 import { pickFolder } from '~/composables/useFilePicker'
 import { SS_REGIONS } from '~/composables/useGameScraper'
+import {
+  type SystemEmulators,
+  loadAllSystemEmulators,
+  getSelectedEmulatorId,
+  setSelectedEmulatorId,
+  resolveEmulator,
+} from '~/composables/useEmulatorSettings'
 
 const { t } = useI18n()
 
@@ -114,6 +121,70 @@ async function onPickArtworkFolder() {
 function clearArtworkFolder() {
   userSettings.setArtworkFolder(null)
 }
+
+// ── Emulators ──────────────────────────────────────────────────────────────
+
+const emuSystems    = ref<SystemEmulators[]>([])
+const emuLoading    = ref(false)
+const emuLoaded     = ref(false)
+const emuSelectedIds = ref<Record<string, string>>({})
+
+async function loadEmulators() {
+  if (emuLoaded.value || emuLoading.value) return
+  emuLoading.value = true
+  try {
+    const platformKey = platform.platform.value === 'web' ? 'android' : platform.platform.value
+    const systems = await loadAllSystemEmulators(platformKey)
+    emuSystems.value = systems
+    // Initialise selection: saved → default → first
+    const initial: Record<string, string> = {}
+    for (const sys of systems) {
+      const saved   = getSelectedEmulatorId(sys.systemId)
+      const resolved = resolveEmulator(sys.emulators, saved)
+      if (resolved) initial[sys.systemId] = resolved.uniqueId
+    }
+    emuSelectedIds.value = initial
+    emuLoaded.value = true
+  } finally {
+    emuLoading.value = false
+  }
+}
+
+function currentEmulator(systemId: string): string {
+  const sys = emuSystems.value.find(s => s.systemId === systemId)
+  if (!sys) return ''
+  const id = emuSelectedIds.value[systemId]
+  return sys.emulators.find(e => e.uniqueId === id)?.name ?? sys.emulators[0]?.name ?? ''
+}
+
+function isCurrentEmuRaCompatible(systemId: string): boolean {
+  const sys = emuSystems.value.find(s => s.systemId === systemId)
+  if (!sys) return false
+  const id = emuSelectedIds.value[systemId]
+  return sys.emulators.find(e => e.uniqueId === id)?.isRaCompatible ?? false
+}
+
+function prevEmulator(sys: SystemEmulators) {
+  const current = emuSelectedIds.value[sys.systemId]
+  const idx = sys.emulators.findIndex(e => e.uniqueId === current)
+  const prev = idx <= 0 ? sys.emulators.length - 1 : idx - 1
+  const newId = sys.emulators[prev]!.uniqueId
+  emuSelectedIds.value = { ...emuSelectedIds.value, [sys.systemId]: newId }
+  setSelectedEmulatorId(sys.systemId, newId)
+}
+
+function nextEmulator(sys: SystemEmulators) {
+  const current = emuSelectedIds.value[sys.systemId]
+  const idx = sys.emulators.findIndex(e => e.uniqueId === current)
+  const next = (idx + 1) % sys.emulators.length
+  const newId = sys.emulators[next]!.uniqueId
+  emuSelectedIds.value = { ...emuSelectedIds.value, [sys.systemId]: newId }
+  setSelectedEmulatorId(sys.systemId, newId)
+}
+
+watch(activeNav, (nav) => {
+  if (nav === 'emulators') void loadEmulators()
+})
 
 // ── General: Region preference ─────────────────────────────────────────────
 
@@ -355,6 +426,11 @@ const contentItems = computed((): Array<{ activate: () => void; disabled?: boole
     }
     return items
   }
+  if (activeNav.value === 'emulators') {
+    return emuSystems.value.map(sys => ({
+      activate: () => nextEmulator(sys),
+    }))
+  }
   return []
 })
 // ── Keyboard navigation ───────────────────────────────────────────────────────
@@ -421,6 +497,9 @@ function onKey(e: KeyboardEvent) {
         e.preventDefault()
         if (activeNav.value === 'general' && contentFocusIdx.value === regionFocusIdx.value) {
           prevRegion()
+        } else if (activeNav.value === 'emulators') {
+          const sys = emuSystems.value[contentFocusIdx.value]
+          if (sys) prevEmulator(sys)
         }
         break
       }
@@ -428,6 +507,9 @@ function onKey(e: KeyboardEvent) {
         e.preventDefault()
         if (activeNav.value === 'general' && contentFocusIdx.value === regionFocusIdx.value) {
           nextRegion()
+        } else if (activeNav.value === 'emulators') {
+          const sys = emuSystems.value[contentFocusIdx.value]
+          if (sys) nextEmulator(sys)
         }
         break
       }
@@ -491,6 +573,16 @@ watch(input.pressedButtons, (buttons) => {
       }
       if (btn === 4 && activeNav.value === 'library') { prevLibTab(); break }
       if (btn === 5 && activeNav.value === 'library') { nextLibTab(); break }
+      if (btn === 14 && activeNav.value === 'emulators') {
+        const sys = emuSystems.value[contentFocusIdx.value]
+        if (sys) prevEmulator(sys)
+        break
+      }
+      if (btn === 15 && activeNav.value === 'emulators') {
+        const sys = emuSystems.value[contentFocusIdx.value]
+        if (sys) nextEmulator(sys)
+        break
+      }
     }
   }
 })
@@ -1048,6 +1140,80 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                   {{ $t('settings.accounts.disconnectApiKey') }}
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 17l5-5-5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
+              </div>
+            </template>
+          </section>
+
+        </div>
+      </template>
+
+      <!-- ══ Emulators section ══ -->
+      <template v-else-if="activeNav === 'emulators'">
+        <div class="st-panel-scroll" ref="panelScrollRef">
+
+          <!-- Loading state -->
+          <div v-if="emuLoading" class="st-emu-loading">
+            <div class="st-emu-spinner" aria-hidden="true" />
+            <span>{{ $t('settings.emulators.loading') }}</span>
+          </div>
+
+          <!-- Empty state (loaded but no emulators for this platform) -->
+          <div v-else-if="emuLoaded && emuSystems.length === 0" class="st-emu-empty">
+            <svg viewBox="0 0 24 24" fill="none" width="40" height="40" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="8" cy="12" r="1.5" fill="currentColor"/>
+              <path d="M13 10h3M13 14h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <p class="st-emu-empty-text">{{ $t('settings.emulators.noEmulators') }}</p>
+          </div>
+
+          <!-- Systems list -->
+          <section v-else-if="emuLoaded" class="st-section">
+            <div class="st-section-header">
+              <h2 class="st-section-title">{{ $t('settings.emulators.title') }}</h2>
+              <p class="st-section-desc">{{ $t('settings.emulators.desc') }}</p>
+            </div>
+
+            <template v-for="(sys, idx) in emuSystems" :key="sys.systemId">
+              <div class="st-row-divider" v-if="idx > 0" />
+              <div
+                class="st-setting-row st-emu-row"
+                :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === idx }"
+              >
+                <!-- System identity -->
+                <div class="st-emu-system">
+                  <span
+                    class="st-emu-color-dot"
+                    :style="{ background: sys.colors[0] ?? 'rgba(255,255,255,0.15)' }"
+                  />
+                  <div class="st-emu-names">
+                    <span class="st-setting-label">{{ sys.systemName }}</span>
+                    <span class="st-setting-sublabel">{{ sys.shortName }}</span>
+                  </div>
+                  <!-- RA compatible badge -->
+                  <span
+                    v-if="isCurrentEmuRaCompatible(sys.systemId)"
+                    class="st-emu-ra-badge"
+                    :title="$t('settings.emulators.raCompatible')"
+                  >RA</span>
+                </div>
+
+                <!-- Emulator picker — hidden when only one choice -->
+                <div class="st-region-picker">
+                  <button
+                    class="st-region-arrow"
+                    :disabled="sys.emulators.length <= 1"
+                    :aria-label="$t('settings.emulators.prevEmulator')"
+                    @click.stop="prevEmulator(sys)"
+                  >&#8249;</button>
+                  <span class="st-region-value st-emu-picker-value">{{ currentEmulator(sys.systemId) }}</span>
+                  <button
+                    class="st-region-arrow"
+                    :disabled="sys.emulators.length <= 1"
+                    :aria-label="$t('settings.emulators.nextEmulator')"
+                    @click.stop="nextEmulator(sys)"
+                  >&#8250;</button>
+                </div>
               </div>
             </template>
           </section>

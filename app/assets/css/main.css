@@ -2103,6 +2103,87 @@ body::before {
   letter-spacing: 0.01em;
 }
 
+/* ── Emulator settings ───────────────────────────────────────────────────── */
+.st-emu-row { flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.st-emu-system {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.st-emu-color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.st-emu-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.st-emu-ra-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fff;
+  background: rgba(255, 193, 7, 0.25);
+  border: 1px solid rgba(255, 193, 7, 0.45);
+  border-radius: 4px;
+  padding: 1px 5px;
+  flex-shrink: 0;
+  line-height: 16px;
+}
+
+.st-emu-picker-value {
+  min-width: 140px;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-emu-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 48px 24px;
+  color: rgba(255,255,255,0.45);
+  font-size: 13px;
+}
+
+.st-emu-spinner {
+  width: 28px;
+  height: 28px;
+  border: 2px solid rgba(255,255,255,0.12);
+  border-top-color: rgba(255,255,255,0.55);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+.st-emu-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 56px 24px;
+  color: rgba(255,255,255,0.35);
+}
+
+.st-emu-empty-text {
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
 /* ── View mode radio cards ────────────────────────────────────────────────── */
 .st-view-options { display: flex; gap: 12px; margin-top: 12px; }
 

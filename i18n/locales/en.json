@@ -177,6 +177,15 @@
       "apiKeyConnected": "API Key connected",
       "apiKeyConnectError": "Invalid or expired API Key"
     },
+    "emulators": {
+      "title": "System Emulators",
+      "desc": "Choose which emulator to use for each system on this device.",
+      "loading": "Loading systems…",
+      "noEmulators": "No emulators available for this platform.",
+      "raCompatible": "RetroAchievements compatible",
+      "prevEmulator": "Previous emulator",
+      "nextEmulator": "Next emulator"
+    },
     "help": {
       "retroachievements": {
         "title": "RetroAchievements",
