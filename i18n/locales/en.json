@@ -5,6 +5,7 @@
     "launchPreparing": "Preparing…",
     "launchDownloading": "Downloading emulator core…",
     "launchLoadingRom": "Loading ROM…",
+    "launchLoadingRomDrive": "Downloading ROM from Google Drive…",
     "search": "Search",
     "singlePlayer": "Single Player",
     "launchDate": "Launch date",

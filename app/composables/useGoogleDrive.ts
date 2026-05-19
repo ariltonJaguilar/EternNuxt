@@ -260,13 +260,33 @@ function selectFolder(f: GDriveFolder): void {
  * Requires a valid OAuth token (will auto-refresh if needed).
  * Returns `null` if the user is not authenticated or the request fails.
  */
-export async function downloadDriveFile(fileId: string): Promise<Blob | null> {
+export interface DriveDownloadProgress { loaded: number; total: number }
+
+export async function downloadDriveFile(
+  fileId: string,
+  onProgress?: (p: DriveDownloadProgress) => void,
+): Promise<Blob | null> {
   const token = await getValidToken()
   if (!token) return null
   try {
     const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`
     const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
     if (!res.ok) return null
+    // Stream the response to report download progress.
+    if (onProgress && res.body) {
+      const contentLength = Number(res.headers.get('content-length') ?? 0)
+      const reader = res.body.getReader()
+      const chunks: Uint8Array[] = []
+      let loaded = 0
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        chunks.push(value)
+        loaded += value.byteLength
+        onProgress({ loaded, total: contentLength || loaded })
+      }
+      return new Blob(chunks)
+    }
     return await res.blob()
   } catch { return null }
 }

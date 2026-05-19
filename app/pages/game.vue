@@ -534,8 +534,8 @@ const platform = usePlatform()
 const isLaunching = ref(false)
 
 interface LaunchModal {
-  phase: 'preparing' | 'downloading' | 'loading-rom' | 'error'
-  progress?: number   // 0–100, only set during 'downloading'
+  phase: 'preparing' | 'downloading' | 'loading-rom' | 'loading-rom-drive' | 'error'
+  progress?: number   // 0–100
   errorMsg?: string
 }
 const launchModal = ref<LaunchModal | null>(null)
@@ -551,6 +551,7 @@ async function playGame() {
 
   isLaunching.value = true
   launchModal.value = { phase: 'preparing' }
+  const startTime = Date.now()
   try {
     // Resolve the selected emulator for this system.
     const platformKey = platform.platform.value === 'web' ? 'android' : platform.platform.value
@@ -587,13 +588,24 @@ async function playGame() {
       }
     }
 
-    // Load ROM bytes from the user's roms folder (or Google Drive).
+    // Load ROM bytes — local first, then Google Drive with progress.
     launchModal.value = { phase: 'loading-rom' }
-    const blob = await romFile.loadRomBlob(systemId.value, romName.value)
+    const blob = await romFile.loadRomBlob(
+      systemId.value,
+      romName.value,
+      (p) => {
+        const pct = Math.round((p.loaded / Math.max(1, p.total)) * 100)
+        launchModal.value = { phase: 'loading-rom-drive', progress: pct }
+      },
+    )
     if (!blob) {
       launchModal.value = { phase: 'error', errorMsg: 'ROM not found. Re-pick your ROMs folder in Settings.' }
       return
     }
+
+    // Ensure the modal stays visible for at least 2 seconds.
+    const elapsed = Date.now() - startTime
+    if (elapsed < 2000) await new Promise<void>(r => setTimeout(r, 2000 - elapsed))
 
     setPlaySession({ systemId: systemId.value, core, romName: romName.value, romBlob: blob })
     launchModal.value = null
@@ -1933,10 +1945,11 @@ onBeforeUnmount(() => {
           <template v-if="launchModal.phase === 'preparing'">{{ $t('game.launchPreparing') }}</template>
           <template v-else-if="launchModal.phase === 'downloading'">{{ $t('game.launchDownloading') }}</template>
           <template v-else-if="launchModal.phase === 'loading-rom'">{{ $t('game.launchLoadingRom') }}</template>
+          <template v-else-if="launchModal.phase === 'loading-rom-drive'">{{ $t('game.launchLoadingRomDrive') }}</template>
           <template v-else-if="launchModal.phase === 'error'">{{ launchModal.errorMsg }}</template>
         </p>
 
-        <div v-if="launchModal.phase === 'downloading'" class="launch-progress">
+        <div v-if="launchModal.phase === 'downloading' || launchModal.phase === 'loading-rom-drive'" class="launch-progress">
           <div class="launch-progress-track">
             <div class="launch-progress-bar" :style="{ width: `${launchModal.progress ?? 0}%` }" />
           </div>

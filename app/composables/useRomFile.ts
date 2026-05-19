@@ -15,7 +15,13 @@
 
 import { restoreHandle }                              from './useFilePicker'
 import { useUserSettings }                            from './useUserSettings'
-import { useGoogleDrive, listFolders, listFiles, downloadDriveFile } from './useGoogleDrive'
+import { useGoogleDrive, listFolders, listFiles, downloadDriveFile, type DriveDownloadProgress } from './useGoogleDrive'
+
+export interface RomLoadProgress {
+  loaded: number
+  total: number
+  source: 'drive'
+}
 
 interface RawSystemFile {
   system: { folders?: string[] }
@@ -82,7 +88,11 @@ async function loadFromFSA(systemId: string, romName: string): Promise<Blob | nu
 export function useRomFile() {
   const settings = useUserSettings()
 
-  async function loadRomBlob(systemId: string, romName: string): Promise<Blob | null> {
+  async function loadRomBlob(
+    systemId: string,
+    romName: string,
+    onProgress?: (p: RomLoadProgress) => void,
+  ): Promise<Blob | null> {
     const folder = settings.romsFolder.value
 
     // 1. Try local source (Tauri readFile or FSA handle).
@@ -96,7 +106,7 @@ export function useRomFile() {
 
     // 2. Fall back to Google Drive — search the configured Drive folder for
     //    the system sub-directory and download the matching file.
-    return loadFromDrive(systemId, romName)
+    return loadFromDrive(systemId, romName, onProgress)
   }
 
   return { loadRomBlob }
@@ -135,10 +145,17 @@ async function findDriveFileId(systemId: string, romName: string): Promise<strin
   return match.id
 }
 
-async function loadFromDrive(systemId: string, romName: string): Promise<Blob | null> {
+async function loadFromDrive(
+  systemId: string,
+  romName: string,
+  onProgress?: (p: RomLoadProgress) => void,
+): Promise<Blob | null> {
   try {
     const fileId = await findDriveFileId(systemId, romName)
     if (!fileId) return null
-    return await downloadDriveFile(fileId)
+    const driveProgress = onProgress
+      ? (p: DriveDownloadProgress) => onProgress({ loaded: p.loaded, total: p.total, source: 'drive' })
+      : undefined
+    return await downloadDriveFile(fileId, driveProgress)
   } catch { return null }
 }
