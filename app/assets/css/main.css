@@ -2127,17 +2127,15 @@ body::before {
   min-width: 0;
 }
 
-.st-emu-ra-badge {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: #fff;
-  background: rgba(255, 193, 7, 0.25);
-  border: 1px solid rgba(255, 193, 7, 0.45);
-  border-radius: 4px;
-  padding: 1px 5px;
+.st-emu-picker-inner {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.st-emu-trophy-icon {
+  color: rgba(255, 193, 7, 0.85);
   flex-shrink: 0;
-  line-height: 16px;
 }
 
 .st-emu-picker-value {

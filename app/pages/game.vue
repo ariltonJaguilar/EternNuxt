@@ -137,12 +137,20 @@ const activeTab = ref<TabId>('overview')
 const mediaScreenshots = computed(() =>
   _dedupeByUrl((data.value?.allMediaItems ?? []).filter(m => ['ss','ss-reg','sstitle'].includes(m.type)))
 )
-const mediaArtwork = computed(() =>
-  _dedupeByUrl((data.value?.allMediaItems ?? []).filter(m => ['fanart','screenmarquee','steamgrid','mixrbv2','mixrbv1'].includes(m.type)))
-)
-const mediaBoxArt = computed(() =>
-  _dedupeByUrl((data.value?.allMediaItems ?? []).filter(m => ['box-2D','box-2D-side','box-2D-back','box-3D','box-texture'].includes(m.type)))
-)
+// Use mediaUrls (one per type, region-preferred) to avoid showing multiple
+// regional variants of the same artwork type as duplicates.
+const mediaArtwork = computed(() => {
+  const urls = data.value?.mediaUrls ?? {}
+  return (['fanart','screenmarquee','steamgrid','mixrbv2','mixrbv1'] as const)
+    .filter(t => urls[t])
+    .map(t => ({ type: t as string, url: urls[t]! }))
+})
+const mediaBoxArt = computed(() => {
+  const urls = data.value?.mediaUrls ?? {}
+  return (['box-2D','box-2D-side','box-2D-back','box-3D','box-texture'] as const)
+    .filter(t => urls[t])
+    .map(t => ({ type: t as string, url: urls[t]! }))
+})
 const mediaVideos = computed(() =>
   _dedupeByUrl((data.value?.allMediaItems ?? []).filter(m => ['video','video-normalized'].includes(m.type)))
 )

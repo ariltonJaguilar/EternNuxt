@@ -40,6 +40,22 @@ export interface UserSettings {
     artwork: FolderSetting | null
   }
   /**
+   * Whether to download PDF manuals when scraping games.
+   * Default: true.
+   */
+  downloadManuals: boolean
+  /**
+   * Whether to download game trailers/gameplay videos when scraping games.
+   * Default: true.
+   */
+  downloadVideos: boolean
+  /**
+   * When true, only metadata + cover art + one hero image are downloaded.
+   * Skips extra artwork, screenshots, videos, and manuals.
+   * Default: false.
+   */
+  basicDataOnly: boolean
+  /**
    * Placeholder for future per-step settings (Screenscraper, RetroAchievements…).
    * Kept as a loose record so settings saved by future versions survive a downgrade.
    */
@@ -52,7 +68,10 @@ const STORAGE_KEY = 'etern:user-settings'
 function defaultSettings(): UserSettings {
   return {
     version: CURRENT_VERSION,
-    scraperRegion: 'wor',
+    scraperRegion:   'wor',
+    downloadManuals: true,
+    downloadVideos:  true,
+    basicDataOnly:   false,
     folders: { roms: null, bios: null, artwork: null },
     extra:   {},
   }
@@ -70,6 +89,9 @@ function migrate(raw: Record<string, unknown>): UserSettings {
     if (f.bios)    base.folders.bios    = f.bios    as FolderSetting
     if (f.artwork) base.folders.artwork = f.artwork as FolderSetting
   }
+  if (typeof raw.downloadManuals === 'boolean') base.downloadManuals = raw.downloadManuals
+  if (typeof raw.downloadVideos  === 'boolean') base.downloadVideos  = raw.downloadVideos
+  if (typeof raw.basicDataOnly   === 'boolean') base.basicDataOnly   = raw.basicDataOnly
   if (typeof raw.extra === 'object' && raw.extra !== null) {
     base.extra = raw.extra as Record<string, unknown>
   }
@@ -102,7 +124,10 @@ function persist() {
  * reactively read the scraper region without calling useUserSettings() inside
  * a setup context.
  */
-export const scraperRegionRef = computed(() => _settings.value.scraperRegion)
+export const scraperRegionRef    = computed(() => _settings.value.scraperRegion)
+export const downloadManualsRef  = computed(() => _settings.value.downloadManuals)
+export const downloadVideosRef   = computed(() => _settings.value.downloadVideos)
+export const basicDataOnlyRef    = computed(() => _settings.value.basicDataOnly)
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
@@ -155,6 +180,21 @@ export function useUserSettings() {
     persist()
   }
 
+  function setDownloadManuals(v: boolean) {
+    _settings.value.downloadManuals = v
+    persist()
+  }
+
+  function setDownloadVideos(v: boolean) {
+    _settings.value.downloadVideos = v
+    persist()
+  }
+
+  function setBasicDataOnly(v: boolean) {
+    _settings.value.basicDataOnly = v
+    persist()
+  }
+
   function setOnboardCompleted(v: boolean) {
     _settings.value.extra.onboardCompleted = v
     persist()
@@ -166,11 +206,17 @@ export function useUserSettings() {
     biosFolder:         computed(() => _settings.value.folders.bios),
     artworkFolder:      computed(() => _settings.value.folders.artwork),
     scraperRegion:      computed(() => _settings.value.scraperRegion),
+    downloadManuals:    computed(() => _settings.value.downloadManuals),
+    downloadVideos:     computed(() => _settings.value.downloadVideos),
+    basicDataOnly:      computed(() => _settings.value.basicDataOnly),
     onboardCompleted:   computed(() => _settings.value.extra.onboardCompleted === true),
     setRomsFolder,
     setBiosFolder,
     setArtworkFolder,
     setScraperRegion,
+    setDownloadManuals,
+    setDownloadVideos,
+    setBasicDataOnly,
     setExtra,
     setOnboardCompleted,
     exportSettings,

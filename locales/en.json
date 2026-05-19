@@ -134,7 +134,15 @@
       "playVideoPreview": "Play video preview when highlighted",
       "showRecommendations": "Show recommendations",
       "hideNoMetadata": "Hide games without metadata",
-      "hideNoCover": "Hide games without cover art"
+      "hideNoCover": "Hide games without cover art",
+      "gameDataTitle": "Game Data",
+      "gameDataDesc": "Configure what gets downloaded when scraping game information.",
+      "downloadManuals": "Download manuals",
+      "downloadManualsSub": "Save PDF manuals to local storage when available.",
+      "downloadVideos": "Download videos",
+      "downloadVideosSub": "Save gameplay preview videos to local storage.",
+      "basicDataOnly": "Basic data only",
+      "basicDataOnlySub": "Only download metadata, cover art, and one hero image. Skips extra artwork, screenshots, videos and manuals."
     },
     "comingSoon": "{section} settings coming soon",
     "resetToDefault": "Reset to Default",

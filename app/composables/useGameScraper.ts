@@ -16,7 +16,7 @@ import { reactive } from 'vue'
 import { ssApiParams } from './useScreenscraper'
 import { useAppToast } from './useAppToast'
 import { useMediaStorage } from './useMediaStorage'
-import { scraperRegionRef } from './useUserSettings'
+import { scraperRegionRef, downloadManualsRef, downloadVideosRef, basicDataOnlyRef } from './useUserSettings'
 
 const BASE = 'https://api.screenscraper.fr/api2'
 const CACHE_PREFIX = 'etern:gs:'
@@ -511,7 +511,26 @@ export function useGameScraper() {
       // fetch() failures (CORS in dev, network errors) are silently ignored;
       // images also warm the browser HTTP cache for fast rendering.
       const mediaStorage   = useMediaStorage()
-      const downloadItems  = data.allMediaItems.filter(m => m.url)
+      const allDownloadable = data.allMediaItems.filter(m => m.url)
+
+      // ── Respect user download preferences ──────────────────────────────────
+      const BASIC_MEDIA = new Set(['box-2D', 'fanart', 'mixrbv2', 'mixrbv1', 'ss'])
+      let downloadItems: typeof allDownloadable
+      if (basicDataOnlyRef.value) {
+        // Only keep the first item of each basic type
+        const seen = new Set<string>()
+        downloadItems = allDownloadable.filter(m => {
+          if (!BASIC_MEDIA.has(m.type)) return false
+          if (seen.has(m.type)) return false
+          seen.add(m.type)
+          return true
+        })
+      } else {
+        downloadItems = allDownloadable
+          .filter(m => downloadManualsRef.value || m.type !== 'manuel')
+          .filter(m => downloadVideosRef.value  || (m.type !== 'video' && m.type !== 'video-normalized'))
+      }
+
       const totalItems     = downloadItems.length
       let   savedCount     = 0
 

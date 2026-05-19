@@ -99,6 +99,18 @@ const playVideoPreview    = ref(true)
 const showRecommendations = ref(true)
 const hideNoMetadata      = ref(true)
 const hideNoCover         = ref(true)
+const downloadManuals     = computed({
+  get: () => userSettings.downloadManuals.value,
+  set: (v: boolean) => userSettings.setDownloadManuals(v),
+})
+const downloadVideos = computed({
+  get: () => userSettings.downloadVideos.value,
+  set: (v: boolean) => userSettings.setDownloadVideos(v),
+})
+const basicDataOnly = computed({
+  get: () => userSettings.basicDataOnly.value,
+  set: (v: boolean) => userSettings.setBasicDataOnly(v),
+})
 
 // ── Platform ─────────────────────────────────────────────────────────────────
 const platform = usePlatform()
@@ -414,6 +426,9 @@ const contentItems = computed((): Array<{ activate: () => void; disabled?: boole
       { activate: () => { showRecommendations.value = !showRecommendations.value } },
       { activate: () => { hideNoMetadata.value = !hideNoMetadata.value } },
       { activate: () => { hideNoCover.value = !hideNoCover.value } },
+      { activate: () => { downloadManuals.value = !downloadManuals.value } },
+      { activate: () => { downloadVideos.value  = !downloadVideos.value  } },
+      { activate: () => { basicDataOnly.value   = !basicDataOnly.value   } },
     ]
   }
   if (activeNav.value === 'library' && activeLibTab.value === 'scanning') {
@@ -790,6 +805,40 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 10 }">
               <div class="st-setting-info"><span class="st-setting-label">{{ $t('settings.games.hideNoCover') }}</span></div>
               <button class="st-toggle" :class="{ 'st-toggle--on': hideNoCover }" @click="hideNoCover = !hideNoCover" />
+            </div>
+          </section>
+
+          <!-- Game Data section -->
+          <section class="st-section">
+            <div class="st-section-header">
+              <h2 class="st-section-title">{{ $t('settings.games.gameDataTitle') }}</h2>
+              <p class="st-section-desc">{{ $t('settings.games.gameDataDesc') }}</p>
+            </div>
+
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 11 }">
+              <div class="st-setting-info">
+                <span class="st-setting-label">{{ $t('settings.games.downloadManuals') }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.games.downloadManualsSub') }}</span>
+              </div>
+              <button class="st-toggle" :class="{ 'st-toggle--on': downloadManuals }" @click="downloadManuals = !downloadManuals" />
+            </div>
+
+            <div class="st-row-divider" />
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 12 }">
+              <div class="st-setting-info">
+                <span class="st-setting-label">{{ $t('settings.games.downloadVideos') }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.games.downloadVideosSub') }}</span>
+              </div>
+              <button class="st-toggle" :class="{ 'st-toggle--on': downloadVideos }" @click="downloadVideos = !downloadVideos" />
+            </div>
+
+            <div class="st-row-divider" />
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 13 }">
+              <div class="st-setting-info">
+                <span class="st-setting-label">{{ $t('settings.games.basicDataOnly') }}</span>
+                <span class="st-setting-sublabel">{{ $t('settings.games.basicDataOnlySub') }}</span>
+              </div>
+              <button class="st-toggle" :class="{ 'st-toggle--on': basicDataOnly }" @click="basicDataOnly = !basicDataOnly" />
             </div>
           </section>
 
@@ -1190,12 +1239,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                     <span class="st-setting-label">{{ sys.systemName }}</span>
                     <span class="st-setting-sublabel">{{ sys.shortName }}</span>
                   </div>
-                  <!-- RA compatible badge -->
-                  <span
-                    v-if="isCurrentEmuRaCompatible(sys.systemId)"
-                    class="st-emu-ra-badge"
-                    :title="$t('settings.emulators.raCompatible')"
-                  >RA</span>
                 </div>
 
                 <!-- Emulator picker — hidden when only one choice -->
@@ -1206,7 +1249,20 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                     :aria-label="$t('settings.emulators.prevEmulator')"
                     @click.stop="prevEmulator(sys)"
                   >&#8249;</button>
-                  <span class="st-region-value st-emu-picker-value">{{ currentEmulator(sys.systemId) }}</span>
+                  <span class="st-emu-picker-inner">
+                    <span class="st-region-value st-emu-picker-value">{{ currentEmulator(sys.systemId) }}</span>
+                    <svg
+                      v-if="isCurrentEmuRaCompatible(sys.systemId)"
+                      class="st-emu-trophy-icon"
+                      :title="$t('settings.emulators.raCompatible')"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      width="22"
+                      height="22"
+                    >
+                      <path d="M7 3H4a1 1 0 0 0-1 1v3c0 2.97 2.16 5.43 5 5.91V14H7a1 1 0 0 0 0 2h1v1H7a1 1 0 0 0 0 2h10a1 1 0 0 0 0-2h-1v-1h1a1 1 0 0 0 0-2h-1v-1.09C19.84 12.43 22 9.97 22 7V4a1 1 0 0 0-1-1h-3V2a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v1zm11 2h2v2c0 1.65-1.12 3.03-2.63 3.47L17 10.5V5zM5 5h2v5.5l-.37.97C5.12 11.03 4 9.65 4 8V5zm7 8a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/>
+                    </svg>
+                  </span>
                   <button
                     class="st-region-arrow"
                     :disabled="sys.emulators.length <= 1"
