@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useInputManager } from '~/composables/useInputManager'
+import { useBottomBar }   from '~/composables/useBottomBar'
 import HintGlyph from '~/components/HintGlyph.vue'
 
 const router = useRouter()
@@ -23,6 +24,21 @@ const focusZone         = ref<'sidebar' | 'content'>('sidebar')
 const showMobileContent = ref(false)
 
 const currentNavLabel = computed(() => NAV_ITEMS.find(n => n.id === activeNav.value)?.label ?? '')
+
+// ── Bottom bar hints ──────────────────────────────────────────────────────────
+const bar = useBottomBar()
+bar.setNavMenu(true)
+bar.setHints([{ action: 'confirm', label: 'Select', side: 'right' }])
+watch(focusZone, (zone) => {
+  bar.setHintsLive(
+    zone === 'sidebar'
+      ? [{ action: 'confirm', label: 'Select', side: 'right' }]
+      : [
+          { action: 'confirm', label: 'Select', side: 'right' },
+          { action: 'cancel',  label: 'Back',   side: 'left'  },
+        ]
+  )
+})
 
 function selectNavItem(id: NavId, idx: number) {
   activeNav.value         = id
@@ -172,44 +188,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           @click="selectNavItem(item.id, idx)"
           @mouseenter="sidebarFocusIdx = idx"
         >
-          <!-- General icon -->
-          <template v-if="item.id === 'general'">
-            <svg class="st-nav-icon" viewBox="0 0 20 20" fill="none" width="18" height="18">
-              <circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.5"/>
-              <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.22 4.22l1.42 1.42M14.36 14.36l1.42 1.42M4.22 15.78l1.42-1.42M14.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
-          </template>
-          <!-- Library icon -->
-          <template v-else-if="item.id === 'library'">
-            <svg class="st-nav-icon" viewBox="0 0 20 20" fill="none" width="18" height="18">
-              <rect x="2" y="4.5" width="16" height="2.5" rx="1.25" fill="currentColor" opacity=".8"/>
-              <rect x="2" y="8.75" width="16" height="2.5" rx="1.25" fill="currentColor" opacity=".8"/>
-              <rect x="2" y="13" width="10" height="2.5" rx="1.25" fill="currentColor" opacity=".8"/>
-            </svg>
-          </template>
-          <!-- Accounts icon -->
-          <template v-else-if="item.id === 'accounts'">
-            <svg class="st-nav-icon" viewBox="0 0 20 20" fill="none" width="18" height="18">
-              <circle cx="10" cy="7" r="3.5" stroke="currentColor" stroke-width="1.5"/>
-              <path d="M3 17c0-3.87 3.13-7 7-7s7 3.13 7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
-          </template>
-          <!-- Emulators icon -->
-          <template v-else-if="item.id === 'emulators'">
-            <svg class="st-nav-icon" viewBox="0 0 20 20" fill="none" width="18" height="18">
-              <rect x="2" y="6" width="16" height="8" rx="2.5" stroke="currentColor" stroke-width="1.5"/>
-              <path d="M7 10H9M8 9v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              <circle cx="13" cy="10" r="1" fill="currentColor"/>
-            </svg>
-          </template>
-          <!-- Help icon -->
-          <template v-else>
-            <svg class="st-nav-icon" viewBox="0 0 20 20" fill="none" width="18" height="18">
-              <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/>
-              <path d="M7.5 7.5a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              <circle cx="10" cy="14" r=".8" fill="currentColor"/>
-            </svg>
-          </template>
+          <img :src="`/settings_menu/${item.id}.svg`" class="st-nav-icon" width="18" height="18" alt="" />
           <span>{{ item.label }}</span>
         </button>
       </nav>
