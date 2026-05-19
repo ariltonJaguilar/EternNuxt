@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useInputManager } from '~/composables/useInputManager'
 import { useBottomBar }   from '~/composables/useBottomBar'
 import HintGlyph from '~/components/HintGlyph.vue'
 
 const router = useRouter()
+const route  = useRoute()
 const input  = useInputManager()
 
 // ── Sidebar nav ──────────────────────────────────────────────────────────────
@@ -40,11 +41,13 @@ watch(focusZone, (zone) => {
   )
 })
 
-function selectNavItem(id: NavId, idx: number) {
-  activeNav.value         = id
-  sidebarFocusIdx.value   = idx
-  showMobileContent.value = true
-  focusZone.value         = 'content'
+function selectNavItem(id: NavId, idx: number, enterContent = false) {
+  activeNav.value       = id
+  sidebarFocusIdx.value = idx
+  if (enterContent) {
+    showMobileContent.value = true
+    focusZone.value         = 'content'
+  }
 }
 
 function goBackMobile() {
@@ -83,26 +86,53 @@ const playVideoPreview    = ref(true)
 const showRecommendations = ref(true)
 const hideNoMetadata      = ref(true)
 const hideNoCover         = ref(true)
+// ── Content focus ───────────────────────────────────────────────────────────────
+const contentFocusIdx = ref(0)
+watch([activeNav, activeLibTab], () => { contentFocusIdx.value = 0 })
 
+const contentItems = computed((): Array<{ activate: () => void; disabled?: boolean }> => {
+  if (activeNav.value === 'library' && activeLibTab.value === 'games') {
+    return [
+      { activate: () => { viewMode.value = 'grid' } },
+      { activate: () => { viewMode.value = 'list' } },
+      { activate: () => { dynamicTheming.value = !dynamicTheming.value } },
+      { activate: () => { showBetweenOptions.value = !showBetweenOptions.value } },
+      { activate: () => { showDiscCount.value = !showDiscCount.value } },
+      { activate: () => { showLogo.value = !showLogo.value } },
+      { activate: () => { autoShowSidebar.value = !autoShowSidebar.value } },
+      { activate: () => {}, disabled: true },
+      { activate: () => { showRecommendations.value = !showRecommendations.value } },
+      { activate: () => { hideNoMetadata.value = !hideNoMetadata.value } },
+      { activate: () => { hideNoCover.value = !hideNoCover.value } },
+    ]
+  }
+  return []
+})
 // ── Keyboard navigation ───────────────────────────────────────────────────────
 function onKey(e: KeyboardEvent) {
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return
 
   if (focusZone.value === 'sidebar') {
     switch (e.code) {
-      case 'ArrowUp':
+      case 'ArrowUp': {
         e.preventDefault()
-        sidebarFocusIdx.value = Math.max(0, sidebarFocusIdx.value - 1)
+        const newIdx = Math.max(0, sidebarFocusIdx.value - 1)
+        const nav = NAV_ITEMS[newIdx]
+        if (nav) selectNavItem(nav.id, newIdx)
         break
-      case 'ArrowDown':
+      }
+      case 'ArrowDown': {
         e.preventDefault()
-        sidebarFocusIdx.value = Math.min(NAV_ITEMS.length - 1, sidebarFocusIdx.value + 1)
+        const newIdx = Math.min(NAV_ITEMS.length - 1, sidebarFocusIdx.value + 1)
+        const nav = NAV_ITEMS[newIdx]
+        if (nav) selectNavItem(nav.id, newIdx)
         break
+      }
       case 'Enter':
       case 'ArrowRight': {
         e.preventDefault()
-        const item = NAV_ITEMS[sidebarFocusIdx.value]
-        if (item) selectNavItem(item.id, sidebarFocusIdx.value)
+        showMobileContent.value = true
+        focusZone.value = 'content'
         break
       }
       case 'Escape':
@@ -117,6 +147,28 @@ function onKey(e: KeyboardEvent) {
         e.preventDefault()
         goBackMobile()
         break
+      case 'ArrowUp': {
+        e.preventDefault()
+        const items = contentItems.value
+        let idx = contentFocusIdx.value - 1
+        while (idx >= 0 && items[idx]?.disabled) idx--
+        if (idx >= 0) contentFocusIdx.value = idx
+        break
+      }
+      case 'ArrowDown': {
+        e.preventDefault()
+        const items = contentItems.value
+        let idx = contentFocusIdx.value + 1
+        while (idx < items.length && items[idx]?.disabled) idx++
+        if (idx < items.length) contentFocusIdx.value = idx
+        break
+      }
+      case 'Enter':
+      case 'Space': {
+        e.preventDefault()
+        contentItems.value[contentFocusIdx.value]?.activate()
+        break
+      }
       case 'KeyQ':
         e.preventDefault()
         if (activeNav.value === 'library') prevLibTab()
@@ -137,23 +189,58 @@ watch(input.pressedButtons, (buttons) => {
 
   for (const btn of newPresses) {
     if (focusZone.value === 'sidebar') {
-      if (btn === 12) { sidebarFocusIdx.value = Math.max(0, sidebarFocusIdx.value - 1); break }
-      if (btn === 13) { sidebarFocusIdx.value = Math.min(NAV_ITEMS.length - 1, sidebarFocusIdx.value + 1); break }
+      if (btn === 12) {
+        const newIdx = Math.max(0, sidebarFocusIdx.value - 1)
+        const nav = NAV_ITEMS[newIdx]
+        if (nav) selectNavItem(nav.id, newIdx)
+        break
+      }
+      if (btn === 13) {
+        const newIdx = Math.min(NAV_ITEMS.length - 1, sidebarFocusIdx.value + 1)
+        const nav = NAV_ITEMS[newIdx]
+        if (nav) selectNavItem(nav.id, newIdx)
+        break
+      }
       if (btn === 0 || btn === 15) {
-        const item = NAV_ITEMS[sidebarFocusIdx.value]
-        if (item) selectNavItem(item.id, sidebarFocusIdx.value)
+        showMobileContent.value = true
+        focusZone.value = 'content'
         break
       }
       if (btn === 1) { void router.back(); break }
     } else {
       if (btn === 1 || btn === 14) { goBackMobile(); break }
+      if (btn === 0) {
+        contentItems.value[contentFocusIdx.value]?.activate()
+        break
+      }
+      if (btn === 12) {
+        const items = contentItems.value
+        let idx = contentFocusIdx.value - 1
+        while (idx >= 0 && items[idx]?.disabled) idx--
+        if (idx >= 0) contentFocusIdx.value = idx
+        break
+      }
+      if (btn === 13) {
+        const items = contentItems.value
+        let idx = contentFocusIdx.value + 1
+        while (idx < items.length && items[idx]?.disabled) idx++
+        if (idx < items.length) contentFocusIdx.value = idx
+        break
+      }
       if (btn === 4 && activeNav.value === 'library') { prevLibTab(); break }
       if (btn === 5 && activeNav.value === 'library') { nextLibTab(); break }
     }
   }
 })
 
-onMounted(() => window.addEventListener('keydown', onKey))
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  const navParam = route.query.nav as string | undefined
+  if (navParam) {
+    const idx = NAV_ITEMS.findIndex(n => n.id === navParam)
+    if (idx !== -1) selectNavItem(NAV_ITEMS[idx]!.id, idx, true)
+  }
+})
 onUnmounted(() => window.removeEventListener('keydown', onKey))
 </script>
 
@@ -181,14 +268,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           v-for="(item, idx) in NAV_ITEMS"
           :key="item.id"
           class="st-nav-item"
-          :class="{
-            'st-nav-item--active':  activeNav === item.id,
-            'st-nav-item--focused': focusZone === 'sidebar' && sidebarFocusIdx === idx,
-          }"
-          @click="selectNavItem(item.id, idx)"
+          :class="{ 'st-nav-item--active': activeNav === item.id }"
+          @click="selectNavItem(item.id, idx, true)"
           @mouseenter="sidebarFocusIdx = idx"
         >
-          <img :src="`/settings_menu/${item.id}.svg`" class="st-nav-icon" width="18" height="18" alt="" />
+          <span
+            class="st-nav-icon"
+            :style="{ WebkitMaskImage: `url(/settings_menu/${item.id}.svg)`, maskImage: `url(/settings_menu/${item.id}.svg)` }"
+          />
           <span>{{ item.label }}</span>
         </button>
       </nav>
@@ -253,7 +340,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               <div class="st-view-options">
                 <button
                   class="st-view-card"
-                  :class="{ 'st-view-card--selected': viewMode === 'grid' }"
+                  :class="{ 'st-view-card--selected': viewMode === 'grid', 'st-item--focused': focusZone === 'content' && contentFocusIdx === 0 }"
                   @click="viewMode = 'grid'"
                 >
                   <div class="st-radio-dot" :class="{ 'st-radio-dot--on': viewMode === 'grid' }" />
@@ -265,7 +352,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                 </button>
                 <button
                   class="st-view-card"
-                  :class="{ 'st-view-card--selected': viewMode === 'list' }"
+                  :class="{ 'st-view-card--selected': viewMode === 'list', 'st-item--focused': focusZone === 'content' && contentFocusIdx === 1 }"
                   @click="viewMode = 'list'"
                 >
                   <div class="st-radio-dot" :class="{ 'st-radio-dot--on': viewMode === 'list' }" />
@@ -279,7 +366,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             </div>
 
             <div class="st-row-divider" />
-            <div class="st-setting-row">
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 2 }">
               <div class="st-setting-info">
                 <span class="st-setting-label">Dinamic theming</span>
                 <span class="st-setting-sublabel">Changes the color theme dynamically according to the active game.</span>
@@ -288,7 +375,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             </div>
 
             <div class="st-row-divider" />
-            <div class="st-setting-row">
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 3 }">
               <div class="st-setting-info">
                 <span class="st-setting-label">Show content between options</span>
                 <span class="st-setting-sublabel">Automatically hides info about region, version, etc.</span>
@@ -297,7 +384,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             </div>
 
             <div class="st-row-divider" />
-            <div class="st-setting-row">
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 4 }">
               <div class="st-setting-info">
                 <span class="st-setting-label">Show number of discs</span>
               </div>
@@ -311,13 +398,13 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               <p class="st-section-desc">Choose which information to show in your library for all games</p>
             </div>
 
-            <div class="st-setting-row">
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 5 }">
               <div class="st-setting-info"><span class="st-setting-label">Logo</span></div>
               <button class="st-toggle" :class="{ 'st-toggle--on': showLogo }" @click="showLogo = !showLogo" />
             </div>
 
             <div class="st-row-divider" />
-            <div class="st-setting-row">
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 6 }">
               <div class="st-setting-info">
                 <span class="st-setting-label">Auto show info sidebar</span>
                 <span class="st-setting-sublabel">Opens the game info sidebar when a game is highlighted.</span>
@@ -334,19 +421,19 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             </div>
 
             <div class="st-row-divider" />
-            <div class="st-setting-row">
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 8 }">
               <div class="st-setting-info"><span class="st-setting-label">Show recommendations</span></div>
               <button class="st-toggle" :class="{ 'st-toggle--on': showRecommendations }" @click="showRecommendations = !showRecommendations" />
             </div>
 
             <div class="st-row-divider" />
-            <div class="st-setting-row">
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 9 }">
               <div class="st-setting-info"><span class="st-setting-label">Hide games without metadata</span></div>
               <button class="st-toggle" :class="{ 'st-toggle--on': hideNoMetadata }" @click="hideNoMetadata = !hideNoMetadata" />
             </div>
 
             <div class="st-row-divider" />
-            <div class="st-setting-row">
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 10 }">
               <div class="st-setting-info"><span class="st-setting-label">Hide games without cover art</span></div>
               <button class="st-toggle" :class="{ 'st-toggle--on': hideNoCover }" @click="hideNoCover = !hideNoCover" />
             </div>

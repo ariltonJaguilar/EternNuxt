@@ -56,7 +56,7 @@ function goAchievements() {
 }
 function goSettings() {
   panel.close()
-  void router.push('/settings')
+  void router.push('/settings?nav=accounts')
 }
 function exitApp() {
   panel.close()
