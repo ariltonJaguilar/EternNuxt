@@ -19,6 +19,22 @@
       "removeFromHomescreen": "Remove from Homescreen",
       "addToCollection": "Add to Collection",
       "romSettings": "ROM Settings"
+    },
+    "achievements": {
+      "notConnected": "Connect your RetroAchievements account in Settings to see your progress",
+      "loading": "Loading achievements...",
+      "notFound": "No achievements found for this game",
+      "noAchievements": "This game has no achievements available",
+      "points": "Points",
+      "progress": "Progress"
+    },
+    "media": {
+      "screenshots": "Screenshots",
+      "artwork": "Artwork",
+      "boxArt": "Box Art",
+      "videos": "Videos",
+      "manuals": "Manuals",
+      "openManual": "Open Manual"
     }
   },
   "common": {

@@ -10,6 +10,12 @@ import { useEmulator }     from '~/composables/useEmulator'
 import { useFavorites }    from '~/composables/useFavorites'
 import { useBottomBar }    from '~/composables/useBottomBar'
 import { useInputManager } from '~/composables/useInputManager'
+import {
+  useRetroAchievements,
+  fetchGameAchievementsDetailed,
+  type RaGameAchievements,
+} from '~/composables/useRetroAchievements'
+import { useScreenscraper } from '~/composables/useScreenscraper'
 import HintGlyph from '~/components/HintGlyph.vue'
 
 const route  = useRoute()
@@ -19,6 +25,8 @@ const emulator = useEmulator()
 const fav      = useFavorites()
 const bar      = useBottomBar()
 const input    = useInputManager()
+const { isRaLoggedIn } = useRetroAchievements()
+const ss = useScreenscraper()
 
 // ── Route params ─────────────────────────────────────────────────────────────
 const systemId   = computed(() => route.query.system  as string || '')
@@ -66,6 +74,11 @@ const genres      = computed<string[]>(() =>
     .filter(Boolean),
 )
 const rating = computed(() => ssRating(data.value))
+const families = computed<string[]>(() =>
+  (data.value?.families ?? [])
+    .map((f: any) => ssLangText(f.noms ?? f.names))
+    .filter(Boolean),
+)
 
 // ── Media ─────────────────────────────────────────────────────────────────────
 const heroImg = computed(() =>
@@ -100,6 +113,107 @@ const tags = computed(() => {
 const TABS = ['overview', 'achievements', 'media', 'community', 'option'] as const
 type TabId = typeof TABS[number]
 const activeTab = ref<TabId>('overview')
+
+// ── Media categories ──────────────────────────────────────────────────────────
+const mediaScreenshots = computed(() =>
+  (data.value?.allMediaItems ?? []).filter(m => ['ss','ss-reg','sstitle'].includes(m.type))
+)
+const mediaArtwork = computed(() =>
+  (data.value?.allMediaItems ?? []).filter(m => ['fanart','screenmarquee','steamgrid','mixrbv2','mixrbv1'].includes(m.type))
+)
+const mediaBoxArt = computed(() =>
+  (data.value?.allMediaItems ?? []).filter(m => ['box-2D','box-2D-side','box-2D-back','box-3D','box-texture'].includes(m.type))
+)
+const mediaVideos = computed(() =>
+  (data.value?.allMediaItems ?? []).filter(m => ['video','video-normalized'].includes(m.type))
+)
+const mediaManuals = computed(() =>
+  (data.value?.allMediaItems ?? []).filter(m => m.type === 'manuel')
+)
+const hasAnyMedia = computed(() =>
+  mediaScreenshots.value.length > 0 || mediaArtwork.value.length > 0 ||
+  mediaBoxArt.value.length > 0 || mediaVideos.value.length > 0 || mediaManuals.value.length > 0
+)
+
+// ── Gallery preview: cycles image → video ────────────────────────────────────
+type GalleryItem = { kind: 'image' | 'video'; url: string }
+const galleryIdx       = ref(0)
+let   galleryTimer: ReturnType<typeof setTimeout> | null = null
+// URLs of videos that failed to load or reported 0-second duration (corrupted/unsupported)
+const brokenVideoUrls  = ref<Set<string>>(new Set())
+
+function markVideoBroken(url: string) {
+  if (!brokenVideoUrls.value.has(url))
+    brokenVideoUrls.value = new Set([...brokenVideoUrls.value, url])
+}
+function onGalleryVideoError(_e: Event, url: string) {
+  markVideoBroken(url)
+}
+function onGalleryVideoMeta(e: Event, url: string) {
+  const vid = e.target as HTMLVideoElement
+  if (!vid.duration || isNaN(vid.duration) || vid.duration === 0)
+    markVideoBroken(url)
+}
+
+const galleryItems = computed<GalleryItem[]>(() => {
+  const items: GalleryItem[] = []
+  const firstSS = allScreenshots.value[0]
+  if (firstSS) items.push({ kind: 'image', url: firstSS })
+  // Skip any video that has been detected as broken/corrupted
+  const firstVid = mediaVideos.value.find(m => !brokenVideoUrls.value.has(m.url))?.url
+  if (firstVid) items.push({ kind: 'video', url: firstVid })
+  return items
+})
+
+const currentGalleryItem = computed(() => galleryItems.value[galleryIdx.value] ?? null)
+
+function scheduleGalleryNext() {
+  if (galleryItems.value.length <= 1) return
+  // Images show for 2 s, videos get 7 s before cycling back
+  const delay = currentGalleryItem.value?.kind === 'image' ? 2000 : 7000
+  galleryTimer = setTimeout(() => {
+    galleryIdx.value = (galleryIdx.value + 1) % galleryItems.value.length
+    scheduleGalleryNext()
+  }, delay)
+}
+
+watch(galleryItems, (items) => {
+  galleryIdx.value = 0
+  if (galleryTimer) { clearTimeout(galleryTimer); galleryTimer = null }
+  if (items.length > 1) scheduleGalleryNext()
+}, { immediate: true })
+
+// ── RetroAchievements per-game data ───────────────────────────────────────────
+const raData      = ref<RaGameAchievements | null>(null)
+const raLoading   = ref(false)
+const raLoadError = ref(false)
+
+const sortedAchievements = computed(() => {
+  const achs = raData.value?.achievements ?? []
+  return [...achs].sort((a, b) => {
+    const aScore = a.earnedAtHardcore ? 2 : a.earnedAt ? 1 : 0
+    const bScore = b.earnedAtHardcore ? 2 : b.earnedAt ? 1 : 0
+    return bScore - aScore
+  })
+})
+
+async function loadAchievements() {
+  if (!isRaLoggedIn.value || raData.value || raLoading.value) return
+  raLoading.value = true
+  raLoadError.value = false
+  try {
+    raData.value = await fetchGameAchievementsDetailed(systemId.value, title.value)
+    if (!raData.value) raLoadError.value = true
+  } catch {
+    raLoadError.value = true
+  } finally {
+    raLoading.value = false
+  }
+}
+
+watch(activeTab, (tab) => {
+  if (tab === 'achievements') loadAchievements()
+})
 
 function prevTab() {
   const idx = TABS.indexOf(activeTab.value)
@@ -140,6 +254,14 @@ function toggleHomescreen() {
 function playGame() {
   void emulator.launchRetroArch({ romPath: romName.value })
 }
+async function doScrape() {
+  if (!ss.isLoggedIn.value) {
+    void router.push('/settings')
+    return
+  }
+  const result = await scraper.scrapeGame(systemId.value, romName.value, true)
+  if (result) data.value = result
+}
 
 // ── Keyboard navigation ───────────────────────────────────────────────────────
 function onKey(e: KeyboardEvent) {
@@ -172,6 +294,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (galleryTimer) { clearTimeout(galleryTimer); galleryTimer = null }
   window.removeEventListener('keydown', onKey)
   document.removeEventListener('click', onDocClick)
 })
@@ -193,21 +316,18 @@ onBeforeUnmount(() => {
       <!-- Hero image area: collapses when scrolled -->
       <div class="gp-hero-area">
         <img v-if="pageHeroImg" :src="pageHeroImg" class="gp-hero-img" alt="" />
-        <div class="gp-hero-fade" />
-        <!-- Back button floated over hero -->
-   
+        <button class="gp-back-btn" @click="router.back()">
+          <svg viewBox="0 0 16 16" fill="none" width="13" height="13">
+            <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          {{ $t('common.back') }}
+        </button>
       </div>
 
       <!-- Title + actions (always visible below hero) -->
       <div class="gp-title-area">
         <div class="gp-title-row">
           <div class="gp-title-info">
-                 <button class="gp-back-btn" @click="router.back()">
-          <svg viewBox="0 0 16 16" fill="none" width="13" height="13">
-            <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          {{ $t('common.back') }}
-        </button>
             <h1 class="gp-title">{{ title }}</h1>
             <span class="gp-title-sub">
               <span v-if="year">{{ year }}</span>
@@ -291,31 +411,36 @@ onBeforeUnmount(() => {
         <!-- Media row: screenshots (flex-left) + box art (right, full portrait) -->
         <div v-if="data" class="gp-overview-media">
 
-          <!-- Screenshots area -->
-          <div class="gp-screenshots-area">
-            <div class="gp-large-ss">
-              <img v-if="mainScreenshot" :src="mainScreenshot" class="gp-ss-img" alt="" />
-              <div v-else class="gp-ss-placeholder">
+          <!-- Gallery preview: cycles a screenshot → video every 2 s -->
+          <div class="gp-gallery-preview">
+            <Transition name="gp-gallery" mode="out-in">
+              <img
+                v-if="currentGalleryItem?.kind === 'image'"
+                :key="'gi-' + galleryIdx"
+                :src="currentGalleryItem.url"
+                class="gp-gallery-media"
+                alt=""
+              />
+              <video
+                v-else-if="currentGalleryItem?.kind === 'video'"
+                :key="'gv-' + galleryIdx"
+                :src="currentGalleryItem.url"
+                class="gp-gallery-media"
+                autoplay
+                muted
+                loop
+                playsinline
+                @error="onGalleryVideoError($event, currentGalleryItem!.url)"
+                @loadedmetadata="onGalleryVideoMeta($event, currentGalleryItem!.url)"
+              />
+              <div v-else key="gp-ph" class="gp-gallery-placeholder">
                 <svg viewBox="0 0 24 24" fill="none" width="40" height="40">
                   <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>
                   <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" opacity=".4"/>
                   <path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".4"/>
                 </svg>
               </div>
-            </div>
-            <div class="gp-thumbs-row">
-              <img
-                v-for="(url, i) in thumbScreenshots"
-                :key="i"
-                :src="url"
-                class="gp-thumb-img"
-                alt=""
-              />
-              <div v-if="allScreenshots.length > 3" class="gp-view-more">
-                <span class="gp-view-more-text">{{ $t('game.viewMore', { count: allScreenshots.length - 1 }) }}</span>
-                <span class="gp-more-dots">···</span>
-              </div>
-            </div>
+            </Transition>
           </div>
 
           <!-- Box art: full portrait, no crop -->
@@ -335,63 +460,82 @@ onBeforeUnmount(() => {
           <span v-for="tag in tags" :key="tag" class="gp-tag">{{ tag }}</span>
         </div>
 
-        <!-- Search -->
-        <button class="gp-search-btn">
-          <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
-            <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="1.5"/>
-            <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-          {{ $t('game.search') }}
-        </button>
-
+     
         <!-- Description -->
         <p v-if="description" class="gp-description">{{ description }}</p>
 
-        <!-- Details card -->
-        <div v-if="data" class="gp-details-card">
-          <div class="gp-dc-left">
-            <div class="gp-dc-title-row">
-              <span class="gp-dc-title">{{ title }}</span>
-              <span v-if="year" class="gp-dc-year">{{ year }}</span>
-            </div>
-            <div class="gp-dc-tags">
-              <span v-for="tag in tags" :key="tag" class="gp-dc-tag">{{ tag }}</span>
-            </div>
-            <div v-if="releaseDate" class="gp-dc-row">
-              <span class="gp-dc-label">{{ $t('game.launchDate') }}</span>
-              <span class="gp-dc-value">{{ releaseDate }}</span>
-            </div>
-            <button class="gp-search-btn" style="margin-top:12px; margin-bottom:0;">
-              <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
-                <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="1.5"/>
-                <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              </svg>
-              {{ $t('game.search') }}
-            </button>
-          </div>
-          <div class="gp-dc-right">
-            <div v-if="rating !== null" class="gp-rating-block">
-              <span class="gp-rating-score">{{ rating.toFixed(1) }}</span>
-              <div class="gp-rating-stars">
-                <svg v-for="i in 5" :key="i" viewBox="0 0 24 24" width="16" height="16">
-                  <path
-                    :fill="i <= Math.round(rating) ? '#F59E0B' : 'rgba(255,255,255,0.15)'"
-                    d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"
-                  />
+        <!-- Details card — single column, no repeated data -->
+        <div v-if="data || raData" class="gp-details-card">
+
+          <div v-if="rating !== null" class="gp-dc-row">
+            <span class="gp-dc-label">Rating</span>
+            <span class="gp-dc-value gp-dc-rating">
+              {{ rating!.toFixed(1) }} / 5
+              <span class="gp-dc-stars">
+                <svg v-for="i in 5" :key="i" viewBox="0 0 24 24" width="12" height="12" style="display:inline">
+                  <path :fill="i <= Math.round(rating!) ? '#F59E0B' : 'rgba(255,255,255,0.18)'"
+                    d="M12 17.3L5.6 20l1-6.1L2 9.6l6.2-.9L12 3l3.8 5.7 6.2.9-4.6 4.3L18.4 20z"/>
                 </svg>
-              </div>
-            </div>
-            <div class="gp-dc-meta">
-              <div v-if="releaseDate" class="gp-dc-meta-row">
-                <span class="gp-dc-meta-label">{{ $t('game.launchDate') }}</span>
-                <span class="gp-dc-meta-value">{{ releaseDate }}</span>
-              </div>
-              <div class="gp-dc-meta-row">
-                <span class="gp-dc-meta-label">{{ $t('game.platform') }}</span>
-                <span class="gp-dc-meta-value">{{ data.ssSystemName || systemName || systemId }}</span>
-              </div>
-            </div>
+              </span>
+            </span>
           </div>
+
+          <div v-if="data?.ssSystemName || systemName" class="gp-dc-row">
+            <span class="gp-dc-label">{{ $t('game.platform') }}</span>
+            <span class="gp-dc-value">{{ data?.ssSystemName || systemName || systemId }}</span>
+          </div>
+
+          <div v-if="releaseDate" class="gp-dc-row">
+            <span class="gp-dc-label">{{ $t('game.launchDate') }}</span>
+            <span class="gp-dc-value">{{ releaseDate }}</span>
+          </div>
+
+          <div v-if="developer" class="gp-dc-row">
+            <span class="gp-dc-label">Developer</span>
+            <span class="gp-dc-value">{{ developer }}</span>
+          </div>
+
+          <div v-if="publisher" class="gp-dc-row">
+            <span class="gp-dc-label">Publisher</span>
+            <span class="gp-dc-value">{{ publisher }}</span>
+          </div>
+
+          <div v-if="players" class="gp-dc-row">
+            <span class="gp-dc-label">{{ $t('game.singlePlayer') }}</span>
+            <span class="gp-dc-value">{{ players === '1' ? '1 Player' : `${players} Players` }}</span>
+          </div>
+
+          <div v-if="genres.length" class="gp-dc-row">
+            <span class="gp-dc-label">Genre</span>
+            <span class="gp-dc-value">{{ genres.join(', ') }}</span>
+          </div>
+
+          <div v-if="families.length" class="gp-dc-row">
+            <span class="gp-dc-label">Series</span>
+            <span class="gp-dc-value">{{ families.join(', ') }}</span>
+          </div>
+
+          <template v-if="raData && raData.numAchievements > 0">
+            <div class="gp-dc-row">
+              <span class="gp-dc-label">Achievements</span>
+              <span class="gp-dc-value">{{ raData.numAwarded }} / {{ raData.numAchievements }} unlocked</span>
+            </div>
+            <div class="gp-dc-row">
+              <span class="gp-dc-label">RA Points</span>
+              <span class="gp-dc-value">{{ raData.pointsEarned }} / {{ raData.points }}</span>
+            </div>
+          </template>
+
+          <div v-if="data?.id" class="gp-dc-row">
+            <span class="gp-dc-label">Screenscraper ID</span>
+            <span class="gp-dc-value">#{{ data.id }}</span>
+          </div>
+
+          <div v-if="raData?.gameId" class="gp-dc-row">
+            <span class="gp-dc-label">RetroAchievements ID</span>
+            <span class="gp-dc-value">#{{ raData.gameId }}</span>
+          </div>
+
         </div>
 
         <!-- No data state -->
@@ -404,22 +548,198 @@ onBeforeUnmount(() => {
           <p class="gp-no-data-sub">{{ displayName }}</p>
         </div>
 
+        <!-- Scrape / refresh game data -->
+        <button class="gp-scrape-btn" @click="doScrape">
+          <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.5"/>
+            <path d="m21 21-4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          {{ ss.isLoggedIn.value ? $t('game.search') : 'Connect Screenscraper to search' }}
+        </button>
+
       </template>
+
+      <!-- ══ Achievements tab ══ -->
+      <template v-else-if="activeTab === 'achievements'">
+
+        <!-- Not connected to RA -->
+        <div v-if="!isRaLoggedIn" class="gp-ach-empty">
+          <svg viewBox="0 0 48 48" fill="none" width="40" height="40">
+            <circle cx="24" cy="24" r="22" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
+            <path d="M24 14v12M24 34v1" stroke="rgba(255,255,255,0.3)" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <p>{{ $t('game.achievements.notConnected') }}</p>
+        </div>
+
+        <!-- Loading -->
+        <div v-else-if="raLoading" class="gp-ach-empty">
+          <p>{{ $t('game.achievements.loading') }}</p>
+        </div>
+
+        <!-- Not found -->
+        <div v-else-if="raLoadError || (!raData && !raLoading)" class="gp-ach-empty">
+          <svg viewBox="0 0 48 48" fill="none" width="40" height="40">
+            <circle cx="24" cy="24" r="22" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+            <path d="M16 16l16 16M32 16L16 32" stroke="rgba(255,255,255,0.25)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <p>{{ $t('game.achievements.notFound') }}</p>
+        </div>
+
+        <!-- Achievement list -->
+        <template v-else-if="raData">
+
+          <!-- Game registered but has no achievements -->
+          <div v-if="raData.numAchievements === 0" class="gp-ach-empty">
+            <svg viewBox="0 0 48 48" fill="none" width="40" height="40">
+              <circle cx="24" cy="24" r="22" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+              <path d="M24 16v10M24 34v1" stroke="rgba(255,255,255,0.25)" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <p>{{ $t('game.achievements.noAchievements') }}</p>
+          </div>
+
+          <template v-else>
+            <!-- Header: points + progress -->
+            <div class="gp-ach-header">
+              <div class="gp-ach-score-block">
+                <div class="gp-ach-score-row">
+                  <span class="gp-ach-score-earned">{{ raData.pointsEarned }}</span>
+                  <span class="gp-ach-score-total">/ {{ raData.points }}</span>
+                </div>
+                <span class="gp-ach-score-label">{{ $t('game.achievements.points') }}</span>
+              </div>
+              <div class="gp-ach-progress-col">
+                <div class="gp-ach-progress-label">
+                  <span>{{ $t('game.achievements.progress') }}</span>
+                  <span>{{ raData.numAwarded }} / {{ raData.numAchievements }}</span>
+                </div>
+                <div class="gp-ach-bar-track">
+                  <div
+                    class="gp-ach-bar-fill"
+                    :class="{ 'gp-ach-bar-fill--hardcore': sortedAchievements.some(a => a.earnedAtHardcore) }"
+                    :style="{ width: (raData.numAwarded / raData.numAchievements * 100).toFixed(1) + '%' }"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Achievements list -->
+            <div class="gp-ach-list">
+            <div
+              v-for="ach in sortedAchievements"
+              :key="ach.id"
+              class="gp-ach-item"
+              :class="{
+                'gp-ach-item--earned': !!ach.earnedAt,
+                'gp-ach-item--locked': !ach.earnedAt,
+              }"
+            >
+              <div class="gp-ach-badge-wrap">
+                <img
+                  v-if="ach.badgeUrl"
+                  :src="ach.badgeUrl"
+                  class="gp-ach-badge"
+                  :class="{ 'gp-ach-badge--locked': !ach.earnedAt }"
+                  alt=""
+                />
+                <div v-else class="gp-ach-badge" :class="{ 'gp-ach-badge--locked': !ach.earnedAt }" />
+                <!-- Hardcore pip -->
+                <div v-if="ach.earnedAtHardcore" class="gp-ach-hardcore-pip" />
+              </div>
+              <div class="gp-ach-info">
+                <div class="gp-ach-title">{{ ach.title }}</div>
+                <div class="gp-ach-desc">{{ ach.description }}</div>
+              </div>
+              <span class="gp-ach-pts">{{ ach.points }}</span>
+            </div>
+          </div>
+          </template><!-- /v-else (numAchievements > 0) -->
+        </template><!-- /v-else-if raData -->
+
+      </template><!-- /achievements tab -->
 
       <!-- ══ Media tab ══ -->
       <template v-else-if="activeTab === 'media'">
-        <div v-if="allScreenshots.length" class="gp-media-gallery">
-          <img
-            v-for="(url, i) in allScreenshots"
-            :key="i"
-            :src="url"
-            class="gp-gallery-img"
-            :alt="`Screenshot ${i + 1}`"
-          />
-        </div>
-        <div v-else class="gp-coming-soon">
+
+        <div v-if="!hasAnyMedia" class="gp-coming-soon">
           <p>{{ $t('common.comingSoon') }}</p>
         </div>
+
+        <template v-else>
+          <!-- Videos -->
+          <div v-if="mediaVideos.length" class="gp-media-section">
+            <p class="gp-media-section-title">{{ $t('game.media.videos') }}</p>
+            <video
+              v-for="(item, i) in mediaVideos"
+              :key="i"
+              :src="item.url"
+              class="gp-media-video"
+              controls
+              preload="metadata"
+            />
+          </div>
+
+          <!-- Screenshots -->
+          <div v-if="mediaScreenshots.length" class="gp-media-section">
+            <p class="gp-media-section-title">{{ $t('game.media.screenshots') }}</p>
+            <div class="gp-media-img-grid">
+              <img
+                v-for="(item, i) in mediaScreenshots"
+                :key="i"
+                :src="item.url"
+                class="gp-media-img-item gp-media-img-item--wide"
+                alt=""
+              />
+            </div>
+          </div>
+
+          <!-- Artwork (fanart, mix, marquee…) -->
+          <div v-if="mediaArtwork.length" class="gp-media-section">
+            <p class="gp-media-section-title">{{ $t('game.media.artwork') }}</p>
+            <div class="gp-media-img-grid">
+              <img
+                v-for="(item, i) in mediaArtwork"
+                :key="i"
+                :src="item.url"
+                class="gp-media-img-item gp-media-img-item--wide"
+                alt=""
+              />
+            </div>
+          </div>
+
+          <!-- Box art -->
+          <div v-if="mediaBoxArt.length" class="gp-media-section">
+            <p class="gp-media-section-title">{{ $t('game.media.boxArt') }}</p>
+            <div class="gp-media-img-grid">
+              <img
+                v-for="(item, i) in mediaBoxArt"
+                :key="i"
+                :src="item.url"
+                class="gp-media-img-item gp-media-img-item--portrait"
+                alt=""
+              />
+            </div>
+          </div>
+
+          <!-- Manuals -->
+          <div v-if="mediaManuals.length" class="gp-media-section">
+            <p class="gp-media-section-title">{{ $t('game.media.manuals') }}</p>
+            <a
+              v-for="(item, i) in mediaManuals"
+              :key="i"
+              :href="item.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="gp-media-manual-btn"
+            >
+              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              {{ $t('game.media.openManual') }} {{ i > 0 ? i + 1 : '' }}
+            </a>
+          </div>
+        </template>
+
       </template>
 
       <!-- ══ Other tabs ══ -->

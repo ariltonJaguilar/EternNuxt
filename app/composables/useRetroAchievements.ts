@@ -270,6 +270,73 @@ export async function refreshRaProfile(): Promise<void> {
   } catch { /* silent — use cached data if network unavailable */ }
 }
 
+export interface RaAchievement {
+  id:                string
+  title:             string
+  description:       string
+  points:            number
+  badgeUrl:          string
+  earnedAt:          string | null       // softcore unlock date
+  earnedAtHardcore:  string | null       // hardcore unlock date
+}
+
+export interface RaGameAchievements {
+  gameId:          string
+  title:           string
+  points:          number
+  pointsEarned:    number
+  numAchievements: number
+  numAwarded:      number
+  achievements:    RaAchievement[]
+}
+
+/**
+ * Fetch full achievement list with per-user unlock status (softcore + hardcore).
+ * Returns null if not logged in, game not found, or request fails.
+ */
+export async function fetchGameAchievementsDetailed(
+  systemId: string,
+  gameTitle: string,
+): Promise<RaGameAchievements | null> {
+  const username = raLoggedUsername.value
+  const apiKey   = resolvedRaApiKey()
+  if (!isRaLoggedIn.value || !username || !apiKey) return null
+
+  const gameId = await _resolveRaGameId(systemId, gameTitle)
+  if (!gameId) return null
+
+  try {
+    const url = `${RA_BASE}/API_GetGameInfoAndUserProgress.php`
+      + `?u=${encodeURIComponent(username)}&g=${gameId}&y=${encodeURIComponent(apiKey)}`
+    const res = await fetch(url)
+    if (!res.ok) return null
+    const data = await res.json()
+
+    const achMap: Record<string, any> = data.Achievements ?? {}
+    const achievements: RaAchievement[] = Object.values(achMap).map((a: any) => ({
+      id:               String(a.ID ?? ''),
+      title:            String(a.Title ?? ''),
+      description:      String(a.Description ?? ''),
+      points:           Number(a.Points ?? 0),
+      badgeUrl:         a.BadgeName
+        ? `https://media.retroachievements.org/Badge/${a.BadgeName}.png`
+        : '',
+      earnedAt:         a.DateEarned          || null,
+      earnedAtHardcore: a.DateEarnedHardcore  || null,
+    }))
+
+    return {
+      gameId,
+      title:           String(data.Title        ?? ''),
+      points:          Number(data.Points        ?? 0),
+      pointsEarned:    Number(data.PointsEarned  ?? 0),
+      numAchievements: Number(data.NumAchievements   ?? achievements.length),
+      numAwarded:      Number(data.NumAwardedToUser   ?? 0),
+      achievements,
+    }
+  } catch { return null }
+}
+
 export function useRetroAchievements() {
   return {
     isRaLoggedIn,
@@ -284,6 +351,7 @@ export function useRetroAchievements() {
     disconnectRaApiKey,
     refreshRaProfile,
     fetchRecentlyPlayedGames,
+    fetchGameAchievementsDetailed,
   }
 }
 
