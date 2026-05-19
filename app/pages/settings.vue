@@ -7,6 +7,8 @@ import HintGlyph from '~/components/HintGlyph.vue'
 import { usePlatform } from '~/composables/usePlatform'
 import { useScreenscraper, loginScreenscraper, logoutScreenscraper } from '~/composables/useScreenscraper'
 import { useRetroAchievements, loginRa, logoutRa, connectRaApiKey, disconnectRaApiKey } from '~/composables/useRetroAchievements'
+import { useUserSettings } from '~/composables/useUserSettings'
+import { pickFolder } from '~/composables/useFilePicker'
 
 const { t } = useI18n()
 
@@ -92,6 +94,25 @@ const hideNoCover         = ref(true)
 
 // ── Platform ─────────────────────────────────────────────────────────────────
 const platform = usePlatform()
+
+// ── User settings: artwork folder ────────────────────────────────────────────
+const userSettings       = useUserSettings()
+const artworkFolderName  = computed(() => userSettings.artworkFolder.value?.name ?? '')
+const pickingFolder      = ref(false)
+
+async function onPickArtworkFolder() {
+  pickingFolder.value = true
+  try {
+    const folder = await pickFolder()
+    if (folder) userSettings.setArtworkFolder(folder)
+  } finally {
+    pickingFolder.value = false
+  }
+}
+
+function clearArtworkFolder() {
+  userSettings.setArtworkFolder(null)
+}
 
 // ── General: Fullscreen & Close ──────────────────────────────────────────────
 const fullscreenOnStartup  = ref(
@@ -636,6 +657,41 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
         </div><!-- /games -->
 
+        <!-- Scanning tab: folder pickers -->
+        <div v-else-if="activeLibTab === 'scanning'" ref="panelScrollRef" class="st-panel-scroll">
+          <section class="st-section">
+            <div class="st-section-header">
+              <h2 class="st-section-title">Artwork folder</h2>
+              <p class="st-section-desc">Scraped images, videos and manuals will be downloaded here once and read locally. Choose a folder with enough free space — large libraries can reach hundreds of gigabytes.</p>
+            </div>
+
+            <div class="st-setting-row">
+              <div class="st-setting-info">
+                <span class="st-setting-label">Download location</span>
+                <span class="st-setting-sublabel">
+                  <template v-if="artworkFolderName">
+                    <span class="st-folder-name">{{ artworkFolderName }}</span>
+                  </template>
+                  <template v-else>Not configured — falls back to app storage</template>
+                </span>
+              </div>
+              <div class="st-folder-actions">
+                <button
+                  v-if="artworkFolderName"
+                  class="st-folder-clear-btn"
+                  @click="clearArtworkFolder"
+                >Clear</button>
+                <button
+                  class="st-folder-pick-btn"
+                  :disabled="pickingFolder"
+                  @click="onPickArtworkFolder"
+                >{{ artworkFolderName ? 'Change' : 'Choose folder' }}</button>
+              </div>
+            </div>
+          </section>
+        </div><!-- /scanning -->
+
+        <!-- Consoles tab and any other future tabs -->
         <div v-else class="st-panel-scroll st-empty-panel">
           <span class="st-coming-soon">
             {{ $t('settings.comingSoon', { section: $t('settings.tabs.' + activeLibTab) }) }}

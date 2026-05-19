@@ -21,15 +21,17 @@ export interface FolderSetting {
   /** Folder display name shown in the UI. */
   name: string
   /** Which picker platform was used when this was set. */
-  platform: 'tauri' | 'capacitor' | 'web'
+  platform: 'tauri' | 'web-fsa' | 'capacitor' | 'web-input'
 }
 
 export interface UserSettings {
   /** Increment when the schema changes. Used for safe migration. */
   version: 1
   folders: {
-    roms: FolderSetting | null
-    bios: FolderSetting | null
+    roms:    FolderSetting | null
+    bios:    FolderSetting | null
+    /** Destination folder for all scraped media (images, videos, manuals). */
+    artwork: FolderSetting | null
   }
   /**
    * Placeholder for future per-step settings (Screenscraper, RetroAchievements…).
@@ -44,7 +46,7 @@ const STORAGE_KEY = 'etern:user-settings'
 function defaultSettings(): UserSettings {
   return {
     version: CURRENT_VERSION,
-    folders: { roms: null, bios: null },
+    folders: { roms: null, bios: null, artwork: null },
     extra:   {},
   }
 }
@@ -54,8 +56,9 @@ function migrate(raw: Record<string, unknown>): UserSettings {
   const base = defaultSettings()
   if (typeof raw.folders === 'object' && raw.folders !== null) {
     const f = raw.folders as Record<string, unknown>
-    if (f.roms) base.folders.roms = f.roms as FolderSetting
-    if (f.bios) base.folders.bios = f.bios as FolderSetting
+    if (f.roms)    base.folders.roms    = f.roms    as FolderSetting
+    if (f.bios)    base.folders.bios    = f.bios    as FolderSetting
+    if (f.artwork) base.folders.artwork = f.artwork as FolderSetting
   }
   if (typeof raw.extra === 'object' && raw.extra !== null) {
     base.extra = raw.extra as Record<string, unknown>
@@ -99,6 +102,12 @@ export function useUserSettings() {
     persist()
   }
 
+  function setArtworkFolder(folder: PickedFolder | null) {
+    _settings.value.folders.artwork = folder
+    if (folder?.handle) saveHandle('artwork', folder.handle).catch(() => {})
+    persist()
+  }
+
   function setExtra(key: string, value: unknown) {
     _settings.value.extra[key] = value
     persist()
@@ -133,9 +142,11 @@ export function useUserSettings() {
     settings:           readonly(_settings),
     romsFolder:         computed(() => _settings.value.folders.roms),
     biosFolder:         computed(() => _settings.value.folders.bios),
+    artworkFolder:      computed(() => _settings.value.folders.artwork),
     onboardCompleted:   computed(() => _settings.value.extra.onboardCompleted === true),
     setRomsFolder,
     setBiosFolder,
+    setArtworkFolder,
     setExtra,
     setOnboardCompleted,
     exportSettings,

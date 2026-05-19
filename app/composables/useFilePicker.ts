@@ -102,7 +102,7 @@ export async function restoreHandle(key: string): Promise<FileSystemDirectoryHan
   try {
     const handle = await loadHandle(key)
     if (!handle) return null
-    const perm = await handle.requestPermission({ mode: 'read' })
+    const perm = await handle.requestPermission({ mode: 'readwrite' })
     return perm === 'granted' ? handle : null
   } catch {
     return null
@@ -141,7 +141,7 @@ export async function pickFolder(): Promise<PickedFolder | null> {
     try {
       type ShowDirPicker = (opts?: { mode?: string; id?: string }) => Promise<FileSystemDirectoryHandle>
       const handle = await (window as unknown as { showDirectoryPicker: ShowDirPicker })
-        .showDirectoryPicker({ mode: 'read', id: 'etern-folder' })
+        .showDirectoryPicker({ mode: 'readwrite', id: 'etern-folder' })
       const name     = handle.name
       const platform = isCapacitor() ? 'capacitor' : 'web-fsa'
       return { path: name, name, platform, handle }

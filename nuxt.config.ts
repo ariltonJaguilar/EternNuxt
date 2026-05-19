@@ -46,4 +46,19 @@ export default defineNuxtConfig({
       publicDir: '.output/public',
     },
   },
+
+  // Dev-only: proxy neoclone.screenscraper.fr through Vite to avoid CORS
+  // blocking fetch() calls when testing media downloads in the browser.
+  // On device (Capacitor / Tauri) the native HTTP stack is used instead.
+  vite: {
+    server: {
+      proxy: {
+        '/ss-media': {
+          target: 'https://neoclone.screenscraper.fr',
+          changeOrigin: true,
+          rewrite: (path: string) => path.replace(/^\/ss-media/, ''),
+        },
+      },
+    },
+  },
 })

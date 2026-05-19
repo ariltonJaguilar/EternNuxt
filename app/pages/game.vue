@@ -6,6 +6,7 @@ import {
   ssRegionText, ssLangText, ssMedia, ssRating,
   type ScrapedGameData,
 } from '~/composables/useGameScraper'
+import { useMediaStorage } from '~/composables/useMediaStorage'
 import { useEmulator }     from '~/composables/useEmulator'
 import { useFavorites }    from '~/composables/useFavorites'
 import { useBottomBar }    from '~/composables/useBottomBar'
@@ -26,7 +27,8 @@ const fav      = useFavorites()
 const bar      = useBottomBar()
 const input    = useInputManager()
 const { isRaLoggedIn } = useRetroAchievements()
-const ss = useScreenscraper()
+const ss           = useScreenscraper()
+const mediaStorage = useMediaStorage()
 
 // ── Route params ─────────────────────────────────────────────────────────────
 const systemId   = computed(() => route.query.system  as string || '')
@@ -137,31 +139,40 @@ const hasAnyMedia = computed(() =>
 
 // ── Gallery preview: cycles image → video ────────────────────────────────────
 type GalleryItem = { kind: 'image' | 'video'; url: string }
-const galleryIdx       = ref(0)
+const galleryIdx     = ref(0)
 let   galleryTimer: ReturnType<typeof setTimeout> | null = null
-// URLs of videos that failed to load or reported 0-second duration (corrupted/unsupported)
-const brokenVideoUrls  = ref<Set<string>>(new Set())
+// Blob URLs for videos — populated from IndexedDB on mount (never fetched from
+// the network on page open; videos are downloaded once during scrapeGame()).
+const videoBlobUrls  = ref<Record<string, string>>({})
 
 function markVideoBroken(url: string) {
-  if (!brokenVideoUrls.value.has(url))
-    brokenVideoUrls.value = new Set([...brokenVideoUrls.value, url])
+  if (videoBlobUrls.value[url]) {
+    const next = { ...videoBlobUrls.value }
+    URL.revokeObjectURL(next[url]!)
+    delete next[url]
+    videoBlobUrls.value = next
+  }
 }
-function onGalleryVideoError(_e: Event, url: string) {
-  markVideoBroken(url)
+
+/** Load any locally-cached video blobs from local storage (no network requests). */
+async function loadCachedVideos(): Promise<void> {
+  for (const v of mediaVideos.value) {
+    if (videoBlobUrls.value[v.url]) continue
+    const blobUrl = await mediaStorage.readMedia(systemId.value, romName.value, v)
+    if (blobUrl) videoBlobUrls.value = { ...videoBlobUrls.value, [v.url]: blobUrl }
+  }
 }
-function onGalleryVideoMeta(e: Event, url: string) {
-  const vid = e.target as HTMLVideoElement
-  if (!vid.duration || isNaN(vid.duration) || vid.duration === 0)
-    markVideoBroken(url)
-}
+
+// Re-check cache whenever scraped data changes (e.g. after a fresh scrape)
+watch(() => mediaVideos.value, () => { void loadCachedVideos() })
 
 const galleryItems = computed<GalleryItem[]>(() => {
   const items: GalleryItem[] = []
   const firstSS = allScreenshots.value[0]
   if (firstSS) items.push({ kind: 'image', url: firstSS })
-  // Skip any video that has been detected as broken/corrupted
-  const firstVid = mediaVideos.value.find(m => !brokenVideoUrls.value.has(m.url))?.url
-  if (firstVid) items.push({ kind: 'video', url: firstVid })
+  // Only include a video that has a local blob URL
+  const firstVid = mediaVideos.value.find(m => videoBlobUrls.value[m.url])
+  if (firstVid) items.push({ kind: 'video', url: firstVid.url })
   return items
 })
 
@@ -228,7 +239,7 @@ function nextTab() {
 const scrolled   = ref(false)
 const contentRef = ref<HTMLElement | null>(null)
 function onContentScroll() {
-  scrolled.value = (contentRef.value?.scrollTop ?? 0) > 50
+  scrolled.value = (contentRef.value?.scrollTop ?? 0) > 1
 }
 watch(contentRef, (newEl, oldEl) => {
   oldEl?.removeEventListener('scroll', onContentScroll)
@@ -289,12 +300,14 @@ watch(input.pressedButtons, (buttons) => {
 onMounted(() => {
   const cached = scraper.getCached(systemId.value, romName.value)
   if (cached?.mediaUrls) data.value = cached
+  void loadCachedVideos()
   window.addEventListener('keydown', onKey)
   document.addEventListener('click', onDocClick)
 })
 
 onBeforeUnmount(() => {
   if (galleryTimer) { clearTimeout(galleryTimer); galleryTimer = null }
+  for (const blobUrl of Object.values(videoBlobUrls.value)) URL.revokeObjectURL(blobUrl)
   window.removeEventListener('keydown', onKey)
   document.removeEventListener('click', onDocClick)
 })
@@ -318,17 +331,17 @@ onBeforeUnmount(() => {
     <!-- ── Sticky top section ── -->
     <div class="gp-sticky">
 
-      <!-- Back button — inside sticky so it stays in the z-index:20 context -->
-      <button class="gp-back-btn" @click="router.back()">
-        <svg viewBox="0 0 16 16" fill="none" width="13" height="13">
-          <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        {{ $t('common.back') }}
-      </button>
-
       <!-- Title + actions (always visible below hero) -->
       <div class="gp-title-area">
         <div class="gp-title-row">
+
+          <!-- Back button — left of title -->
+          <button class="gp-back-btn" @click="router.back()">
+            <svg viewBox="0 0 16 16" fill="none" width="13" height="13">
+              <path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
           <div class="gp-title-info">
             <h1 class="gp-title">{{ title }}</h1>
             <span class="gp-title-sub">
@@ -426,14 +439,13 @@ onBeforeUnmount(() => {
               <video
                 v-else-if="currentGalleryItem?.kind === 'video'"
                 :key="'gv-' + galleryIdx"
-                :src="currentGalleryItem.url"
+                :src="videoBlobUrls[currentGalleryItem.url]"
                 class="gp-gallery-media"
                 autoplay
                 muted
                 loop
                 playsinline
-                @error="onGalleryVideoError($event, currentGalleryItem!.url)"
-                @loadedmetadata="onGalleryVideoMeta($event, currentGalleryItem!.url)"
+                @error="markVideoBroken(currentGalleryItem!.url)"
               />
               <div v-else key="gp-ph" class="gp-gallery-placeholder">
                 <svg viewBox="0 0 24 24" fill="none" width="40" height="40">
@@ -556,7 +568,7 @@ onBeforeUnmount(() => {
             <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.5"/>
             <path d="m21 21-4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
-          {{ ss.isLoggedIn.value ? $t('game.search') : 'Connect Screenscraper to search' }}
+          {{ ss.isLoggedIn.value ? 'Scrape game data' : 'Connect Screenscraper to search' }}
         </button>
 
       </template>

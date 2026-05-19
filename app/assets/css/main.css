@@ -1223,6 +1223,16 @@ body::before {
   transition: background 0.3s ease, width 0.35s ease;
 }
 
+/* Error state: spinner and bar turn red */
+.app-toast--error .app-toast-spinner {
+  border-color: rgba(239, 68, 68, 0.18);
+  border-top-color: rgba(239, 68, 68, 0.75);
+}
+.app-toast--error .app-toast-bar-fill {
+  background: #ef4444;
+  transition: background 0.3s ease, width 0.35s ease;
+}
+
 /* Toast enter/leave transition */
 .toast-enter-active { transition: opacity 0.22s ease, transform 0.22s ease; }
 .toast-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
@@ -1917,6 +1927,47 @@ body::before {
   color: rgba(255,255,255,0.3);
   font-style: italic;
 }
+
+/* ── Folder picker row ───────────────────────────────────────────────────── */
+.st-folder-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.st-folder-name {
+  color: rgba(255,255,255,0.75);
+  font-family: InterLocal, ui-monospace, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+.st-folder-pick-btn,
+.st-folder-clear-btn {
+  font-family: InterLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s ease;
+}
+.st-folder-pick-btn {
+  background: rgba(255,255,255,0.12);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.18);
+}
+.st-folder-pick-btn:hover  { background: rgba(255,255,255,0.2); }
+.st-folder-pick-btn:active { opacity: 0.7; }
+.st-folder-pick-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.st-folder-clear-btn {
+  background: rgba(239,68,68,0.12);
+  color: rgba(239,68,68,0.9);
+  border: 1px solid rgba(239,68,68,0.25);
+}
+.st-folder-clear-btn:hover  { background: rgba(239,68,68,0.22); }
+.st-folder-clear-btn:active { opacity: 0.7; }
 
 /* ── Sections ─────────────────────────────────────────────────────────────── */
 .st-section {
@@ -3967,13 +4018,9 @@ right: 0;
 
 
 
-/* Back button — absolute over hero image */
+/* Back button — inline left of title */
 .gp-back-btn {
-  position: absolute;
-  top: calc(var(--topbar-h) + 12px);
-  left: clamp(16px, 4vw, 60px);
-  width: fit-content;
-  z-index: 10;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -3999,6 +4046,11 @@ right: 0;
   padding: 14px clamp(16px, 4vw, 60px) 0;
   position: relative;
   z-index: 10;
+  transition: margin-top 0.3s ease;
+}
+
+.gp-page--scrolled .gp-title-area {
+  margin-top: calc(var(--topbar-h) - 20px);
 }
 
 .gp-title-row {
@@ -4013,6 +4065,7 @@ right: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
+  flex: 1;
   min-width: 0;
 }
 
@@ -4026,6 +4079,11 @@ right: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: font-size 0.3s ease;
+}
+
+.gp-page--scrolled .gp-title {
+  font-size: 17px;
 }
 
 .gp-title-sub {
@@ -4140,7 +4198,7 @@ right: 0;
   font-family: InterLocal, ui-sans-serif, sans-serif;
   font-size: 14px;
   font-weight: 500;
-  color: rgba(255,255,255,0.5);
+  color: #FBFCFC;
   background: none;
   border: none;
   padding: 8px 20px 10px;
@@ -4191,20 +4249,20 @@ right: 0;
 .gp-overview-media {
   display: flex;
   gap: 12px;
-  align-items: flex-start;
+  /* stretch so the gallery column fills the same height as the cover */
+  align-items: stretch;
   margin-bottom: 20px;
 }
 
-/* Gallery preview column (left): single image/video that cycles; same size as old large screenshot */
+/* Gallery preview column (left): height follows the cover/box-art column */
 .gp-gallery-preview {
   flex: 1;
   min-width: 0;
-  aspect-ratio: 16 / 9;
+  /* no fixed aspect-ratio — height is determined by the adjacent box-art */
   border-radius: 10px;
   overflow: hidden;
   background: rgba(255,255,255,0.05);
   position: relative;
-  align-self: flex-start;
 }
 
 .gp-gallery-media {
@@ -4282,6 +4340,11 @@ right: 0;
     height: min(220px, 32vh);
     max-height: 32vh;
     width: auto;
+  }
+  /* on stacked layout the gallery reverts to a 16:9 ratio */
+  .gp-gallery-preview {
+    aspect-ratio: 16 / 9;
+    align-self: stretch;
   }
 }
 

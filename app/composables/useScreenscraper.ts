@@ -23,11 +23,20 @@ if (typeof localStorage !== 'undefined') {
     const raw = localStorage.getItem(SS_KEY)
     if (raw) {
       const s = JSON.parse(raw) as Record<string, unknown>
-      if (s.isLoggedIn === true && typeof s.username === 'string') {
+      // Require both username AND password — without sspassword the API treats
+      // the request as anonymous (very low quota → 430 errors).
+      if (
+        s.isLoggedIn === true &&
+        typeof s.username === 'string' &&
+        typeof s.password === 'string' && s.password !== ''
+      ) {
         isLoggedIn.value     = true
         loggedUsername.value = s.username
         profile.value        = (s.profile as any) ?? null
-        loggedPassword.value = typeof s.password === 'string' ? s.password : null
+        loggedPassword.value = s.password
+      } else {
+        // Stale session without password — clear it so user is prompted to re-login
+        localStorage.removeItem(SS_KEY)
       }
     }
   } catch { /* corrupt storage — use defaults */ }
@@ -101,8 +110,12 @@ export function ssApiParams(extra: Record<string, string> = {}): Record<string, 
     output:      'json',
     ...extra,
   }
-  if (loggedUsername.value) p.ssid       = loggedUsername.value
-  if (loggedPassword.value) p.sspassword = loggedPassword.value
+  // Only add user credentials when BOTH are present.
+  // ssid without sspassword is treated as anonymous by the API (very low quota → 430).
+  if (loggedUsername.value && loggedPassword.value) {
+    p.ssid       = loggedUsername.value
+    p.sspassword = loggedPassword.value
+  }
   return p
 }
 

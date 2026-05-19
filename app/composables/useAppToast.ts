@@ -1,6 +1,9 @@
 /**
  * useAppToast — lightweight singleton toast for in-app notifications.
  *
+ * State is stored via Nuxt's useState() so it is shared across all component
+ * instances and survives Vite HMR hot-module replacement.
+ *
  * Typical usage:
  *   const toast = useAppToast()
  *   toast.show('Scanning games…', 'Looking for ROMs in your folders')
@@ -9,57 +12,79 @@
  *   toast.hide()
  */
 
-const _visible  = ref(false)
-const _title    = ref('')
-const _message  = ref('')
-const _progress = ref<number | null>(null)
-
+// Auto-dismiss timer — module-level so it is shared across all instances.
 let _hideTimer: ReturnType<typeof setTimeout> | null = null
 
 export function useAppToast() {
-  function show(title: string, message = '', autoDismissMs = 0) {
+  // useState keys ensure all callers share the same reactive state even after
+  // Vite HMR reloads a module that imports this composable.
+  const visible  = useState<boolean>('app-toast:visible',  () => false)
+  const title    = useState<string> ('app-toast:title',    () => '')
+  const message  = useState<string> ('app-toast:message',  () => '')
+  const progress = useState<number | null>('app-toast:progress', () => null)
+  const isError  = useState<boolean>('app-toast:isError',  () => false)
+
+  function show(title_: string, message_ = '', autoDismissMs = 0) {
     if (_hideTimer) { clearTimeout(_hideTimer); _hideTimer = null }
-    _title.value    = title
-    _message.value  = message
-    _progress.value = null
-    _visible.value  = true
+    title.value    = title_
+    message.value  = message_
+    progress.value = null
+    isError.value  = false
+    visible.value  = true
     if (autoDismissMs > 0) {
       _hideTimer = setTimeout(hide, autoDismissMs)
     }
   }
 
-  function update(message: string, progress?: number) {
-    _message.value = message
-    if (progress !== undefined) _progress.value = Math.min(100, Math.max(0, progress))
+  function update(message_: string, progress_?: number) {
+    message.value = message_
+    if (progress_ !== undefined) progress.value = Math.min(100, Math.max(0, progress_))
   }
 
   /**
    * Mark the current toast as complete: sets progress to 100 (triggers green state),
    * updates the title/message, then auto-dismisses after autoDismissMs.
    */
-  function complete(title: string, message = '', autoDismissMs = 2500) {
+  function complete(title_: string, message_ = '', autoDismissMs = 2500) {
     if (_hideTimer) { clearTimeout(_hideTimer); _hideTimer = null }
-    _title.value    = title
-    _message.value  = message
-    _progress.value = 100
-    _visible.value  = true
+    title.value    = title_
+    message.value  = message_
+    progress.value = 100
+    isError.value  = false
+    visible.value  = true
+    _hideTimer = setTimeout(hide, autoDismissMs)
+  }
+
+  /**
+   * Show the toast in error state: red spinner + full red bar, then auto-dismiss.
+   */
+  function error(title_: string, message_ = '', autoDismissMs = 4000) {
+    if (_hideTimer) { clearTimeout(_hideTimer); _hideTimer = null }
+    title.value    = title_
+    message.value  = message_
+    progress.value = 100   // fills the bar so it's visible
+    isError.value  = true
+    visible.value  = true
     _hideTimer = setTimeout(hide, autoDismissMs)
   }
 
   function hide() {
-    _visible.value  = false
-    _progress.value = null
+    visible.value  = false
+    progress.value = null
+    isError.value  = false
     if (_hideTimer) { clearTimeout(_hideTimer); _hideTimer = null }
   }
 
   return {
-    visible:  readonly(_visible),
-    title:    readonly(_title),
-    message:  readonly(_message),
-    progress: readonly(_progress),
+    visible:  readonly(visible),
+    title:    readonly(title),
+    message:  readonly(message),
+    progress: readonly(progress),
+    isError:  readonly(isError),
     show,
     update,
     complete,
+    error,
     hide,
   }
 }

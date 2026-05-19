@@ -15,6 +15,7 @@
 import { reactive } from 'vue'
 import { ssApiParams } from './useScreenscraper'
 import { useAppToast } from './useAppToast'
+import { useMediaStorage } from './useMediaStorage'
 
 const BASE = 'https://api.screenscraper.fr/api2'
 const CACHE_PREFIX = 'etern:gs:'
@@ -146,7 +147,10 @@ const _errors   = reactive<Record<string, string>>({})
 function _key(systemId: string, romName: string) {
   return `${systemId}::${romName}`
 }
-
+/** Thrown when Screenscraper returns HTTP 430 (daily quota exceeded). */
+class SsQuotaExceededError extends Error {
+  constructor() { super('quota_exceeded') }
+}
 // ── API calls ─────────────────────────────────────────────────────────────────
 
 function _buildUrl(path: string, extra: Record<string, string>): string {
@@ -165,6 +169,7 @@ async function _jeuInfosByRomnom(ssSystemId: number, romName: string): Promise<a
     maxmanuels:   '1',
   })
   const res = await fetch(url)
+  if (res.status === 430) throw new SsQuotaExceededError()
   if (!res.ok) return null
   const json = await res.json()
   return json?.response?.jeu ?? null
@@ -177,6 +182,7 @@ async function _jeuInfosByGameId(gameId: string): Promise<any | null> {
     maxmanuels:   '1',
   })
   const res = await fetch(url)
+  if (res.status === 430) throw new SsQuotaExceededError()
   if (!res.ok) return null
   const json = await res.json()
   return json?.response?.jeu ?? null
@@ -185,6 +191,7 @@ async function _jeuInfosByGameId(gameId: string): Promise<any | null> {
 async function _jeuRecherche(ssSystemId: number, searchTerm: string): Promise<string | null> {
   const url = _buildUrl('jeuRecherche.php', { systemeid: String(ssSystemId), recherche: searchTerm })
   const res = await fetch(url)
+  if (res.status === 430) throw new SsQuotaExceededError()
   if (!res.ok) return null
   const json = await res.json()
   const list = json?.response?.jeux as Array<{ id: string }> | undefined
@@ -259,9 +266,31 @@ function _preloadImage(url: string): Promise<void> {
   })
 }
 
+// ── Dev proxy for neoclone.screenscraper.fr ───────────────────────────────────
+// In the browser dev server, all media (images, videos, manuals) is served from
+// neoclone.screenscraper.fr which has no CORS headers — fetch() is blocked.
+// Vite's proxy at /ss-media → neoclone.screenscraper.fr transparently removes
+// the CORS restriction in dev. On device (Capacitor / Tauri) native HTTP is
+// used and CORS never applies, so the original URL is passed through unchanged.
+
+function _resolveUrl(url: string): string {
+  if (!import.meta.dev || typeof window === 'undefined') return url
+  try {
+    const u = new URL(url)
+    if (u.hostname === 'neoclone.screenscraper.fr') {
+      return '/ss-media' + u.pathname + u.search
+    }
+  } catch { /* invalid URL — use as-is */ }
+  return url
+}
+
 // ── Public composable ─────────────────────────────────────────────────────────
 
 export function useGameScraper() {
+  // Capture toast reference during composable setup so HMR module reloads
+  // don't disconnect it from the AppToast component's instance.
+  const toast = useAppToast()
+
   function isScraping(systemId: string, romName: string): boolean {
     return _scraping.has(_key(systemId, romName))
   }
@@ -290,7 +319,6 @@ export function useGameScraper() {
     _scraping.add(k)
     delete _errors[k]
 
-    const toast = useAppToast()
     const displayName = romName.replace(/\.[^.]+$/, '')
     toast.show('Scraping Artwork', displayName)
 
@@ -325,34 +353,57 @@ export function useGameScraper() {
 
       const data = _extractData(jeu)
 
-      // Preload all image types — show "X of Y" progress
-      const imageItems = data.allMediaItems.filter(m => IMAGE_MEDIA_TYPES.has(m.type))
-      const total = imageItems.length
+      // ── Download ALL media to local storage ───────────────────────────────
+      // Images, videos, manuals — everything goes to the user's artwork folder
+      // (or falls back to IndexedDB). Skips items already stored.
+      // fetch() failures (CORS in dev, network errors) are silently ignored;
+      // images also warm the browser HTTP cache for fast rendering.
+      const mediaStorage   = useMediaStorage()
+      const downloadItems  = data.allMediaItems.filter(m => m.url)
+      const totalItems     = downloadItems.length
+      let   savedCount     = 0
 
-      if (total > 0) {
-        let loaded = 0
-        toast.update(`0 of ${total}`, 0)
+      if (totalItems > 0) {
+        toast.update(`0 of ${totalItems}`, 0)
 
         await Promise.all(
-          imageItems.map(item =>
-            _preloadImage(item.url).then(() => {
-              loaded++
-              const pct = Math.round((loaded / total) * 99) // cap at 99 until complete()
-              toast.update(`${loaded} of ${total}`, pct)
-            }),
-          ),
+          downloadItems.map(async (item) => {
+            try {
+              if (!await mediaStorage.hasMedia(systemId, romName, item)) {
+                const res = await fetch(_resolveUrl(item.url))
+                if (res.ok) {
+                  await mediaStorage.saveMedia(systemId, romName, item, await res.blob())
+                } else if (IMAGE_MEDIA_TYPES.has(item.type)) {
+                  // CORS fallback: at minimum warm browser HTTP cache via <img>
+                  await _preloadImage(item.url)
+                }
+              }
+            } catch {
+              if (IMAGE_MEDIA_TYPES.has(item.type)) {
+                // Fallback for CORS-blocked images — still warm HTTP cache
+                _preloadImage(item.url).catch(() => {})
+              }
+            } finally {
+              savedCount++
+              toast.update(`${savedCount} of ${totalItems}`, Math.round((savedCount / totalItems) * 99))
+            }
+          }),
         )
       }
 
       _writeCache(systemId, romName, data)
       toast.complete(
         'Scraping Artwork',
-        `${total} artwork${total !== 1 ? 's' : ''} loaded`,
+        `${savedCount} of ${totalItems} file${totalItems !== 1 ? 's' : ''} saved`,
       )
       return data
     } catch (e) {
-      _errors[k] = e instanceof Error ? e.message : 'Network error'
-      toast.hide()
+      if (e instanceof SsQuotaExceededError) {
+        toast.error('Daily scrape quota exceeded', 'Try again tomorrow')
+      } else {
+        _errors[k] = e instanceof Error ? e.message : 'Network error'
+        toast.hide()
+      }
       return null
     } finally {
       _scraping.delete(k)
