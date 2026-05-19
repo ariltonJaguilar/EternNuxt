@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useInputManager } from '~/composables/useInputManager'
 import { useBottomBar }   from '~/composables/useBottomBar'
@@ -89,6 +89,14 @@ const hideNoCover         = ref(true)
 // ── Content focus ───────────────────────────────────────────────────────────────
 const contentFocusIdx = ref(0)
 watch([activeNav, activeLibTab], () => { contentFocusIdx.value = 0 })
+
+const panelScrollRef = ref<HTMLElement | null>(null)
+watch(contentFocusIdx, () => {
+  nextTick(() => {
+    panelScrollRef.value?.querySelector('.st-item--focused')
+      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  })
+})
 
 const contentItems = computed((): Array<{ activate: () => void; disabled?: boolean }> => {
   if (activeNav.value === 'library' && activeLibTab.value === 'games') {
@@ -323,7 +331,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         <div class="st-tab-rule" />
 
         <!-- Games tab -->
-        <div v-if="activeLibTab === 'games'" class="st-panel-scroll">
+        <div v-if="activeLibTab === 'games'" ref="panelScrollRef" class="st-panel-scroll">
 
           <section class="st-section">
             <div class="st-section-header">
