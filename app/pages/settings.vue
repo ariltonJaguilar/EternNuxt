@@ -1251,17 +1251,13 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                   >&#8249;</button>
                   <span class="st-emu-picker-inner">
                     <span class="st-region-value st-emu-picker-value">{{ currentEmulator(sys.systemId) }}</span>
-                    <svg
+                    <span
                       v-if="isCurrentEmuRaCompatible(sys.systemId)"
                       class="st-emu-trophy-icon"
                       :title="$t('settings.emulators.raCompatible')"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      width="22"
-                      height="22"
-                    >
-                      <path d="M7 3H4a1 1 0 0 0-1 1v3c0 2.97 2.16 5.43 5 5.91V14H7a1 1 0 0 0 0 2h1v1H7a1 1 0 0 0 0 2h10a1 1 0 0 0 0-2h-1v-1h1a1 1 0 0 0 0-2h-1v-1.09C19.84 12.43 22 9.97 22 7V4a1 1 0 0 0-1-1h-3V2a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v1zm11 2h2v2c0 1.65-1.12 3.03-2.63 3.47L17 10.5V5zM5 5h2v5.5l-.37.97C5.12 11.03 4 9.65 4 8V5zm7 8a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/>
-                    </svg>
+                      :aria-label="$t('settings.emulators.raCompatible')"
+                      role="img"
+                    />
                   </span>
                   <button
                     class="st-region-arrow"

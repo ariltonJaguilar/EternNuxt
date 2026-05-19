@@ -2134,8 +2134,13 @@ body::before {
 }
 
 .st-emu-trophy-icon {
-  color: rgba(255, 193, 7, 0.85);
+  width: 16px;
+  height: 16px;
+  display: inline-block;
   flex-shrink: 0;
+  background-color: rgba(255, 193, 7, 0.95);
+  -webkit-mask: url('/trophy.svg') no-repeat center / contain;
+  mask: url('/trophy.svg') no-repeat center / contain;
 }
 
 .st-emu-picker-value {
