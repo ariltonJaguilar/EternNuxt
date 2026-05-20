@@ -3368,7 +3368,7 @@ body::before {
   align-self: flex-start;
 }
 .hgp-title {
-  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-family: FractulLocal, ui-sans-serif, sans-serif;
   font-size: 16px;
   font-weight: 700;
   color: #fff;

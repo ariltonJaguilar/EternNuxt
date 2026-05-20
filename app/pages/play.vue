@@ -17,9 +17,11 @@ import { recordPlay } from '~/composables/useGameHistory'
 import { EJS_CDN_BASE, buildCorePaths, buildLoaderBlobUrl, isCoreCached, downloadCore, type DownloadProgress } from '~/composables/useEmulatorJs'
 import { useInputManager } from '~/composables/useInputManager'
 import { fetchGameAchievementsDetailed, type RaGameAchievements, type RaAchievement } from '~/composables/useRetroAchievements'
+import HintGlyph from '~/components/HintGlyph.vue'
 
 definePageMeta({ ssr: false })
 
+const { t } = useI18n()
 const router = useRouter()
 
 const status        = ref<'preparing' | 'downloading' | 'launching' | 'running' | 'error' | 'missing'>('preparing')
@@ -169,7 +171,6 @@ function doFullscreen() {
   }
 }
 async function openGamepadConfig() {
-  closeMenu(); await nextTick()
   const ejs = getEjs()
   if (!ejs?.controlMenu) return
   // Remove the HTML `hidden` attribute EJS sets on creation, then show via display
@@ -179,7 +180,6 @@ async function openGamepadConfig() {
   await nextTick(); ejsFocusIdx.value = 0; applyEjsNavFocus()
 }
 async function openCheats() {
-  closeMenu(); await nextTick()
   const ejs = getEjs()
   if (!ejs?.cheatMenu) return
   ejs.cheatMenu.removeAttribute('hidden')
@@ -188,17 +188,17 @@ async function openCheats() {
   await nextTick(); ejsFocusIdx.value = 0; applyEjsNavFocus()
 }
 async function openCacheManager() {
-  closeMenu(); await nextTick()
   getEjs()?.openCacheMenu?.()
   ejsPanel.value = 'cache'
   await nextTick(); ejsFocusIdx.value = 0; applyEjsNavFocus()
 }
 async function openContextMenu() {
-  closeMenu(); await nextTick()
   const ejs = getEjs()
   if (!ejs?.settingsMenu) return
   ejs.settingsMenuOpen = true
   ejs.settingsMenu.style.display = ''
+  // Recalculate panel dimensions — EJS measures at startup and the size can be stale
+  ;(ejs as any).handleSettingsResize?.()
   ejsPanel.value = 'settings'
   await nextTick(); ejsFocusIdx.value = 0; applyEjsNavFocus()
 }
@@ -213,7 +213,12 @@ function closeEjsPanel() {
   if      (panel === 'gamepad')  { if (ejs?.controlMenu) ejs.controlMenu.style.display = 'none' }
   else if (panel === 'cheats')   { if (ejs?.cheatMenu)   ejs.cheatMenu.style.display   = 'none' }
   else if (panel === 'cache')    { ejs?.closePopup?.() }
-  else if (panel === 'settings') { ejs?.closeSettingsMenu?.() }
+  else if (panel === 'settings') {
+    ejs?.closeSettingsMenu?.()
+    // Explicitly hide the DOM element — closeSettingsMenu() may only flip the flag
+    if (ejs?.settingsMenu) (ejs.settingsMenu as unknown as HTMLElement).style.display = 'none'
+    if (ejs) ejs.settingsMenuOpen = false
+  }
 }
 
 function getEjsFocusables(): HTMLElement[] {
@@ -260,7 +265,9 @@ function applyEjsNavFocus() {
   const items = getEjsFocusables()
   if (!items.length) return
   if (ejsFocusIdx.value >= items.length) ejsFocusIdx.value = items.length - 1
-  items[ejsFocusIdx.value]?.classList.add('ejs-nav-focus')
+  const focused = items[ejsFocusIdx.value]
+  focused?.classList.add('ejs-nav-focus')
+  focused?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
 }
 
 // ── Menu navigation (gamepad + keyboard) ────────────────────────────────────
@@ -330,22 +337,37 @@ const _prevBtns = ref<Set<number>>(new Set())
 watch(input.pressedButtons, (buttons) => {
   // EJS native panel navigation takes priority (gamepad config, cheats, cache, settings)
   if (ejsPanel.value !== null) {
-    const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
-    _prevBtns.value = new Set(buttons)
-    for (const btn of newPresses) {
-      if (btn === 1 || btn === 9) { closeEjsPanel(); continue }         // B / Start → close
-      if (btn === 0) {                                                   // A / Cross → confirm
-        const items = getEjsFocusables()
-        if (items.length) { items[ejsFocusIdx.value]?.click(); ejsFocusIdx.value = 0; void nextTick(applyEjsNavFocus) }
-        continue
+    // Detect if EJS closed the panel externally (e.g. settings click-outside handler)
+    const _ejs = getEjs()
+    const _panelOpen = _ejs && (
+      (ejsPanel.value === 'gamepad'  && _ejs.controlMenu?.style.display !== 'none') ||
+      (ejsPanel.value === 'cheats'   && _ejs.cheatMenu?.style.display   !== 'none') ||
+      (ejsPanel.value === 'cache'    && _ejs.currentPopup != null) ||
+      (ejsPanel.value === 'settings' && _ejs.settingsMenuOpen === true)
+    )
+    if (!_panelOpen) {
+      document.querySelectorAll('.ejs-nav-focus').forEach(el => el.classList.remove('ejs-nav-focus'))
+      ejsPanel.value = null
+      ejsFocusIdx.value = 0
+      // Fall through to normal input handling below
+    } else {
+      const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
+      _prevBtns.value = new Set(buttons)
+      for (const btn of newPresses) {
+        if (btn === 1 || btn === 9) { closeEjsPanel(); continue }         // B / Start → close
+        if (btn === 0) {                                                   // A / Cross → confirm
+          const items = getEjsFocusables()
+          if (items.length) { items[ejsFocusIdx.value]?.click(); ejsFocusIdx.value = 0; void nextTick(applyEjsNavFocus) }
+          continue
+        }
+        if (btn === 12) { ejsFocusIdx.value = Math.max(0, ejsFocusIdx.value - 1); continue }
+        if (btn === 13) {
+          ejsFocusIdx.value = Math.min(getEjsFocusables().length - 1, ejsFocusIdx.value + 1)
+          continue
+        }
       }
-      if (btn === 12) { ejsFocusIdx.value = Math.max(0, ejsFocusIdx.value - 1); continue }
-      if (btn === 13) {
-        ejsFocusIdx.value = Math.min(getEjsFocusables().length - 1, ejsFocusIdx.value + 1)
-        continue
-      }
+      return
     }
-    return
   }
   if (!menuOpen.value) {
     const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
@@ -437,19 +459,34 @@ function onKeydown(e: KeyboardEvent) {
 
   // EJS native panel keyboard navigation
   if (ejsPanel.value !== null) {
-    if (e.key === 'Escape') { e.preventDefault(); closeEjsPanel(); return }
-    if (!['ArrowUp', 'ArrowDown', 'Enter'].includes(e.key)) return
-    e.preventDefault()
-    if (e.code === 'ArrowUp') { ejsFocusIdx.value = Math.max(0, ejsFocusIdx.value - 1); return }
-    if (e.code === 'ArrowDown') {
-      ejsFocusIdx.value = Math.min(getEjsFocusables().length - 1, ejsFocusIdx.value + 1); return
-    }
-    if (e.code === 'Enter') {
-      const items = getEjsFocusables()
-      if (items.length) { items[ejsFocusIdx.value]?.click(); ejsFocusIdx.value = 0; void nextTick(applyEjsNavFocus) }
+    // Detect if EJS closed the panel externally
+    const _ejs2 = getEjs()
+    const _panelOpen2 = _ejs2 && (
+      (ejsPanel.value === 'gamepad'  && _ejs2.controlMenu?.style.display !== 'none') ||
+      (ejsPanel.value === 'cheats'   && _ejs2.cheatMenu?.style.display   !== 'none') ||
+      (ejsPanel.value === 'cache'    && _ejs2.currentPopup != null) ||
+      (ejsPanel.value === 'settings' && _ejs2.settingsMenuOpen === true)
+    )
+    if (!_panelOpen2) {
+      document.querySelectorAll('.ejs-nav-focus').forEach(el => el.classList.remove('ejs-nav-focus'))
+      ejsPanel.value = null
+      ejsFocusIdx.value = 0
+      // Fall through to normal key handling below
+    } else {
+      if (e.key === 'Escape') { e.preventDefault(); closeEjsPanel(); return }
+      if (!['ArrowUp', 'ArrowDown', 'Enter'].includes(e.key)) return
+      e.preventDefault()
+      if (e.code === 'ArrowUp') { ejsFocusIdx.value = Math.max(0, ejsFocusIdx.value - 1); return }
+      if (e.code === 'ArrowDown') {
+        ejsFocusIdx.value = Math.min(getEjsFocusables().length - 1, ejsFocusIdx.value + 1); return
+      }
+      if (e.code === 'Enter') {
+        const items = getEjsFocusables()
+        if (items.length) { items[ejsFocusIdx.value]?.click(); ejsFocusIdx.value = 0; void nextTick(applyEjsNavFocus) }
+        return
+      }
       return
     }
-    return
   }
 
   if (!menuOpen.value) {
@@ -589,11 +626,10 @@ async function startEmulator(s: PlaySession) {
       }
 
       /* ── Popup containers (Gamepad Config, Cheats, Cache Manager) ── */
+      /* .ejs_popup_container is a FULL-SCREEN overlay (height:100%, width:100%);
+         do NOT add border-radius/border/box-shadow — only change background/color */
       #game .ejs_popup_container {
-        background: rgba(11,13,20,0.97) !important;
-        border: 1px solid rgba(255,255,255,0.1) !important;
-        border-radius: 20px !important;
-        box-shadow: 0 24px 64px rgba(0,0,0,0.85) !important;
+        background: rgba(255,255,255,0.12) !important;
       }
       #game .ejs_popup_container > h4 {
         color: rgba(255,255,255,0.95) !important;
@@ -602,9 +638,9 @@ async function startEmulator(s: PlaySession) {
         padding: 16px 20px 12px !important;
         margin: 0 !important;
       }
+      /* EJS uses height:calc(100% - 130px) on the body — do NOT set max-height */
       #game .ejs_popup_body {
         padding: 12px 16px !important;
-        max-height: 52vh !important;
         overflow-y: auto !important;
       }
       #game .ejs_popup_container > .ejs_button {
@@ -620,7 +656,7 @@ async function startEmulator(s: PlaySession) {
 
       /* ── Settings panel ── */
       #game .ejs_settings_parent {
-        background: rgba(11,13,20,0.97) !important;
+        background: rgba(255,255,255,0.12) !important;
         border: 1px solid rgba(255,255,255,0.1) !important;
         border-radius: 16px !important;
         box-shadow: 0 16px 48px rgba(0,0,0,0.8) !important;
@@ -975,7 +1011,7 @@ onBeforeUnmount(() => {
                       @click="doSaveState()"
                     >
                       <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                      <span>Save State</span>
+                      <span>{{ t('play.overlay.saveState') }}</span>
                       <span class="gm-pa-arrow">›</span>
                     </button>
                     <!-- Load State — idx 2 -->
@@ -984,7 +1020,7 @@ onBeforeUnmount(() => {
                       @click="doLoadState()"
                     >
                       <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                      <span>Load State</span>
+                      <span>{{ t('play.overlay.loadState') }}</span>
                       <span class="gm-pa-arrow">›</span>
                     </button>
                   </template>
@@ -997,7 +1033,7 @@ onBeforeUnmount(() => {
                       @click="openGamepadConfig"
                     >
                       <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="3"/><polyline points="12 7 12 3"/><line x1="8" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="16" y2="12"/><line x1="12" y1="10" x2="12" y2="14"/></svg>
-                      <span>Gamepad Config</span>
+                      <span>{{ t('play.overlay.gamepadConfig') }}</span>
                       <span class="gm-pa-arrow">›</span>
                     </button>
                     <!-- Cheats — idx 1 -->
@@ -1006,7 +1042,7 @@ onBeforeUnmount(() => {
                       @click="openCheats"
                     >
                       <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                      <span>Cheats</span>
+                      <span>{{ t('play.overlay.cheats') }}</span>
                       <span class="gm-pa-arrow">›</span>
                     </button>
                     <!-- Cache Manager — idx 2 -->
@@ -1015,7 +1051,7 @@ onBeforeUnmount(() => {
                       @click="openCacheManager"
                     >
                       <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-                      <span>Cache Manager</span>
+                      <span>{{ t('play.overlay.cacheManager') }}</span>
                       <span class="gm-pa-arrow">›</span>
                     </button>
                     <div class="gm-panel-divider" />
@@ -1024,7 +1060,7 @@ onBeforeUnmount(() => {
                       :class="['gm-panel-toggle', gmFocusArea === 'panel' && gmPanelIdx === 3 && 'gm-focused']"
                       @click="toggleMute"
                     >
-                      <span>Mute</span>
+                      <span>{{ t('play.overlay.mute') }}</span>
                       <div class="gm-toggle-switch" :class="{ on: isMuted }">
                         <div class="gm-toggle-knob" />
                       </div>
@@ -1033,7 +1069,7 @@ onBeforeUnmount(() => {
                     <div
                       :class="['gm-panel-slider', gmFocusArea === 'panel' && gmPanelIdx === 4 && 'gm-focused']"
                     >
-                      <span>Volume</span>
+                      <span>{{ t('play.overlay.volume') }}</span>
                       <input
                         type="range" min="0" max="100" :value="volumeLevel"
                         class="gm-volume-slider"
@@ -1049,7 +1085,7 @@ onBeforeUnmount(() => {
                       @click="openContextMenu"
                     >
                       <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                      <span>Ajustes</span>
+                      <span>{{ t('play.overlay.settings') }}</span>
                       <span class="gm-pa-arrow">›</span>
                     </button>
                   </template>
@@ -1068,7 +1104,7 @@ onBeforeUnmount(() => {
               <!-- Header -->
               <div class="gm-ach-float-header">
                 <img src="/play/trophy.svg" width="18" height="18" alt="" />
-                <span>Achievements</span>
+                <span>{{ t('play.overlay.achievements') }}</span>
                 <button class="gm-ach-float-close" @click="achievementsOpen = false">✕</button>
               </div>
 
@@ -1078,7 +1114,7 @@ onBeforeUnmount(() => {
                   <span class="gm-ach-float-earned">{{ achievementsData.earned }}</span>
                   <span class="gm-ach-float-sep">/</span>
                   <span class="gm-ach-float-total">{{ achievementsData.total }}</span>
-                  <span class="gm-ach-float-label">unlocked</span>
+                  <span class="gm-ach-float-label">{{ t('play.overlay.unlocked') }}</span>
                   <span class="gm-ach-float-pts">· {{ achievementsData.points }} pts</span>
                 </div>
                 <div class="gm-ach-bar-track gm-ach-float-bar">
@@ -1108,14 +1144,14 @@ onBeforeUnmount(() => {
                     <p class="gm-ach-item-title">{{ ach.title }}</p>
                     <p class="gm-ach-item-desc">{{ ach.description }}</p>
                   </div>
-                  <div class="gm-ach-item-pts">{{ ach.points }}<span>pts</span></div>
+                  <div class="gm-ach-item-pts">{{ ach.points }}<span>{{ t('play.overlay.pts') }}</span></div>
                 </li>
               </ul>
 
               <!-- Fallback when list isn't loaded yet -->
               <div v-else class="gm-ach-float-loading">
                 <div class="gm-ach-float-spinner" />
-                <span>Loading…</span>
+                <span>{{ t('play.overlay.loading') }}</span>
               </div>
             </div>
           </Transition>
@@ -1126,7 +1162,7 @@ onBeforeUnmount(() => {
               <!-- Exit (idx 0) -->
               <button
                 :class="['gm-btn', 'gm-btn--exit', gmFocusArea === 'toolbar' && gmToolbarIdx === 0 && 'gm-focused']"
-                title="Exit" @click="exit"
+                :title="t('play.overlay.exit')" @click="exit"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
@@ -1137,16 +1173,16 @@ onBeforeUnmount(() => {
               <!-- Restart (idx 1) -->
               <button
                 :class="['gm-btn', gmFocusArea === 'toolbar' && gmToolbarIdx === 1 && 'gm-focused']"
-                title="Restart" @click="doRestart"
+                :title="t('play.overlay.restart')" @click="doRestart"
               >
                 <img src="/play/reset.svg" width="17" height="17" alt="" />
-                <span>Restart</span>
+                <span>{{ t('play.overlay.restart') }}</span>
               </button>
               <!-- Achievements (idx 2) -->
               <button
                 v-show="hasAchievements"
                 :class="['gm-btn', achievementsOpen && 'gm-btn--active', gmFocusArea === 'toolbar' && gmToolbarIdx === 2 && 'gm-focused']"
-                title="Achievements"
+                :title="t('play.overlay.achievements')"
                 @click="achievementsOpen = !achievementsOpen; activePanel = null"
               >
                 <img src="/play/trophy.svg" width="17" height="17" alt="" />
@@ -1157,7 +1193,7 @@ onBeforeUnmount(() => {
               <!-- Pause / Play (idx 3) -->
               <button
                 :class="['gm-btn', gmFocusArea === 'toolbar' && gmToolbarIdx === 3 && 'gm-focused']"
-                :title="isPaused ? 'Resume' : 'Pause'" @click="togglePause"
+                :title="isPaused ? t('play.overlay.resume') : t('play.overlay.pause')" @click="togglePause"
               >
                 <svg v-if="!isPaused" width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
                   <rect x="6" y="4" width="4" height="16" rx="1"/>
@@ -1170,19 +1206,19 @@ onBeforeUnmount(() => {
               <!-- State (idx 4) -->
               <button
                 :class="['gm-btn', activePanel === 'state' && 'gm-btn--active', gmFocusArea === 'toolbar' && gmToolbarIdx === 4 && 'gm-focused']"
-                title="Save / Load State" @click="togglePanel('state')"
+                :title="t('play.overlay.titleState')" @click="togglePanel('state')"
               >
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
                   <polyline points="17 21 17 13 7 13 7 21"/>
                   <polyline points="7 3 7 8 15 8"/>
                 </svg>
-                <span>State</span>
+                <span>{{ t('play.overlay.state') }}</span>
               </button>
               <!-- Settings (idx 5) -->
               <button
                 :class="['gm-btn', activePanel === 'settings' && 'gm-btn--active', gmFocusArea === 'toolbar' && gmToolbarIdx === 5 && 'gm-focused']"
-                title="Settings" @click="togglePanel('settings')"
+                :title="t('play.overlay.titleSettings')" @click="togglePanel('settings')"
               >
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="3"/>
@@ -1192,7 +1228,7 @@ onBeforeUnmount(() => {
               <!-- Fullscreen (idx 6) -->
               <button
                 :class="['gm-btn', gmFocusArea === 'toolbar' && gmToolbarIdx === 6 && 'gm-focused']"
-                title="Fullscreen" @click="doFullscreen"
+                :title="t('play.overlay.fullscreen')" @click="doFullscreen"
               >
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
@@ -1205,17 +1241,22 @@ onBeforeUnmount(() => {
           <div class="gm-statusbar">
             <div class="gm-statusbar-left">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              <span>Total: {{ playtimeLabel }}</span>
+              <span>{{ t('play.overlay.total') }} {{ playtimeLabel }}</span>
               <template v-if="tooMuchScreenTime">
                 <span class="gm-status-sep">|</span>
-                <span class="gm-status-warning">⚠ Too much screen time today</span>
-                <button class="gm-go-outside" @click="closeMenu">Go outside</button>
+                <span class="gm-status-warning">{{ t('play.overlay.screenTimeWarning') }}</span>
+                <button class="gm-go-outside" @click="closeMenu">{{ t('play.overlay.goOutside') }}</button>
               </template>
             </div>
             <div class="gm-statusbar-hints">
-              <span><span class="gm-hint-glyph">⊕</span> Menu</span>
-              <span><span class="gm-hint-glyph">Ⓐ</span> Select</span>
-              <span><span class="gm-hint-glyph">Ⓑ</span> Back</span>
+              <template v-if="ejsPanel !== null || achievementsOpen">
+                <span><HintGlyph action="confirm" /> {{ t('hints.select') }}</span>
+                <span><HintGlyph action="cancel" /> {{ t('play.overlay.close') }}</span>
+              </template>
+              <template v-else>
+                <span><HintGlyph action="confirm" /> {{ t('hints.select') }}</span>
+                <span><HintGlyph action="cancel" /> {{ t('hints.back') }}</span>
+              </template>
             </div>
           </div>
 
@@ -1442,10 +1483,10 @@ onBeforeUnmount(() => {
 .gm-ach-card {
   display: flex;
   gap: 12px;
-  background: rgba(18, 18, 28, 0.82);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 16px;
   padding: 14px;
   max-width: 320px;
@@ -1508,7 +1549,7 @@ onBeforeUnmount(() => {
 /* ── Right panel ─────────────────────────────────────────────────── */
 .gm-panel {
   width: 264px; flex-shrink: 0;
-  background: rgba(16, 16, 26, 0.86);
+  background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(22px) saturate(160%);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   border: 1px solid rgba(255,255,255,0.12);
@@ -1674,7 +1715,7 @@ onBeforeUnmount(() => {
   transform: translate(-50%, -50%);
   width: min(520px, calc(100vw - 24px));
   max-height: min(72vh, 600px);
-  background: rgba(12, 12, 22, 0.96);
+  background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(28px) saturate(160%);
   -webkit-backdrop-filter: blur(28px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.13);

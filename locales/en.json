@@ -404,5 +404,34 @@
       "label": "Linux",
       "description": "Running as a Linux desktop app via Tauri"
     }
+  },
+  "play": {
+    "overlay": {
+      "exit": "Exit",
+      "restart": "Restart",
+      "achievements": "Achievements",
+      "pause": "Pause",
+      "resume": "Resume",
+      "state": "State",
+      "titleState": "Save / Load State",
+      "titleSettings": "Settings",
+      "fullscreen": "Fullscreen",
+      "saveState": "Save State",
+      "loadState": "Load State",
+      "gamepadConfig": "Gamepad Config",
+      "cheats": "Cheats",
+      "cacheManager": "Cache Manager",
+      "mute": "Mute",
+      "volume": "Volume",
+      "settings": "Settings",
+      "unlocked": "unlocked",
+      "pts": "pts",
+      "loading": "Loading…",
+      "total": "Total:",
+      "screenTimeWarning": "⚠ Too much screen time today",
+      "goOutside": "Go outside",
+      "menuHint": "Menu",
+      "close": "Close"
+    }
   }
 }
