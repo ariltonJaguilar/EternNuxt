@@ -36,6 +36,7 @@ import { useAppToast }           from '~/composables/useAppToast'
 import { useRaGameLists }        from '~/composables/useRaGameLists'
 import { refreshRaProfile }      from '~/composables/useRetroAchievements'
 import { useProfilePanel }       from '~/composables/useProfilePanel'
+import { useInputManager }       from '~/composables/useInputManager'
 
 const showSplash = ref(true)
 const router     = useRouter()
@@ -44,6 +45,12 @@ const scanner    = useRomScanner()
 const toast      = useAppToast()
 const raLists    = useRaGameLists()
 const profilePanel = useProfilePanel()
+const input      = useInputManager()
+
+// Keep <html data-input="touch|keyboard|…"> in sync so CSS can adapt
+watch(input.activeInput, (mode) => {
+  document.documentElement.dataset.input = mode
+}, { immediate: true })
 
 onMounted(() => {
   const isTauri = '__TAURI_INTERNALS__' in window || '__TAURI__' in window

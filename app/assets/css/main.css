@@ -274,6 +274,11 @@ textarea:focus,
   outline-offset: 4px;
 }
 
+/* Hide focus outlines when the user is in touch mode */
+:root[data-input="touch"] .nav-focused {
+  outline: none;
+}
+
 /* ─── Main App — Background page ─────────────────────────────────────────── */
 .app-page {
   min-height: 100dvh;
@@ -578,6 +583,22 @@ textarea:focus,
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.browse-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Spinner used inside buttons while an async action is in progress */
+.btn-spinner {
+  animation: btn-spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
 }
 
 .login-btn { height: 48px; padding: 0 16px; }
@@ -3084,8 +3105,10 @@ body::before {
 
 .hs-prompt {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 12px;
   padding: 48px var(--home-hpad);
   text-align: center;
 }
@@ -3093,6 +3116,10 @@ body::before {
   font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
   font-size: 15px;
   color: rgba(255,255,255,0.45);
+}
+.hs-loading-spinner {
+  color: rgba(255,255,255,0.5);
+  animation: btn-spin 0.9s linear infinite;
 }
 
 /* ── System groups ────────────── */
@@ -5105,6 +5132,34 @@ right: 0;
   color: rgba(255,255,255,0.25);
 }
 
+/* ── Small-screen overview layout ────────────────────────────────────────── */
+@media (max-width: 520px) {
+  /* Stack rating block below the details card */
+  .gp-details-row {
+    flex-direction: column;
+  }
+  .gp-rating-block {
+    width: 100%;
+    flex-direction: row;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+  .gp-rb-score { font-size: 28px; }
+  /* Smaller title font on mobile */
+  .gp-dc-title { font-size: 28px; }
+  /* Release date wraps below title instead of beside it */
+  .gp-dc-header {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .gp-dc-release {
+    width: 100%;
+    font-size: 13px;
+  }
+}
+
 /* ── Scrape / refresh game data button ─────────────────────────────── */
 
 .gp-scrape-btn {
@@ -5336,6 +5391,14 @@ right: 0;
   border-radius: 8px;
   border: none;
   background: #fff;
+}
+
+.gp-lightbox-manual-native {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 32px 20px;
 }
 
 .gp-lightbox-close,

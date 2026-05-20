@@ -166,14 +166,22 @@ export function useRomFile() {
    * Check if the ROM file exists in the local file system (Tauri or FSA).
    * Returns `true` when the ROM is found locally, the folder source is Drive,
    * or no folder is configured (so we never block a panel from opening).
-   * Only returns `false` when a local folder IS configured and the file is
-   * definitively absent.
+   * Also returns `true` when Google Drive is connected with a folder configured
+   * (Drive acts as a fallback source in loadRomBlob).
+   * Only returns `false` when a local folder IS configured, Drive is not
+   * available, and the file is definitively absent.
    */
   async function checkRomExists(systemId: string, romName: string): Promise<boolean> {
     const folder = settings.romsFolder.value
     if (!folder || folder.platform === 'drive') return true   // Drive or unconfigured → assume present
 
     const folders = await fetchSystemFolders(systemId)
+
+    // Helper: return true when Drive can serve as a fallback
+    function driveAvailable(): boolean {
+      const drive = useGoogleDrive()
+      return drive.isConnected.value && !!drive.folder.value
+    }
 
     if (folder.platform === 'tauri') {
       try {
@@ -182,7 +190,7 @@ export function useRomFile() {
           if (await exists(`${folder.path}/${f}/${romName}`)) return true
         }
       } catch { return true }   // Tauri API unavailable → don't block
-      return false
+      return driveAvailable()
     }
 
     if (folder.platform === 'capacitor') {
@@ -194,7 +202,7 @@ export function useRomFile() {
             if (files.some(fi => fi.type === 'file' && fi.name.toLowerCase() === romName.toLowerCase()))
               return true
           }
-          return false
+          return driveAvailable()
         } catch { return true }  // plugin unavailable → don't block
       }
 
@@ -218,7 +226,7 @@ export function useRomFile() {
           }
         }
       } catch { return true }   // plugin unavailable → don't block
-      return false
+      return driveAvailable()
     }
 
     // FSA (web / Capacitor)
@@ -238,7 +246,7 @@ export function useRomFile() {
         }
       } catch { /* try next folder */ }
     }
-    return false
+    return driveAvailable()
   }
 
   return { loadRomBlob, checkRomExists }

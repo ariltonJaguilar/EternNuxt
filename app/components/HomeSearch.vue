@@ -287,6 +287,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
       </div>
 
       <div v-else-if="loading" class="hs-prompt">
+        <svg class="hs-loading-spinner" viewBox="0 0 24 24" fill="none" width="24" height="24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.2)" stroke-width="2.5"/>
+          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.5" stroke-dasharray="40" stroke-dashoffset="20" stroke-linecap="round"/>
+        </svg>
         <p>Loading game library…</p>
       </div>
 

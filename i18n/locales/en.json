@@ -73,7 +73,9 @@
       "boxArt": "Box Art",
       "videos": "Videos",
       "manuals": "Manuals",
-      "openManual": "Open Manual"
+      "openManual": "Open Manual",
+      "noMedia": "No media found",
+      "notDownloaded": "Not downloaded"
     }
   },
   "common": {

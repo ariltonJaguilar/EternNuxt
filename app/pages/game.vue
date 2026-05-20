@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Browser } from '@capacitor/browser'
 import {
   useGameScraper,
   ssRegionText, ssLangText, ssMedia, ssRating,
@@ -255,6 +256,16 @@ const lightboxManualSrc = computed(() => {
   const it = flatMediaItems.value[lightboxIdx.value]
   return it?.kind === 'manual' ? (manualBlobUrls.value[it.item.url] || it.item.url) : ''
 })
+/** Original remote URL of the current manual item (for native open). */
+const lightboxManualOriginalUrl = computed(() => {
+  const it = flatMediaItems.value[lightboxIdx.value]
+  return it?.kind === 'manual' ? it.item.url : ''
+})
+async function openManualExternal() {
+  const url = lightboxManualOriginalUrl.value
+  if (!url) return
+  try { await Browser.open({ url }) } catch { window.open(url, '_blank') }
+}
 
 const galleryItems = computed<GalleryItem[]>(() => {
   const items: GalleryItem[] = []
@@ -1592,8 +1603,19 @@ onBeforeUnmount(() => {
       <!-- ══ Media tab ══ -->
       <template v-else-if="activeTab === 'media'">
 
-        <div v-if="!hasAnyMedia" class="gp-coming-soon">
-          <p>{{ $t('common.comingSoon') }}</p>
+        <div v-if="!hasAnyMedia" class="gp-ach-empty">
+          <svg viewBox="0 0 48 48" fill="none" width="40" height="40">
+            <rect x="6" y="10" width="36" height="28" rx="3" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
+            <circle cx="17" cy="22" r="4" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+            <path d="M6 34l10-10 7 7 5-5 10 10" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <p>{{ $t('game.media.noMedia') }}</p>
+          <button class="gp-scrape-btn" style="max-width:200px;margin-top:8px" @click="doScrape">
+            <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+              <path d="M21 12a9 9 0 1 1-6.22-8.56" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            {{ $t('game.scrapeData') }}
+          </button>
         </div>
 
         <template v-else>
@@ -1622,7 +1644,7 @@ onBeforeUnmount(() => {
                     <rect x="2" y="7" width="15" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/>
                     <path d="M17 10l5-3v10l-5-3V10z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
                   </svg>
-                  <span>Not downloaded</span>
+                  <span>{{ $t('game.media.notDownloaded') }}</span>
                 </div>
                 <div class="gp-media-play-overlay">
                   <svg viewBox="0 0 24 24" fill="currentColor" width="30" height="30">
@@ -1931,7 +1953,24 @@ onBeforeUnmount(() => {
           <img :src="lightboxImageSrc" class="gp-lightbox-media" alt="" />
         </template>
         <template v-else-if="flatMediaItems[lightboxIdx]?.kind === 'manual'">
+          <!-- Android WebView cannot render PDFs in <object> — show an open button instead -->
+          <div v-if="platform.isNative.value" class="gp-lightbox-manual-native">
+            <svg viewBox="0 0 24 24" fill="none" width="48" height="48">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="14 2 14 8 20 8" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p style="color:rgba(255,255,255,0.65);font-size:14px;text-align:center;padding:0 24px;">PDF preview is not available in the app. Open it in your browser.</p>
+            <button class="gp-scrape-btn" style="max-width:220px" @click="openManualExternal">
+              <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <polyline points="15 3 21 3 21 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <line x1="10" y1="14" x2="21" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+              Open in Browser
+            </button>
+          </div>
           <object
+            v-else
             :data="lightboxManualSrc"
             type="application/pdf"
             class="gp-lightbox-iframe"

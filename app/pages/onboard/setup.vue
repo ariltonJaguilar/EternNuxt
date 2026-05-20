@@ -450,8 +450,12 @@
                     type="button"
                     class="browse-btn"
                     :class="{ 'nav-focused': focusedRow === 2 && focusedCol === 1 }"
+                    :disabled="raLoginLoading"
                     @click="doRaLogin"
-                  >{{ t('onboard.setup.ra.login') }}</button>
+                  >
+                    <svg v-if="raLoginLoading" class="btn-spinner" viewBox="0 0 24 24" fill="none" width="14" height="14"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.5" stroke-dasharray="40" stroke-dashoffset="20" stroke-linecap="round"/></svg>
+                    {{ t('onboard.setup.ra.login') }}
+                  </button>
                 </div>
               </template>
 
@@ -518,8 +522,12 @@
                     type="button"
                     class="browse-btn"
                     :class="{ 'nav-focused': focusedRow === 4 }"
+                    :disabled="raConnectLoading"
                     @click="doRaConnect"
-                  >{{ t('onboard.setup.ra.connect') }}</button>
+                  >
+                    <svg v-if="raConnectLoading" class="btn-spinner" viewBox="0 0 24 24" fill="none" width="14" height="14"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.5" stroke-dasharray="40" stroke-dashoffset="20" stroke-linecap="round"/></svg>
+                    {{ t('onboard.setup.ra.connect') }}
+                  </button>
                 </div>
               </template>
 
@@ -971,32 +979,42 @@ function navConfirmStep2() {
 }
 
 async function doRaLogin() {
+  raLoginLoading.value = true
   raError.value = null
-  const res = await loginRa(raUsername.value)
-  if (!res.success) {
-    raError.value = t('onboard.setup.ra.loginError')
+  try {
+    const res = await loginRa(raUsername.value)
+    if (!res.success) {
+      raError.value = t('onboard.setup.ra.loginError')
+      focusedRow.value = 2
+      focusedCol.value = 1
+      return
+    }
+    raError.value = null
+    editingField.value = null
     focusedRow.value = 2
     focusedCol.value = 1
-    return
+    void raLists.sync()
+  } finally {
+    raLoginLoading.value = false
   }
-  raError.value = null
-  editingField.value = null
-  focusedRow.value = 2
-  focusedCol.value = 1
-  void raLists.sync()
 }
 
 async function doRaConnect() {
+  raConnectLoading.value = true
   raError.value = null
-  const res = await connectRaApiKey(raApiKey.value)
-  if (!res.success) {
-    raError.value = t('onboard.setup.ra.connectError')
+  try {
+    const res = await connectRaApiKey(raApiKey.value)
+    if (!res.success) {
+      raError.value = t('onboard.setup.ra.connectError')
+      focusedRow.value = 4
+      return
+    }
+    editingField.value = null
     focusedRow.value = 4
-    return
+    void raLists.sync()
+  } finally {
+    raConnectLoading.value = false
   }
-  editingField.value = null
-  focusedRow.value = 4
-  void raLists.sync()
 }
 
 function doRaLogout() {
@@ -1140,6 +1158,9 @@ import type { GDriveFolder } from '~/composables/useGoogleDrive'
 const driveFolderList    = ref<GDriveFolder[]>([])
 const driveFolderLoading = ref(false)
 const showDriveFolderList = ref(false)
+
+const raLoginLoading   = ref(false)
+const raConnectLoading = ref(false)
 
 async function openDriveFolderPicker() {
   showDriveFolderList.value = true
