@@ -9,7 +9,8 @@ import { useScreenscraper, loginScreenscraper, logoutScreenscraper } from '~/com
 import { useRetroAchievements, loginRa, logoutRa, connectRaApiKey, disconnectRaApiKey } from '~/composables/useRetroAchievements'
 import { useUserSettings } from '~/composables/useUserSettings'
 import { pickFolder } from '~/composables/useFilePicker'
-import { SS_REGIONS } from '~/composables/useGameScraper'
+import { SS_REGIONS, useGameScraper } from '~/composables/useGameScraper'
+import { useRomScanner, listRomsForSystem } from '~/composables/useRomScanner'
 import {
   type SystemEmulators,
   loadAllSystemEmulators,
@@ -389,9 +390,90 @@ function doRaDisconnect() {
   raApiError.value    = ''
 }
 
+// ── Library: batch scraping ──────────────────────────────────────────────────
+const romScanner       = useRomScanner()
+const scraper          = useGameScraper()
+const selectedSystems  = ref<Set<string>>(new Set())
+const batchScraping    = ref(false)
+const batchCancelled   = ref(false)
+const batchCurrentGame = ref('')
+const batchProgress    = ref({ current: 0, total: 0 })
+const batchStats       = ref({ successes: 0, failed: 0, skipped: 0 })
+const batchDone           = ref(false)
+const rescrapeExisting    = ref(false)
+const systemsAccordionOpen = ref(false)
+const selectedCount       = computed(() => selectedSystems.value.size)
+
+watch(romScanner.results, (results) => {
+  if (results.length > 0 && selectedSystems.value.size === 0) {
+    selectedSystems.value = new Set(results.map(r => r.systemId))
+  }
+}, { immediate: true })
+
+function toggleSystemSelection(systemId: string) {
+  const s = new Set(selectedSystems.value)
+  s.has(systemId) ? s.delete(systemId) : s.add(systemId)
+  selectedSystems.value = s
+}
+
+async function startBatchScrape() {
+  if (batchScraping.value) return
+  const systems = romScanner.results.value.filter(r => selectedSystems.value.has(r.systemId))
+  if (!systems.length) return
+
+  batchScraping.value    = true
+  batchCancelled.value   = false
+  batchDone.value        = false
+  batchStats.value       = { successes: 0, failed: 0, skipped: 0 }
+  batchProgress.value    = { current: 0, total: 0 }
+  batchCurrentGame.value = ''
+
+  // Build full ROM queue (enumerate filesystem per system)
+  const queue: Array<{ systemId: string; romName: string }> = []
+  for (const sys of systems) {
+    if (batchCancelled.value) break
+    const roms = await listRomsForSystem(sys.systemId)
+    queue.push(...roms.map(rom => ({ systemId: sys.systemId, romName: rom })))
+  }
+  batchProgress.value = { current: 0, total: queue.length }
+
+  for (const item of queue) {
+    if (batchCancelled.value) break
+    batchCurrentGame.value = item.romName.replace(/\.[^.]+$/, '')
+    try {
+      if (!rescrapeExisting.value && scraper.getCached(item.systemId, item.romName)) {
+        batchStats.value = { ...batchStats.value, skipped: batchStats.value.skipped + 1 }
+      } else {
+        const result = await scraper.scrapeGame(item.systemId, item.romName, rescrapeExisting.value)
+        batchStats.value = result
+          ? { ...batchStats.value, successes: batchStats.value.successes + 1 }
+          : { ...batchStats.value, failed: batchStats.value.failed + 1 }
+      }
+    } catch {
+      batchStats.value = { ...batchStats.value, failed: batchStats.value.failed + 1 }
+    }
+    batchProgress.value = { ...batchProgress.value, current: batchProgress.value.current + 1 }
+  }
+
+  batchScraping.value = false
+  batchDone.value     = !batchCancelled.value
+}
+
+function cancelBatchScrape() {
+  batchCancelled.value = true
+}
+
+// Focus index helpers for the scraping sub-tab
+const artworkFolderItemCount  = computed(() => artworkFolderName.value ? 2 : 1)
+const scrapeSystemsHeaderIdx  = computed(() => artworkFolderItemCount.value)          // accordion toggle
+const scrapeSystemsBodyOffset = computed(() => artworkFolderItemCount.value + 1)       // first system row
+const scrapeRescrapeIdx       = computed(() => scrapeSystemsBodyOffset.value + (systemsAccordionOpen.value ? romScanner.results.value.length : 0))
+const scrapeStartIdx          = computed(() => scrapeRescrapeIdx.value + 1)
+const scrapeCancelIdx         = computed(() => artworkFolderItemCount.value)
+const scrapeLoginBtnIdx       = computed(() => artworkFolderItemCount.value)
+
 // ── Help accordions ─────────────────────────────────────────────────────
-const HELP_TOPICS = [
-  'retroachievements',
+const HELP_TOPICS = [  'retroachievements',
   'emulators',
   'roms',
   'folders',
@@ -408,6 +490,10 @@ function toggleAccordion(idx: number) {
 // ── Content focus ───────────────────────────────────────────────────────────────
 const contentFocusIdx = ref(0)
 watch([activeNav, activeLibTab], () => { contentFocusIdx.value = 0 })
+// When scraping starts, ensure focus lands on the cancel button
+watch(batchScraping, (v) => {
+  if (v) nextTick(() => { contentFocusIdx.value = artworkFolderItemCount.value })
+})
 
 const panelScrollRef = ref<HTMLElement | null>(null)
 watch(contentFocusIdx, () => {
@@ -476,17 +562,6 @@ const contentItems = computed((): Array<{ activate: () => void; disabled?: boole
   }
   if (activeNav.value === 'library' && activeLibTab.value === 'games') {
     return [
-      { activate: () => { viewMode.value = 'grid' } },
-      { activate: () => { viewMode.value = 'list' } },
-      { activate: () => { dynamicTheming.value = !dynamicTheming.value } },
-      { activate: () => { showBetweenOptions.value = !showBetweenOptions.value } },
-      { activate: () => { showDiscCount.value = !showDiscCount.value } },
-      { activate: () => { showLogo.value = !showLogo.value } },
-      { activate: () => { autoShowSidebar.value = !autoShowSidebar.value } },
-      { activate: () => {}, disabled: true },
-      { activate: () => { showRecommendations.value = !showRecommendations.value } },
-      { activate: () => { hideNoMetadata.value = !hideNoMetadata.value } },
-      { activate: () => { hideNoCover.value = !hideNoCover.value } },
       { activate: () => { downloadManuals.value = !downloadManuals.value } },
       { activate: () => { downloadVideos.value  = !downloadVideos.value  } },
       { activate: () => { basicDataOnly.value   = !basicDataOnly.value   } },
@@ -494,11 +569,30 @@ const contentItems = computed((): Array<{ activate: () => void; disabled?: boole
   }
   if (activeNav.value === 'library' && activeLibTab.value === 'scanning') {
     const items: Array<{ activate: () => void }> = []
+    // Artwork folder
     if (artworkFolderName.value) {
       items.push({ activate: () => clearArtworkFolder() })
       items.push({ activate: () => { void onPickArtworkFolder() } })
     } else {
       items.push({ activate: () => { void onPickArtworkFolder() } })
+    }
+    // Scraping section
+    if (ss.isLoggedIn.value) {
+      if (batchScraping.value) {
+        items.push({ activate: () => cancelBatchScrape() })
+      } else if (romScanner.results.value.length > 0) {
+        // Systems accordion header (Enter = toggle, ← = None, → = All)
+        items.push({ activate: () => { systemsAccordionOpen.value = !systemsAccordionOpen.value } })
+        if (systemsAccordionOpen.value) {
+          for (const sys of romScanner.results.value) {
+            items.push({ activate: () => toggleSystemSelection(sys.systemId) })
+          }
+        }
+        items.push({ activate: () => { rescrapeExisting.value = !rescrapeExisting.value } })
+        items.push({ activate: () => { if (selectedCount.value > 0) void startBatchScrape() } })
+      }
+    } else {
+      items.push({ activate: () => selectNavItem('accounts', 2, true) })
     }
     return items
   }
@@ -588,6 +682,8 @@ function onKey(e: KeyboardEvent) {
             const sys = emuSystems.value.find(s => s.systemId === entry.systemId)
             if (sys) prevEmulator(sys)
           }
+        } else if (activeNav.value === 'library' && activeLibTab.value === 'scanning' && contentFocusIdx.value === scrapeSystemsHeaderIdx.value) {
+          selectedSystems.value = new Set()
         }
         break
       }
@@ -601,6 +697,8 @@ function onKey(e: KeyboardEvent) {
             const sys = emuSystems.value.find(s => s.systemId === entry.systemId)
             if (sys) nextEmulator(sys)
           }
+        } else if (activeNav.value === 'library' && activeLibTab.value === 'scanning' && contentFocusIdx.value === scrapeSystemsHeaderIdx.value) {
+          selectedSystems.value = new Set(romScanner.results.value.map(r => r.systemId))
         }
         break
       }
@@ -664,19 +762,27 @@ watch(input.pressedButtons, (buttons) => {
       }
       if (btn === 4 && activeNav.value === 'library') { prevLibTab(); break }
       if (btn === 5 && activeNav.value === 'library') { nextLibTab(); break }
-      if (btn === 14 && activeNav.value === 'emulators') {
-        const entry = emuFocusMap.value[contentFocusIdx.value]
-        if (entry?.rowType === 'picker') {
-          const sys = emuSystems.value.find(s => s.systemId === entry.systemId)
-          if (sys) prevEmulator(sys)
+      if (btn === 14) {
+        if (activeNav.value === 'emulators') {
+          const entry = emuFocusMap.value[contentFocusIdx.value]
+          if (entry?.rowType === 'picker') {
+            const sys = emuSystems.value.find(s => s.systemId === entry.systemId)
+            if (sys) prevEmulator(sys)
+          }
+        } else if (activeNav.value === 'library' && activeLibTab.value === 'scanning' && contentFocusIdx.value === scrapeSystemsHeaderIdx.value) {
+          selectedSystems.value = new Set()
         }
         break
       }
-      if (btn === 15 && activeNav.value === 'emulators') {
-        const entry = emuFocusMap.value[contentFocusIdx.value]
-        if (entry?.rowType === 'picker') {
-          const sys = emuSystems.value.find(s => s.systemId === entry.systemId)
-          if (sys) nextEmulator(sys)
+      if (btn === 15) {
+        if (activeNav.value === 'emulators') {
+          const entry = emuFocusMap.value[contentFocusIdx.value]
+          if (entry?.rowType === 'picker') {
+            const sys = emuSystems.value.find(s => s.systemId === entry.systemId)
+            if (sys) nextEmulator(sys)
+          }
+        } else if (activeNav.value === 'library' && activeLibTab.value === 'scanning' && contentFocusIdx.value === scrapeSystemsHeaderIdx.value) {
+          selectedSystems.value = new Set(romScanner.results.value.map(r => r.systemId))
         }
         break
       }
@@ -720,9 +826,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           v-for="(item, idx) in NAV_ITEMS"
           :key="item.id"
           class="st-nav-item"
-          :class="{ 'st-nav-item--active': activeNav === item.id }"
+          :class="{ 'st-nav-item--active': activeNav === item.id, 'st-nav-item--focused': focusZone === 'sidebar' && sidebarFocusIdx === idx }"
           @click="selectNavItem(item.id, idx, true)"
-          @mouseenter="sidebarFocusIdx = idx"
+          @mouseenter="sidebarFocusIdx = idx; focusZone = 'sidebar'"
         >
           <span
             class="st-nav-icon"
@@ -776,7 +882,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         <!-- Games tab -->
         <div v-if="activeLibTab === 'games'" ref="panelScrollRef" class="st-panel-scroll">
 
-          <section class="st-section">
+          <section v-if="false" class="st-section">
             <div class="st-section-header">
               <h2 class="st-section-title">{{ $t('settings.games.visualization') }}</h2>
               <p class="st-section-desc">{{ $t('settings.games.visualizationDesc') }}</p>
@@ -843,7 +949,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             </div>
           </section>
 
-          <section class="st-section">
+          <section v-if="false" class="st-section">
             <div class="st-section-header">
               <h2 class="st-section-title">{{ $t('settings.games.showInfo') }}</h2>
               <p class="st-section-desc">{{ $t('settings.games.showInfoDesc') }}</p>
@@ -897,7 +1003,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               <p class="st-section-desc">{{ $t('settings.games.gameDataDesc') }}</p>
             </div>
 
-            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 11 }">
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 0 }">
               <div class="st-setting-info">
                 <span class="st-setting-label">{{ $t('settings.games.downloadManuals') }}</span>
                 <span class="st-setting-sublabel">{{ $t('settings.games.downloadManualsSub') }}</span>
@@ -906,7 +1012,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             </div>
 
             <div class="st-row-divider" />
-            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 12 }">
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 1 }">
               <div class="st-setting-info">
                 <span class="st-setting-label">{{ $t('settings.games.downloadVideos') }}</span>
                 <span class="st-setting-sublabel">{{ $t('settings.games.downloadVideosSub') }}</span>
@@ -915,7 +1021,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             </div>
 
             <div class="st-row-divider" />
-            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 13 }">
+            <div class="st-setting-row" :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 2 }">
               <div class="st-setting-info">
                 <span class="st-setting-label">{{ $t('settings.games.basicDataOnly') }}</span>
                 <span class="st-setting-sublabel">{{ $t('settings.games.basicDataOnlySub') }}</span>
@@ -926,21 +1032,20 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
         </div><!-- /games -->
 
-        <!-- Scanning tab: folder pickers -->
+        <!-- Scraping tab -->
         <div v-else-if="activeLibTab === 'scanning'" ref="panelScrollRef" class="st-panel-scroll">
+
+          <!-- Artwork folder section (always visible) -->
           <section class="st-section">
             <div class="st-section-header">
               <h2 class="st-section-title">Artwork folder</h2>
-              <p class="st-section-desc">Scraped images, videos and manuals will be downloaded here once and read locally. Choose a folder with enough free space — large libraries can reach hundreds of gigabytes.</p>
+              <p class="st-section-desc">Scraped images, videos and manuals will be downloaded here once and read locally. Choose a folder with enough free space — large libraries can reach hundreds of megabytes.</p>
             </div>
-
             <div class="st-setting-row">
               <div class="st-setting-info">
                 <span class="st-setting-label">Download location</span>
                 <span class="st-setting-sublabel">
-                  <template v-if="artworkFolderName">
-                    <span class="st-folder-name">{{ artworkFolderName }}</span>
-                  </template>
+                  <span v-if="artworkFolderName" class="st-folder-name">{{ artworkFolderName }}</span>
                   <template v-else>Not configured — falls back to app storage</template>
                 </span>
               </div>
@@ -948,18 +1053,188 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                 <button
                   v-if="artworkFolderName"
                   class="st-folder-clear-btn"
-                  :class="{ 'st-item--focused': focusZone === 'content' && artworkFolderName && contentFocusIdx === 0 }"
+                  :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === 0 }"
                   @click="clearArtworkFolder"
+                  @mouseenter="contentFocusIdx = 0"
                 >Clear</button>
                 <button
                   class="st-folder-pick-btn"
                   :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === (artworkFolderName ? 1 : 0) }"
                   :disabled="pickingFolder"
                   @click="onPickArtworkFolder"
+                  @mouseenter="contentFocusIdx = artworkFolderName ? 1 : 0"
                 >{{ artworkFolderName ? 'Change' : 'Choose folder' }}</button>
               </div>
             </div>
           </section>
+
+          <!-- ── Not logged in ───────────────────────────── -->
+          <template v-if="!ss.isLoggedIn.value">
+            <section class="st-section">
+              <div class="st-section-header">
+                <h2 class="st-section-title">Screenscraper</h2>
+                <p class="st-section-desc">Log in to your Screenscraper account to automatically download artwork, box art, and metadata for all your games.</p>
+              </div>
+              <button
+                class="st-folder-pick-btn"
+                :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === scrapeLoginBtnIdx }"
+                @click="selectNavItem('accounts', 2, true)"
+                @mouseenter="contentFocusIdx = scrapeLoginBtnIdx"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="margin-right:6px;flex-shrink:0">
+                  <path d="M15 3h6v6M10 14L21 3M18 13v8H3V6h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Log in to Screenscraper
+              </button>
+            </section>
+          </template>
+
+          <!-- ── Logged in ───────────────────────────────── -->
+          <template v-else>
+
+            <!-- Progress / done card -->
+            <section v-if="batchScraping || batchDone" class="st-section">
+              <div class="st-scrape-card">
+                <div class="st-scrape-card-header">
+                  <div class="st-scrape-card-title">
+                    <span v-if="batchDone && !batchCancelled">Scraping complete</span>
+                    <span v-else-if="batchCancelled">Scraping cancelled</span>
+                    <span v-else>Scraping in progress…</span>
+                  </div>
+                  <span v-if="batchDone" class="st-scrape-status-dot" :class="batchCancelled ? 'st-scrape-status-dot--warn' : 'st-scrape-status-dot--ok'" />
+                  <span v-else class="st-btn-spinner" />
+                </div>
+
+                <div v-if="batchScraping && batchCurrentGame" class="st-scrape-current">
+                  {{ batchCurrentGame }}
+                </div>
+
+                <!-- Progress bar -->
+                <div v-if="batchProgress.total > 0" class="st-scrape-bar-track">
+                  <div class="st-scrape-bar-fill" :style="{ width: `${Math.round(batchProgress.current / batchProgress.total * 100)}%` }" />
+                </div>
+
+                <!-- Stats row -->
+                <div class="st-scrape-stats">
+                  <span v-if="batchProgress.total > 0" class="st-scrape-stat-count">
+                    {{ batchProgress.current }}/{{ batchProgress.total }}
+                  </span>
+                  <span v-if="batchStats.successes" class="st-scrape-stat-ok">{{ batchStats.successes }} scraped</span>
+                  <span v-if="batchStats.skipped" class="st-scrape-stat-skip">{{ batchStats.skipped }} skipped</span>
+                  <span v-if="batchStats.failed" class="st-scrape-stat-fail">{{ batchStats.failed }} failed</span>
+                </div>
+
+                <!-- Cancel button (only while running) -->
+                <button
+                  v-if="batchScraping"
+                  class="st-action-btn st-action-btn--danger"
+                  style="margin-top:12px; width:100%; display:flex; align-items:center; justify-content:center; gap:6px;"
+                  :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === scrapeCancelIdx }"
+                  @click="cancelBatchScrape"
+                  @mouseenter="contentFocusIdx = scrapeCancelIdx"
+                >
+                  <span v-if="batchCancelled" class="st-btn-spinner" style="width:12px;height:12px" />
+                  {{ batchCancelled ? 'Cancelling…' : 'Cancel scraping' }}
+                </button>
+              </div>
+            </section>
+
+            <!-- No scan results hint -->
+            <section v-if="!batchScraping && romScanner.results.value.length === 0" class="st-section">
+              <div class="st-section-header">
+                <h2 class="st-section-title">No systems found</h2>
+                <p class="st-section-desc">Scan your library first from the Library tab so we know which systems you have ROMs for.</p>
+              </div>
+            </section>
+
+            <!-- System selection + options + start (only when idle and systems are available) -->
+            <template v-if="!batchScraping && romScanner.results.value.length > 0">
+
+              <section class="st-section">
+                <!-- Accordion header (Enter = toggle open/close, ← = None, → = All) -->
+                <div
+                  class="st-setting-row st-scrape-accordion-header"
+                  :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === scrapeSystemsHeaderIdx }"
+                  @click="systemsAccordionOpen = !systemsAccordionOpen"
+                  @mouseenter="contentFocusIdx = scrapeSystemsHeaderIdx"
+                >
+                  <div class="st-setting-info">
+                    <span class="st-setting-label">Systems</span>
+                    <span class="st-setting-sublabel">{{ selectedCount }}/{{ romScanner.results.value.length }} selected &middot; ← None · All →</span>
+                  </div>
+                  <svg
+                    class="st-scrape-accordion-chevron"
+                    :class="{ 'st-scrape-accordion-chevron--open': systemsAccordionOpen }"
+                    viewBox="0 0 24 24" fill="none" width="16" height="16"
+                  >
+                    <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+
+                <!-- System rows (accordion body) -->
+                <template v-if="systemsAccordionOpen">
+                  <div
+                    v-for="(sys, idx) in romScanner.results.value"
+                    :key="sys.systemId"
+                    class="st-setting-row st-scrape-sys-row"
+                    :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === scrapeSystemsBodyOffset + idx }"
+                    role="checkbox"
+                    :aria-checked="selectedSystems.has(sys.systemId)"
+                    @click="toggleSystemSelection(sys.systemId)"
+                    @mouseenter="contentFocusIdx = scrapeSystemsBodyOffset + idx"
+                  >
+                    <div class="st-setting-info">
+                      <span class="st-setting-label">{{ sys.systemName }}</span>
+                      <span class="st-setting-sublabel">{{ sys.romCount }} ROM{{ sys.romCount !== 1 ? 's' : '' }}</span>
+                    </div>
+                    <div class="st-scrape-checkbox" :class="{ 'st-scrape-checkbox--on': selectedSystems.has(sys.systemId) }">
+                      <svg v-if="selectedSystems.has(sys.systemId)" viewBox="0 0 24 24" fill="none" width="13" height="13">
+                        <path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </div>
+                  </div>
+                </template>
+              </section>
+
+              <!-- Options -->
+              <section class="st-section">
+                <div class="st-section-header">
+                  <h2 class="st-section-title">Options</h2>
+                </div>
+                <div
+                  class="st-setting-row"
+                  :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === scrapeRescrapeIdx }"
+                  @mouseenter="contentFocusIdx = scrapeRescrapeIdx"
+                >
+                  <div class="st-setting-info">
+                    <span class="st-setting-label">Re-scrape existing games</span>
+                    <span class="st-setting-sublabel">Re-download artwork even if it already exists locally.</span>
+                  </div>
+                  <button class="st-toggle" :class="{ 'st-toggle--on': rescrapeExisting }" @click="rescrapeExisting = !rescrapeExisting" />
+                </div>
+              </section>
+
+              <!-- Start button -->
+              <div class="st-scan-action">
+                <button
+                  class="st-folder-pick-btn st-scrape-start-btn"
+                  :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === scrapeStartIdx, 'st-scrape-start-btn--disabled': selectedCount === 0 }"
+                  :disabled="selectedCount === 0"
+                  @click="startBatchScrape"
+                  @mouseenter="contentFocusIdx = scrapeStartIdx"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="margin-right:6px;flex-shrink:0">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M10 8l6 4-6 4V8z" fill="currentColor"/>
+                  </svg>
+                  Scrape {{ selectedCount }} system{{ selectedCount !== 1 ? 's' : '' }}
+                </button>
+              </div>
+
+            </template>
+
+          </template>
+
         </div><!-- /scanning -->
 
         <!-- Consoles tab and any other future tabs -->

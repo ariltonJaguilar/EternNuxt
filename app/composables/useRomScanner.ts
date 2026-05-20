@@ -263,6 +263,59 @@ async function scanDrive(
 
 // ── Public composable ─────────────────────────────────────────────────────────
 
+/**
+ * List every ROM filename for a given system from the configured local folder.
+ * Returns an empty array if no folder is configured, the system folder is not
+ * found, or the source is Google Drive (Drive ROMs aren't scraped locally).
+ */
+export async function listRomsForSystem(systemId: string): Promise<string[]> {
+  const settings = useUserSettings()
+  const folder   = settings.romsFolder.value
+  if (!folder || folder.platform === 'drive') return []
+
+  const def = await fetchSystemDef(systemId)
+  if (!def) return []
+
+  if (folder.platform === 'tauri' && folder.path) {
+    try {
+      const { readDir } = await import(_tauriFsMod) as { readDir: (path: string) => Promise<TauriDirEntry[]> }
+      for (const f of def.folders) {
+        try {
+          const entries = await readDir(`${folder.path}/${f}`)
+          const roms = entries
+            .filter(e => e.isFile && e.name)
+            .filter(e => {
+              const ext = e.name!.split('.').pop()?.toLowerCase() ?? ''
+              return def.extensions.length === 0 || def.extensions.includes(ext)
+            })
+            .map(e => e.name!)
+          if (roms.length > 0) return roms
+        } catch { /* try next folder */ }
+      }
+    } catch { /* Tauri not available */ }
+    return []
+  }
+
+  // FSA (web / Capacitor)
+  const root = await restoreHandle('roms').catch(() => null)
+  if (!root) return []
+
+  for (const f of def.folders) {
+    try {
+      const sub = await root.getDirectoryHandle(f, { create: false })
+      const roms: string[] = []
+      for await (const [name, entry] of sub as unknown as AsyncIterable<[string, FileSystemHandle]>) {
+        if (entry.kind === 'file') {
+          const ext = name.split('.').pop()?.toLowerCase() ?? ''
+          if (def.extensions.length === 0 || def.extensions.includes(ext)) roms.push(name)
+        }
+      }
+      if (roms.length > 0) return roms
+    } catch { /* try next folder */ }
+  }
+  return []
+}
+
 export function useRomScanner() {
   const gdrive   = useGoogleDrive()
   const settings = useUserSettings()

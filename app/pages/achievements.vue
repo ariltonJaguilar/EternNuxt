@@ -256,7 +256,7 @@
             class="ach-game-card"
             :class="{ 'ach-game-card--selected': selectedIdx === idx }"
             @mouseenter="selectedIdx = idx"
-            @click="selectedIdx = idx"
+            @click="selectedIdx = idx; openSelectedGame()"
           >
             <img :src="game.imageIcon" class="ach-game-cover" :alt="game.title" />
             <div class="ach-game-info">

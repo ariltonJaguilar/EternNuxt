@@ -1785,6 +1785,14 @@ body::before {
   box-shadow: 0 0 0 2px rgba(236,124,13,0.35);
 }
 .st-nav-item--active .st-nav-icon { background-color: var(--accentColor); }
+.st-nav-item--focused:not(.st-nav-item--active) {
+  background: rgba(255,255,255,0.07);
+  color: rgba(255,255,255,0.9);
+  border-color: rgba(255,255,255,0.35);
+}
+.st-nav-item--focused.st-nav-item--active {
+  box-shadow: 0 0 0 3px rgba(236,124,13,0.5);
+}
 .st-nav-icon {
   flex-shrink: 0;
   display: inline-block;
@@ -3926,6 +3934,117 @@ right: 0;
   transition: width 0.5s ease;
 }
 
+/* ── Scraping tab ─────────────────────────────────────────────────────────── */
+.st-scrape-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 16px;
+}
+.st-scrape-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.st-scrape-card-title {
+  font-family: ClashGroteskLocal, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+.st-scrape-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.st-scrape-status-dot--ok   { background: #4caf50; }
+.st-scrape-status-dot--warn { background: #f5a623; }
+.st-scrape-current {
+  font-family: ClashGroteskLocal, sans-serif;
+  font-size: 12px;
+  color: rgba(255,255,255,0.45);
+  margin-bottom: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-scrape-bar-track {
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255,255,255,0.12);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.st-scrape-bar-fill {
+  height: 100%;
+  background: var(--accentColor, #EC7C0D);
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+.st-scrape-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  font-family: ClashGroteskLocal, sans-serif;
+  font-size: 12px;
+}
+.st-scrape-stat-count { color: rgba(255,255,255,0.4); }
+.st-scrape-stat-ok    { color: #4caf50; font-weight: 600; }
+.st-scrape-stat-skip  { color: rgba(255,255,255,0.4); }
+.st-scrape-stat-fail  { color: #e74c3c; font-weight: 600; }
+
+.st-scrape-sys-row { cursor: pointer; }
+
+.st-scrape-checkbox {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255,255,255,0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+  transition: background 0.12s, border-color 0.12s;
+}
+.st-scrape-checkbox--on {
+  background: var(--accentColor, #EC7C0D);
+  border-color: var(--accentColor, #EC7C0D);
+}
+
+.st-scrape-sel-row {
+  display: flex;
+  gap: 6px;
+}
+
+.st-scan-action {
+  padding: 0 20px 20px;
+}
+.st-scrape-start-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.st-scrape-start-btn--disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Accordion header */
+.st-scrape-accordion-header { cursor: pointer; }
+.st-scrape-accordion-chevron {
+  flex-shrink: 0;
+  color: rgba(255,255,255,0.4);
+  transition: transform 0.2s ease;
+}
+.st-scrape-accordion-chevron--open { transform: rotate(180deg); }
+
+
+
 
 /* ═══════════════════════════════════════════════════════════════
    ACHIEVEMENTS PAGE
@@ -4248,7 +4367,7 @@ right: 0;
   min-width: 0; /* prevent card from overflowing grid cell */
 }
 .ach-game-card:hover            { background: rgba(255,255,255,0.09); }
-.ach-game-card--selected        { border-color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.09); }
+.ach-game-card--selected        { border-color: var(--accentColor); background: rgba(255,255,255,0.09); }
 
 .ach-game-cover {
   width: 52px;
