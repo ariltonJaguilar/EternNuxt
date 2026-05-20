@@ -44,6 +44,14 @@ const toast = useAppToast()
             <p v-if="toast.message.value" class="app-toast-message">
               {{ toast.message.value }}
             </p>
+            <!-- Action button (e.g. "Open Settings") -->
+            <button
+              v-if="toast.actionLabel.value"
+              class="app-toast-action"
+              @click="() => { toast.actionCb.value?.(); toast.hide() }"
+            >
+              {{ toast.actionLabel.value }}
+            </button>
           </div>
 
         </div>

@@ -1,0 +1,141 @@
+package com.etern.app;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+
+import androidx.documentfile.provider.DocumentFile;
+
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+/**
+ * StoragePlugin — provides two capabilities:
+ *
+ *  1. listDirectory(uri, childPath?): list files inside a content:// tree URI
+ *     granted by ACTION_OPEN_DOCUMENT_TREE (no MANAGE_EXTERNAL_STORAGE needed).
+ *
+ *  2. openManageStorageSettings(): open the "All Files Access" settings screen
+ *     for this app so the user can grant MANAGE_EXTERNAL_STORAGE if needed.
+ */
+@CapacitorPlugin(name = "Storage")
+public class StoragePlugin extends Plugin {
+
+    /**
+     * List files/directories inside a content:// tree URI.
+     *
+     * Options:
+     *   uri       (required) — the tree URI returned by pickDirectory()
+     *   childPath (optional) — slash-separated sub-path to navigate before listing,
+     *                          e.g. "a5200" or "ROMs/a5200". Matching is case-insensitive.
+     *
+     * Returns: { files: Array<{ name: string, type: "file"|"directory" }> }
+     * On child-not-found returns an empty files array (not an error).
+     */
+    @PluginMethod
+    public void listDirectory(PluginCall call) {
+        String uriStr    = call.getString("uri");
+        String childPath = call.getString("childPath");
+
+        if (uriStr == null || uriStr.isEmpty()) {
+            call.reject("uri is required");
+            return;
+        }
+
+        try {
+            Uri treeUri = Uri.parse(uriStr);
+            DocumentFile doc = DocumentFile.fromTreeUri(getContext(), treeUri);
+
+            if (doc == null || !doc.exists()) {
+                call.reject("Directory not found or permission denied");
+                return;
+            }
+
+            // Navigate into childPath segments (case-insensitive)
+            if (childPath != null && !childPath.isEmpty()) {
+                for (String segment : childPath.split("/")) {
+                    if (segment.isEmpty()) continue;
+
+                    DocumentFile found = null;
+                    DocumentFile[] children = doc.listFiles();
+                    if (children != null) {
+                        for (DocumentFile child : children) {
+                            String n = child.getName();
+                            if (n != null && n.equalsIgnoreCase(segment) && child.isDirectory()) {
+                                found = child;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (found == null) {
+                        // Child segment not found — return empty (not an error)
+                        JSObject result = new JSObject();
+                        result.put("files", new JSArray());
+                        call.resolve(result);
+                        return;
+                    }
+                    doc = found;
+                }
+            }
+
+            // Build the files array
+            JSArray files = new JSArray();
+            DocumentFile[] children = doc.listFiles();
+            if (children != null) {
+                for (DocumentFile child : children) {
+                    String name = child.getName();
+                    if (name == null || name.isEmpty()) continue;
+                    JSObject item = new JSObject();
+                    item.put("name", name);
+                    item.put("type", child.isDirectory() ? "directory" : "file");
+                    files.put(item);
+                }
+            }
+
+            JSObject result = new JSObject();
+            result.put("files", files);
+            call.resolve(result);
+
+        } catch (Exception e) {
+            String msg = e.getMessage();
+            call.reject("Error listing directory: " + (msg != null ? msg : "unknown error"));
+        }
+    }
+
+    /**
+     * Open the "All Files Access" settings page for this app.
+     * On Android 11+ this navigates to ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION.
+     * On older versions, it opens the app details settings.
+     */
+    @PluginMethod
+    public void openManageStorageSettings(PluginCall call) {
+        try {
+            Intent intent;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+            } else {
+                intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+            }
+            getActivity().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            // Fallback: open the general All Files Access list
+            try {
+                getActivity().startActivity(
+                    new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                );
+                call.resolve();
+            } catch (Exception e2) {
+                call.reject("Failed to open settings: " + e2.getMessage());
+            }
+        }
+    }
+}

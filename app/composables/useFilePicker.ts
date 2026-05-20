@@ -170,15 +170,27 @@ export async function pickFolder(): Promise<PickedFolder | null> {
     try {
       const result = await FilePicker.pickDirectory()
       if (!result?.path) return null
-      // pickDirectory() returns a content URI on Android — convert to real path
-      const realPath = contentUriToFilePath(result.path)
-      if (!realPath) {
-        console.error('[useFilePicker] Could not convert content URI:', result.path)
-        return null
+      const uri = result.path
+
+      // Extract a display name from the content URI tree segment.
+      // e.g. content://...docs/tree/primary%3AROMS  →  "ROMS"
+      let name = 'ROMs'
+      if (uri.startsWith('content://')) {
+        const match = uri.match(/\/tree\/([^/]+)/)
+        if (match) {
+          const treeId   = decodeURIComponent(match[1])
+          const colonIdx = treeId.indexOf(':')
+          const relative = colonIdx >= 0 ? treeId.substring(colonIdx + 1) : treeId
+          name = relative.split('/').filter(Boolean).pop() ?? relative
+        }
+      } else {
+        // Already a real path (older plugin versions)
+        name = uri.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? uri
       }
-      const cleaned = realPath.replace(/\/+$/, '')
-      const name    = cleaned.split('/').filter(Boolean).pop() ?? cleaned
-      return { path: cleaned, name, platform: 'capacitor' }
+
+      // Store the raw content URI so the scanner can use DocumentFile API
+      // (which works without MANAGE_EXTERNAL_STORAGE on Android 11+).
+      return { path: uri, name, platform: 'capacitor' }
     } catch (e) {
       if ((e as { message?: string }).message?.includes('cancel') ||
           (e as Error).name === 'AbortError') return null

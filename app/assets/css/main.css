@@ -1214,6 +1214,23 @@ body::before {
   text-overflow: ellipsis;
 }
 
+/* Inline action button (e.g. "Open Settings") */
+.app-toast-action {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 6px;
+  font-family: ClashGroteskLocal, InterLocal, ui-sans-serif, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.app-toast-action:active { opacity: 0.7; }
+
 @screen lg {
   .app-toast-message { font-size: 16px; }
 }

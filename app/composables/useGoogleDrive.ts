@@ -6,28 +6,50 @@
  *  2. APIs & Services → Enable "Google Drive API"
  *  3. OAuth consent screen → add scope "drive.readonly"
  *  4. Credentials → Create OAuth client → type: "Desktop app"
- *     (Desktop credentials work without client_secret in token requests)
  *  5. Authorized redirect URIs — add all of:
  *       http://localhost:3000/auth/google          (dev — web & Tauri devUrl)
  *       https://yourdomain.com/auth/google         (prod web)
  *       tauri://localhost/auth/google              (Tauri prod)
- *       https://localhost/auth/google              (Capacitor / iOS)
+ *       https://localhost/auth/google              (Capacitor web target)
+ *       com.etern.app://auth/google                (Capacitor Android deep link)
  *  6. Copy the Client ID to .env:
  *       VITE_GOOGLE_CLIENT_ID=<your-client-id>.apps.googleusercontent.com
  *
- * ── PLATFORMS ──────────────────────────────────────────────────────────────
- *  Web / Tauri   — redirect flow via window.location  ✓ (fully implemented)
- *  Android/iOS   — same redirect flow inside Capacitor's WebView  ✓
- *                  (configure redirect_uri = https://localhost/auth/google
- *                   in Capacitor's server config and in Google Console)
+ * ── HOW IT WORKS ON ANDROID ──────────────────────────────────────────────────
+ *  Google blocks OAuth inside Android WebViews (Error 403: disallowed_useragent).
+ *  On Android we use Chrome Custom Tabs (@capacitor/browser) which Google allows.
+ *  The redirect URI is the custom scheme com.etern.app://auth/google so Chrome
+ *  Custom Tabs can hand control back to the app via an intent filter.
+ *  The Desktop App client type supports RFC 8252 custom URI schemes.
  */
 
-const CLIENT_ID     = import.meta.env.VITE_GOOGLE_CLIENT_ID     as string | undefined
-const CLIENT_SECRET = import.meta.env.VITE_GOOGLE_CLIENT_SECRET as string | undefined
-const SCOPE         = 'https://www.googleapis.com/auth/drive.readonly'
+import { Capacitor } from '@capacitor/core'
+import { App }       from '@capacitor/app'
+import { Browser }   from '@capacitor/browser'
 
+const CLIENT_ID          = import.meta.env.VITE_GOOGLE_CLIENT_ID          as string | undefined
+const CLIENT_SECRET      = import.meta.env.VITE_GOOGLE_CLIENT_SECRET      as string | undefined
+const ANDROID_RELAY_URL  = import.meta.env.VITE_OAUTH_ANDROID_RELAY_URL   as string | undefined
+const SCOPE              = 'https://www.googleapis.com/auth/drive.readonly'
+
+function isCapacitorAndroid(): boolean {
+  try { return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android' }
+  catch { return false }
+}
+
+/**
+ * On Android we open Chrome Custom Tabs, so Google must redirect to a real
+ * HTTPS URL (the relay page). The relay page then does:
+ *   location.replace('com.etern.app://auth/google?' + params)
+ * which Chrome Custom Tabs handles as an intent, routing back to the app
+ * via the intent filter in AndroidManifest.xml.
+ *
+ * On every other platform the WebView/Tauri window navigates to the callback
+ * page at the app's own origin.
+ */
 function getRedirectUri(): string {
   if (typeof window === 'undefined') return ''
+  if (isCapacitorAndroid()) return ANDROID_RELAY_URL ?? ''
   return `${window.location.origin}/auth/google`
 }
 
@@ -136,7 +158,7 @@ async function connect(): Promise<void> {
     localStorage.setItem(K_RETURN, window.location.pathname + window.location.search)
 
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
-    url.searchParams.set('client_id',             CLIENT_ID)
+    url.searchParams.set('client_id',             CLIENT_ID!)
     url.searchParams.set('redirect_uri',          getRedirectUri())
     url.searchParams.set('response_type',         'code')
     url.searchParams.set('scope',                 SCOPE)
@@ -145,8 +167,34 @@ async function connect(): Promise<void> {
     url.searchParams.set('code_challenge',        challenge)
     url.searchParams.set('code_challenge_method', 'S256')
 
-    // Full-page redirect — Google's COOP headers break popup flows
-    window.location.href = url.toString()
+    if (isCapacitorAndroid()) {
+      // Android: Chrome Custom Tabs — Google blocks OAuth in embedded WebViews.
+      // After auth, Google redirects to com.etern.app://auth/google?code=…
+      // which Android routes back to the app via the intent filter in
+      // AndroidManifest.xml. We capture it with App.addListener('appUrlOpen').
+      const listener = await App.addListener('appUrlOpen', async (event) => {
+        await listener.remove()
+        try { await Browser.close() } catch { /* already closed */ }
+        try {
+          const redirectUrl = new URL(event.url)
+          const code        = redirectUrl.searchParams.get('code')
+          const oauthError  = redirectUrl.searchParams.get('error')
+          if (oauthError || !code) {
+            _error.value   = oauthError ?? 'Authentication cancelled'
+            _loading.value = false
+            return
+          }
+          await handleCallback(code)
+        } catch {
+          _error.value   = 'Authentication failed'
+          _loading.value = false
+        }
+      })
+      await Browser.open({ url: url.toString() })
+    } else {
+      // Web / Tauri / iOS: full-page redirect stays inside the app's WebView.
+      window.location.href = url.toString()
+    }
   } catch {
     _error.value = 'Failed to start Google authentication'
     _loading.value = false

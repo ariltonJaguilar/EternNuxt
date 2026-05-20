@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Redirecting to Etern...</title>
+  <style>
+    body { background: #000; color: #fff; font-family: sans-serif;
+           display: flex; align-items: center; justify-content: center;
+           min-height: 100vh; margin: 0; }
+  </style>
+</head>
+<body>
+  <p>Redirecting to app…</p>
+  <script>
+    // Relay page: forwards Google OAuth callback to the Etern Android app.
+    // Hosted on any static HTTPS URL (Netlify, Vercel, GitHub Pages, etc.)
+    // Google redirects here after auth; this page redirects to the custom
+    // scheme com.etern.app://auth/google which Android routes to the app.
+    var p = new URLSearchParams(window.location.search);
+    var target = 'com.etern.app://auth/google?' + p.toString();
+    window.location.replace(target);
+  </script>
+</body>
+</html>
