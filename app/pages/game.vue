@@ -17,7 +17,7 @@ import {
 } from '~/composables/useEmulatorSettings'
 import { useRomFile }      from '~/composables/useRomFile'
 import { usePlatform }     from '~/composables/usePlatform'
-import { setPlaySession, type GameMeta }  from '~/composables/usePlaySession'
+import { setPlaySession, getStoredPlaytime, formatPlaytime, type GameMeta }  from '~/composables/usePlaySession'
 import { useAppToast }     from '~/composables/useAppToast'
 import { useFavorites }    from '~/composables/useFavorites'
 import { useBottomBar }    from '~/composables/useBottomBar'
@@ -94,6 +94,10 @@ const description = computed(() => data.value ? ssLangText(data.value.descriptio
 const publisher   = computed(() => data.value?.publisher || '')
 const developer   = computed(() => data.value?.developer || '')
 const players     = computed(() => data.value?.players   || '')
+
+const storedPlaytimeLabel = computed(() =>
+  formatPlaytime(getStoredPlaytime(systemId.value, romName.value))
+)
 const genres      = computed<string[]>(() =>
   (data.value?.genres ?? [])
     .map((g: any) => ssLangText(g.noms ?? g.names))
@@ -626,7 +630,7 @@ async function playGame() {
       } : undefined,
     }
 
-    setPlaySession({ systemId: systemId.value, core, romName: romName.value, romBlob: blob, gameMeta })
+    setPlaySession({ systemId: systemId.value, core, romName: romName.value, romBlob: blob, gameMeta, systemName: systemName.value })
     launchModal.value = null
     await router.push('/play')
   } catch (err) {
@@ -1049,6 +1053,11 @@ onBeforeUnmount(() => {
               <span v-if="year">{{ year }}</span>
               <template v-if="year && publisher"> · </template>
               <span v-if="publisher">{{ publisher }}</span>
+              <template v-if="(year || publisher) && storedPlaytimeLabel"> · </template>
+              <span v-if="storedPlaytimeLabel" class="gp-playtime-label">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:-1px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                {{ storedPlaytimeLabel }}
+              </span>
             </span>
           </div>
           <div class="gp-title-actions">

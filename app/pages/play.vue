@@ -10,10 +10,12 @@
  * SSR is disabled — everything depends on `window`.
  */
 
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
-import { takePlaySession, type PlaySession } from '~/composables/usePlaySession'
+import { takePlaySession, getStoredPlaytime, addStoredPlaytime, formatPlaytime, type PlaySession } from '~/composables/usePlaySession'
+import { recordPlay } from '~/composables/useGameHistory'
 import { EJS_CDN_BASE, buildCorePaths, buildLoaderBlobUrl, isCoreCached, downloadCore, type DownloadProgress } from '~/composables/useEmulatorJs'
+import { useInputManager } from '~/composables/useInputManager'
 
 definePageMeta({ ssr: false })
 
@@ -35,7 +37,8 @@ const isMuted     = ref(false)
 const volumeLevel = ref(80)
 const activePanel = ref<'state' | 'settings' | null>(null)
 const stateSlot   = ref(1)
-const playtimeMs  = ref(0)
+const playtimeMs       = ref(0)  // current session only
+const savedPlaytimeMs  = ref(0)  // loaded from localStorage on mount
 let _playtimeTimer: ReturnType<typeof setInterval> | null = null
 
 type EjsApi = {
@@ -53,15 +56,11 @@ type EjsApi = {
 const getEjs = (): EjsApi | undefined =>
   (window as unknown as Record<string, unknown>).EJS_emulator as EjsApi | undefined
 
-const playtimeLabel = computed(() => {
-  const total = Math.floor(playtimeMs.value / 1000)
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = total % 60
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`
-  if (m > 0) return `${m}m`
-  return `${s}s`
-})
+const input = useInputManager()
+
+// Total = previous sessions + current session
+const totalPlaytimeMs   = computed(() => savedPlaytimeMs.value + playtimeMs.value)
+const playtimeLabel     = computed(() => formatPlaytime(totalPlaytimeMs.value) ?? '0s')
 const tooMuchScreenTime = computed(() => playtimeMs.value >= 2 * 3600 * 1000)
 
 const gameTitle = computed(() =>
@@ -145,12 +144,166 @@ function openContextMenu() {
   getEjs()?.callEvent?.('settings')
 }
 
+// ── Menu navigation (gamepad + keyboard) ────────────────────────────────────
+// Toolbar button order: 0=Exit 1=Restart 2=Trophy 3=Pause 4=State 5=Settings 6=Fullscreen
+const GM_TOOLBAR_COUNT = 7
+// Panel item counts: state → 3 (slot-row, save, load); settings → 6
+const gmFocusArea  = ref<'toolbar' | 'panel'>('toolbar')
+const gmToolbarIdx = ref(4)   // default focus: State button
+const gmPanelIdx   = ref(0)
+
+const gmPanelCount = computed(() => {
+  if (activePanel.value === 'state')    return 3  // slot-row, save, load
+  if (activePanel.value === 'settings') return 6  // gamepad, cheats, cache, mute, vol, ctx
+  return 0
+})
+
+watch(menuOpen, (open) => {
+  if (open) { gmFocusArea.value = 'toolbar'; gmToolbarIdx.value = 4; gmPanelIdx.value = 0 }
+})
+watch(activePanel, (p) => {
+  if (p) { gmFocusArea.value = 'panel'; gmPanelIdx.value = 0 }
+  else   { gmFocusArea.value = 'toolbar' }
+})
+
+function activateToolbarItem(idx: number) {
+  switch (idx) {
+    case 0: exit(); break
+    case 1: doRestart(); break
+    case 2: break // achievements (no action yet)
+    case 3: togglePause(); break
+    case 4: togglePanel('state'); break
+    case 5: togglePanel('settings'); break
+    case 6: doFullscreen(); break
+  }
+}
+function activatePanelItem(idx: number) {
+  if (activePanel.value === 'state') {
+    if (idx === 1) doSaveState()
+    else if (idx === 2) doLoadState()
+  } else if (activePanel.value === 'settings') {
+    if (idx === 0) openGamepadConfig()
+    else if (idx === 1) openCheats()
+    else if (idx === 2) openCacheManager()
+    else if (idx === 3) toggleMute()
+    // idx 4 = volume, handled by left/right
+    else if (idx === 5) openContextMenu()
+  }
+}
+
+// Gamepad: only intercept while menu is open (game is paused)
+const _prevBtns = ref<Set<number>>(new Set())
+watch(input.pressedButtons, (buttons) => {
+  if (!menuOpen.value) { _prevBtns.value = new Set(buttons); return }
+  const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
+  _prevBtns.value = new Set(buttons)
+  for (const btn of newPresses) {
+    // B / Circle — back or close menu
+    if (btn === 1) {
+      if (gmFocusArea.value === 'panel') gmFocusArea.value = 'toolbar'
+      else closeMenu()
+      continue
+    }
+    // Start / Options — close menu
+    if (btn === 9) { closeMenu(); continue }
+    // A / Cross — confirm
+    if (btn === 0) {
+      if (gmFocusArea.value === 'toolbar') activateToolbarItem(gmToolbarIdx.value)
+      else activatePanelItem(gmPanelIdx.value)
+      continue
+    }
+    // D-pad Up (12)
+    if (btn === 12) {
+      if (gmFocusArea.value === 'toolbar' && activePanel.value) {
+        gmFocusArea.value = 'panel'; gmPanelIdx.value = 0
+      } else if (gmFocusArea.value === 'panel') {
+        if (gmPanelIdx.value > 0) gmPanelIdx.value--
+        else gmFocusArea.value = 'toolbar'
+      }
+      continue
+    }
+    // D-pad Down (13)
+    if (btn === 13) {
+      if (gmFocusArea.value === 'toolbar' && activePanel.value) {
+        gmFocusArea.value = 'panel'; gmPanelIdx.value = 0
+      } else if (gmFocusArea.value === 'panel') {
+        if (gmPanelIdx.value < gmPanelCount.value - 1) gmPanelIdx.value++
+        else gmFocusArea.value = 'toolbar'
+      }
+      continue
+    }
+    // D-pad Left (14)
+    if (btn === 14) {
+      if (gmFocusArea.value === 'toolbar') {
+        gmToolbarIdx.value = Math.max(0, gmToolbarIdx.value - 1)
+      } else if (activePanel.value === 'state') {
+        stateSlot.value = Math.max(1, stateSlot.value - 1)
+      } else if (activePanel.value === 'settings' && gmPanelIdx.value === 4) {
+        setVolumeLevel(Math.max(0, volumeLevel.value - 10))
+      }
+      continue
+    }
+    // D-pad Right (15)
+    if (btn === 15) {
+      if (gmFocusArea.value === 'toolbar') {
+        gmToolbarIdx.value = Math.min(GM_TOOLBAR_COUNT - 1, gmToolbarIdx.value + 1)
+      } else if (activePanel.value === 'state') {
+        stateSlot.value = Math.min(5, stateSlot.value + 1)
+      } else if (activePanel.value === 'settings' && gmPanelIdx.value === 4) {
+        setVolumeLevel(Math.min(100, volumeLevel.value + 10))
+      }
+      continue
+    }
+  }
+})
+
 function onKeydown(e: KeyboardEvent) {
   if (status.value !== 'running') return
-  if (e.key === 'Escape') {
-    if (menuOpen.value) closeMenu()
-    else openMenu()
-    e.preventDefault()
+
+  if (!menuOpen.value) {
+    if (e.key === 'Escape') { openMenu(); e.preventDefault() }
+    return
+  }
+
+  // Menu is open — absorb all navigation keys
+  if (!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape',' '].includes(e.key)) return
+  e.preventDefault()
+
+  if (e.code === 'Escape') {
+    if (gmFocusArea.value === 'panel') gmFocusArea.value = 'toolbar'
+    else closeMenu()
+    return
+  }
+
+  if (gmFocusArea.value === 'toolbar') {
+    if (e.code === 'ArrowLeft')  { gmToolbarIdx.value = Math.max(0, gmToolbarIdx.value - 1); return }
+    if (e.code === 'ArrowRight') { gmToolbarIdx.value = Math.min(GM_TOOLBAR_COUNT - 1, gmToolbarIdx.value + 1); return }
+    if ((e.code === 'ArrowUp' || e.code === 'ArrowDown') && activePanel.value) {
+      gmFocusArea.value = 'panel'; gmPanelIdx.value = 0; return
+    }
+    if (e.code === 'Enter' || e.code === 'Space') { activateToolbarItem(gmToolbarIdx.value); return }
+  } else {
+    if (e.code === 'ArrowUp') {
+      if (gmPanelIdx.value > 0) gmPanelIdx.value--
+      else gmFocusArea.value = 'toolbar'
+      return
+    }
+    if (e.code === 'ArrowDown') {
+      if (gmPanelIdx.value < gmPanelCount.value - 1) gmPanelIdx.value++
+      else gmFocusArea.value = 'toolbar'
+      return
+    }
+    if (e.code === 'ArrowLeft') {
+      if (activePanel.value === 'state') { stateSlot.value = Math.max(1, stateSlot.value - 1); return }
+      if (activePanel.value === 'settings' && gmPanelIdx.value === 4) { setVolumeLevel(Math.max(0, volumeLevel.value - 10)); return }
+      gmFocusArea.value = 'toolbar'; return
+    }
+    if (e.code === 'ArrowRight') {
+      if (activePanel.value === 'state') { stateSlot.value = Math.min(5, stateSlot.value + 1); return }
+      if (activePanel.value === 'settings' && gmPanelIdx.value === 4) { setVolumeLevel(Math.min(100, volumeLevel.value + 10)); return }
+      return
+    }
+    if (e.code === 'Enter' || e.code === 'Space') { activatePanelItem(gmPanelIdx.value); return }
   }
 }
 
@@ -214,6 +367,7 @@ async function startEmulator(s: PlaySession) {
     status.value = 'running'
     _playtimeTimer && clearInterval(_playtimeTimer)
     _playtimeTimer = setInterval(() => { playtimeMs.value += 1000 }, 1000)
+    recordPlay(s.systemId, s.romName, s.systemName)
   }
 
   // 5. Resolve loader URL — prefer the cached offline copy, fall back to CDN.
@@ -261,12 +415,17 @@ onMounted(() => {
     return
   }
   session.value = s
+  savedPlaytimeMs.value = getStoredPlaytime(s.systemId, s.romName)
   void startEmulator(s)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   _playtimeTimer && clearInterval(_playtimeTimer)
+  // Persist the time played this session
+  if (session.value && playtimeMs.value > 0) {
+    addStoredPlaytime(session.value.systemId, session.value.romName, playtimeMs.value)
+  }
   document.getElementById('ejs-hide-controls')?.remove()
 
   if (_romBlobUrl)    URL.revokeObjectURL(_romBlobUrl)
@@ -391,21 +550,33 @@ onBeforeUnmount(() => {
                   <!-- State panel -->
                   <template v-if="activePanel === 'state'">
                     <p class="gm-panel-head">Save slot</p>
-                    <div class="gm-slot-row">
+                    <!-- Slot row — idx 0: Left/Right changes slot -->
+                    <div
+                      :class="['gm-slot-row', gmFocusArea === 'panel' && gmPanelIdx === 0 && 'gm-focused-row']"
+                      @click="gmFocusArea = 'panel'; gmPanelIdx = 0"
+                    >
                       <button
                         v-for="s in 5"
                         :key="s"
                         class="gm-slot-btn"
                         :class="{ active: stateSlot === s }"
-                        @click="stateSlot = s"
+                        @click.stop="stateSlot = s"
                       >{{ s }}</button>
                     </div>
-                    <button class="gm-panel-action" @click="doSaveState()">
+                    <!-- Save State — idx 1 -->
+                    <button
+                      :class="['gm-panel-action', gmFocusArea === 'panel' && gmPanelIdx === 1 && 'gm-focused']"
+                      @click="doSaveState()"
+                    >
                       <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                       <span>Save State</span>
                       <span class="gm-pa-arrow">›</span>
                     </button>
-                    <button class="gm-panel-action" @click="doLoadState()">
+                    <!-- Load State — idx 2 -->
+                    <button
+                      :class="['gm-panel-action', gmFocusArea === 'panel' && gmPanelIdx === 2 && 'gm-focused']"
+                      @click="doLoadState()"
+                    >
                       <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                       <span>Load State</span>
                       <span class="gm-pa-arrow">›</span>
@@ -414,29 +585,48 @@ onBeforeUnmount(() => {
 
                   <!-- Settings panel -->
                   <template v-else-if="activePanel === 'settings'">
-                    <button class="gm-panel-action" @click="openGamepadConfig">
+                    <!-- Gamepad Config — idx 0 -->
+                    <button
+                      :class="['gm-panel-action', gmFocusArea === 'panel' && gmPanelIdx === 0 && 'gm-focused']"
+                      @click="openGamepadConfig"
+                    >
                       <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="3"/><polyline points="12 7 12 3"/><line x1="8" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="16" y2="12"/><line x1="12" y1="10" x2="12" y2="14"/></svg>
                       <span>Gamepad Config</span>
                       <span class="gm-pa-arrow">›</span>
                     </button>
-                    <button class="gm-panel-action" @click="openCheats">
+                    <!-- Cheats — idx 1 -->
+                    <button
+                      :class="['gm-panel-action', gmFocusArea === 'panel' && gmPanelIdx === 1 && 'gm-focused']"
+                      @click="openCheats"
+                    >
                       <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                       <span>Cheats</span>
                       <span class="gm-pa-arrow">›</span>
                     </button>
-                    <button class="gm-panel-action" @click="openCacheManager">
+                    <!-- Cache Manager — idx 2 -->
+                    <button
+                      :class="['gm-panel-action', gmFocusArea === 'panel' && gmPanelIdx === 2 && 'gm-focused']"
+                      @click="openCacheManager"
+                    >
                       <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
                       <span>Cache Manager</span>
                       <span class="gm-pa-arrow">›</span>
                     </button>
                     <div class="gm-panel-divider" />
-                    <div class="gm-panel-toggle" @click="toggleMute">
+                    <!-- Mute — idx 3 -->
+                    <div
+                      :class="['gm-panel-toggle', gmFocusArea === 'panel' && gmPanelIdx === 3 && 'gm-focused']"
+                      @click="toggleMute"
+                    >
                       <span>Mute</span>
                       <div class="gm-toggle-switch" :class="{ on: isMuted }">
                         <div class="gm-toggle-knob" />
                       </div>
                     </div>
-                    <div class="gm-panel-slider">
+                    <!-- Volume — idx 4: Left/Right to adjust -->
+                    <div
+                      :class="['gm-panel-slider', gmFocusArea === 'panel' && gmPanelIdx === 4 && 'gm-focused']"
+                    >
                       <span>Volume</span>
                       <input
                         type="range" min="0" max="100" :value="volumeLevel"
@@ -447,7 +637,11 @@ onBeforeUnmount(() => {
                       <span class="gm-vol-pct">{{ volumeLevel }}%</span>
                     </div>
                     <div class="gm-panel-divider" />
-                    <button class="gm-panel-action" @click="openContextMenu">
+                    <!-- Context Menu — idx 5 -->
+                    <button
+                      :class="['gm-panel-action', gmFocusArea === 'panel' && gmPanelIdx === 5 && 'gm-focused']"
+                      @click="openContextMenu"
+                    >
                       <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
                       <span>Context Menu</span>
                       <span class="gm-pa-arrow">›</span>
@@ -462,24 +656,33 @@ onBeforeUnmount(() => {
           <!-- Bottom toolbar -->
           <div class="gm-toolbar">
             <div class="gm-toolbar-left">
-              <!-- Exit -->
-              <button class="gm-btn gm-btn--exit" title="Exit" @click="exit">
+              <!-- Exit (idx 0) -->
+              <button
+                :class="['gm-btn', 'gm-btn--exit', gmFocusArea === 'toolbar' && gmToolbarIdx === 0 && 'gm-focused']"
+                title="Exit" @click="exit"
+              >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                   <polyline points="16 17 21 12 16 7"/>
                   <line x1="21" y1="12" x2="9" y2="12"/>
                 </svg>
               </button>
-              <!-- Restart -->
-              <button class="gm-btn" title="Restart" @click="doRestart">
+              <!-- Restart (idx 1) -->
+              <button
+                :class="['gm-btn', gmFocusArea === 'toolbar' && gmToolbarIdx === 1 && 'gm-focused']"
+                title="Restart" @click="doRestart"
+              >
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="1 4 1 10 7 10"/>
                   <path d="M3.51 15a9 9 0 1 0 .49-3.16"/>
                 </svg>
                 <span>Restart</span>
               </button>
-              <!-- Achievements -->
-              <button class="gm-btn" title="Achievements">
+              <!-- Achievements (idx 2) -->
+              <button
+                :class="['gm-btn', gmFocusArea === 'toolbar' && gmToolbarIdx === 2 && 'gm-focused']"
+                title="Achievements"
+              >
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="8" r="6"/>
                   <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>
@@ -488,8 +691,11 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="gm-toolbar-right">
-              <!-- Pause / Play -->
-              <button class="gm-btn" :title="isPaused ? 'Resume' : 'Pause'" @click="togglePause">
+              <!-- Pause / Play (idx 3) -->
+              <button
+                :class="['gm-btn', gmFocusArea === 'toolbar' && gmToolbarIdx === 3 && 'gm-focused']"
+                :title="isPaused ? 'Resume' : 'Pause'" @click="togglePause"
+              >
                 <svg v-if="!isPaused" width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
                   <rect x="6" y="4" width="4" height="16" rx="1"/>
                   <rect x="14" y="4" width="4" height="16" rx="1"/>
@@ -498,12 +704,10 @@ onBeforeUnmount(() => {
                   <polygon points="5 3 19 12 5 21 5 3"/>
                 </svg>
               </button>
-              <!-- State -->
+              <!-- State (idx 4) -->
               <button
-                class="gm-btn"
-                :class="{ 'gm-btn--active': activePanel === 'state' }"
-                title="Save / Load State"
-                @click="togglePanel('state')"
+                :class="['gm-btn', activePanel === 'state' && 'gm-btn--active', gmFocusArea === 'toolbar' && gmToolbarIdx === 4 && 'gm-focused']"
+                title="Save / Load State" @click="togglePanel('state')"
               >
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
@@ -512,20 +716,21 @@ onBeforeUnmount(() => {
                 </svg>
                 <span>State</span>
               </button>
-              <!-- Settings -->
+              <!-- Settings (idx 5) -->
               <button
-                class="gm-btn"
-                :class="{ 'gm-btn--active': activePanel === 'settings' }"
-                title="Settings"
-                @click="togglePanel('settings')"
+                :class="['gm-btn', activePanel === 'settings' && 'gm-btn--active', gmFocusArea === 'toolbar' && gmToolbarIdx === 5 && 'gm-focused']"
+                title="Settings" @click="togglePanel('settings')"
               >
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="3"/>
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                 </svg>
               </button>
-              <!-- Fullscreen -->
-              <button class="gm-btn" title="Fullscreen" @click="doFullscreen">
+              <!-- Fullscreen (idx 6) -->
+              <button
+                :class="['gm-btn', gmFocusArea === 'toolbar' && gmToolbarIdx === 6 && 'gm-focused']"
+                title="Fullscreen" @click="doFullscreen"
+              >
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
                 </svg>
@@ -537,7 +742,7 @@ onBeforeUnmount(() => {
           <div class="gm-statusbar">
             <div class="gm-statusbar-left">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              <span>Playtime: {{ playtimeLabel }}</span>
+              <span>Total: {{ playtimeLabel }}</span>
               <template v-if="tooMuchScreenTime">
                 <span class="gm-status-sep">|</span>
                 <span class="gm-status-warning">⚠ Too much screen time today</span>
@@ -945,6 +1150,20 @@ onBeforeUnmount(() => {
 .gm-btn--active {
   background: rgba(255,255,255,0.13);
   border-color: rgba(255,255,255,0.28);
+}
+
+/* ── Controller / keyboard focus selector ───────────────────────────── */
+.gm-focused {
+  background: rgba(255, 255, 255, 0.18) !important;
+  border-color: rgba(255, 255, 255, 0.55) !important;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22) !important;
+  outline: none;
+}
+/* Slot-row focus — highlights the whole row container */
+.gm-focused-row {
+  border-radius: 8px;
+  outline: 2px solid rgba(255, 255, 255, 0.55);
+  outline-offset: 2px;
 }
 
 /* ── Status bar ───────────────────────────────────────────────────── */

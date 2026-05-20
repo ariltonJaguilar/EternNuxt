@@ -15,6 +15,11 @@ const tabs = [
   { to: '/settings', label: 'Settings', icon: '/main_menu/settings.svg', iconActive: '/main_menu/settings_selected.svg' },
 ]
 
+/** Only allow tab-switching when one of the main tabs is the active route. */
+function isMainTabRoute(): boolean {
+  return tabs.some(t => route.path.startsWith(t.to))
+}
+
 function activeIndex() {
   const p = route.path
   const idx = tabs.findIndex(t => p.startsWith(t.to))
@@ -29,17 +34,18 @@ function goToIndex(idx: number) {
 function next() { goToIndex(activeIndex() + 1) }
 function prev() { goToIndex(activeIndex() - 1) }
 
-// Keyboard handlers (Z = left, X = right)
+// Keyboard handlers (Z = left, X = right) — only fire on main tab routes
 if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (!isMainTabRoute()) return
     if (e.code === 'KeyZ') prev()
     if (e.code === 'KeyX') next()
   })
 }
 
-// Watch gamepad button presses (use indices: 4=L1,5=R1,6=L2,7=R2)
+// Watch gamepad button presses (4=L1, 5=R1, 6=L2, 7=R2) — only on main tab routes
 watch(pressedButtons, (set) => {
-  if (!set) return
+  if (!set || !isMainTabRoute()) return
   if (set.has(4) || set.has(6)) prev()
   if (set.has(5) || set.has(7)) next()
 })

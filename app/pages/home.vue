@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useFavorites }   from '~/composables/useFavorites'
 import { useGameScraper, localMediaUrl } from '~/composables/useGameScraper'
 import { useInputManager } from '~/composables/useInputManager'
 import { useRomScanner }  from '~/composables/useRomScanner'
 import { useBottomBar }   from '~/composables/useBottomBar'
+import { useGameHistory } from '~/composables/useGameHistory'
+import { useRetroAchievements, fetchGameAchievements, type RaGameProgress } from '~/composables/useRetroAchievements'
 
 const { t } = useI18n()
 
@@ -13,6 +15,26 @@ const scraper = useGameScraper()
 const input   = useInputManager()
 const scanner = useRomScanner()
 const bar     = useBottomBar()
+const ra      = useRetroAchievements()
+const { lastPlayed } = useGameHistory()
+
+// ── Recently played: scraped title + RA progress ──────────────────────────────
+const recentGameTitle = computed(() => {
+  const lp = lastPlayed.value
+  if (!lp) return ''
+  const cached = scraper.getCached(lp.systemId, lp.romName)
+  if (cached?.names?.length) {
+    return cached.names.find(n => n.region === 'wor')?.text ?? cached.names[0]?.text ?? lp.romName.replace(/\.\w+$/, '')
+  }
+  return lp.romName.replace(/\.\w+$/, '')
+})
+
+const recentRaProgress = ref<RaGameProgress | null>(null)
+
+watch([lastPlayed, recentGameTitle], async ([lp, title]) => {
+  if (!lp || !title || !ra.isRaLoggedIn.value) { recentRaProgress.value = null; return }
+  recentRaProgress.value = await fetchGameAchievements(lp.systemId, title)
+}, { immediate: true })
 
 // ── Search overlay ────────────────────────────────────────────────────────────
 const searchOpen = ref(false)
@@ -88,27 +110,54 @@ const selectedIndex = ref(0)
 const editMode      = ref(false)
 const grabbedIndex  = ref<number | null>(null)
 
+// The 2×2 "recently played" tile occupies 4 slots on page 0 when available.
+// Require itemsPerPage > 4 so at least one regular item fits alongside the tile.
+const hasRecentTile = computed(() =>
+  lastPlayed.value !== null && cols.value >= 2 && rows.value >= 2 && itemsPerPage.value > 4
+)
+// True only on page 0 where the tile is actually rendered
+const tileActive = computed(() => page.value === 0 && hasRecentTile.value)
+// How many regular game slots fit on page 0 when the recent tile is present
+const page0Capacity = computed(() =>
+  hasRecentTile.value ? Math.max(0, itemsPerPage.value - 4) : itemsPerPage.value
+)
+
 // +1 slot for the "Add" cell (hidden in edit mode)
 const totalDisplayItems = computed(() =>
   editMode.value ? allFavGames.value.length : allFavGames.value.length + 1
 )
-const totalPages = computed(() =>
-  Math.max(1, Math.ceil(totalDisplayItems.value / itemsPerPage.value)),
-)
+const totalPages = computed(() => {
+  const total = totalDisplayItems.value
+  if (total <= 0) return 1
+  // page 0 holds page0Capacity, subsequent pages hold itemsPerPage
+  const afterPage0 = Math.max(0, total - page0Capacity.value)
+  return Math.max(1, 1 + Math.ceil(afterPage0 / itemsPerPage.value))
+})
 const pageItems = computed(() => {
-  const start = page.value * itemsPerPage.value
+  if (page.value === 0) {
+    return allFavGames.value.slice(0, page0Capacity.value)
+  }
+  const start = page0Capacity.value + (page.value - 1) * itemsPerPage.value
   return allFavGames.value.slice(start, start + itemsPerPage.value)
 })
 
+// Global offset for the current page (used for swap operations)
+const pageGlobalOffset = computed(() => {
+  if (page.value === 0) return 0
+  return page0Capacity.value + (page.value - 1) * itemsPerPage.value
+})
+
 // Add cell lives at global index allFavGames.length; show it on whichever page it lands
-const addCellLocalIndex = computed(() =>
-  allFavGames.value.length - page.value * itemsPerPage.value
-)
-const showAddCell = computed(() =>
-  !editMode.value &&
-  addCellLocalIndex.value >= 0 &&
-  addCellLocalIndex.value < itemsPerPage.value
-)
+const addCellLocalIndex = computed(() => {
+  return allFavGames.value.length - pageGlobalOffset.value
+})
+
+const showAddCell = computed(() => {
+  if (editMode.value) return false
+  if (addCellLocalIndex.value < 0) return false
+  const cap = page.value === 0 ? page0Capacity.value : itemsPerPage.value
+  return addCellLocalIndex.value < cap
+})
 // Total navigable slots on current page (real items + optional add cell)
 const pageItemCount = computed(() =>
   pageItems.value.length + (showAddCell.value ? 1 : 0)
@@ -139,8 +188,60 @@ watch(pageItemCount, (count) => {
   if (selectedIndex.value >= count) selectedIndex.value = Math.max(0, count - 1)
 })
 
+watch(hasRecentTile, (hasTile) => {
+  if (!hasTile && selectedIndex.value === -1) selectedIndex.value = 0
+})
+
+// ── Virtual position helpers (for grid nav with the 2×2 recent tile) ──────────
+
+/**
+ * Returns the visual {row, col} of a local item index.
+ * idx === -1 means the 2×2 recent tile (anchored at row=0, col=0).
+ * When tileActive, items are laid out:
+ *   rows 0-1: cols [2..c-1] — beside the tile
+ *   row  2+:  cols [0..c-1] — below the tile
+ */
+function getVirtualPos(idx: number): { row: number; col: number } {
+  if (idx === -1) return { row: 0, col: 0 }
+  if (!tileActive.value) {
+    return { row: Math.floor(idx / cols.value), col: idx % cols.value }
+  }
+  const c = cols.value
+  const rightCols = c - 2           // columns available beside the tile
+  const inTileRows = 2 * rightCols  // items placed in rows 0-1
+  if (rightCols > 0 && idx < inTileRows) {
+    return { row: Math.floor(idx / rightCols), col: 2 + (idx % rightCols) }
+  }
+  const j = idx - inTileRows
+  return { row: 2 + Math.floor(j / c), col: j % c }
+}
+
+/**
+ * Returns the local item index at a virtual grid position, or null if empty/OOB.
+ * Returns -1 when (row, col) falls inside the tile zone (rows 0-1, cols 0-1).
+ */
+function getIndexAtVirtualPos(row: number, col: number): number | null {
+  const c = cols.value
+  const r = rows.value
+  if (row < 0 || row >= r || col < 0 || col >= c) return null
+  if (!tileActive.value) {
+    const idx = row * c + col
+    return idx < pageItemCount.value ? idx : null
+  }
+  // 2×2 tile zone
+  if (row < 2 && col < 2) return -1
+  const rightCols = c - 2
+  const inTileRows = 2 * rightCols
+  if (row < 2 && col >= 2 && rightCols > 0) {
+    const idx = row * rightCols + (col - 2)
+    return idx < pageItemCount.value ? idx : null
+  }
+  const idx = inTileRows + (row - 2) * c + col
+  return idx < pageItemCount.value ? idx : null
+}
+
 function navigate(rowD: number, colD: number) {
-  // In edit mode with a grabbed item: swap positions instead of moving cursor
+  // Edit mode with grabbed item: swap positions instead of moving cursor
   if (editMode.value && grabbedIndex.value !== null) {
     const c       = cols.value
     const grabbed = grabbedIndex.value
@@ -162,29 +263,50 @@ function navigate(rowD: number, colD: number) {
     }
     if (targetLocal !== null) {
       fav.swapHomeGames(
-        page.value * itemsPerPage.value + grabbed,
-        page.value * itemsPerPage.value + targetLocal,
+        pageGlobalOffset.value + grabbed,
+        pageGlobalOffset.value + targetLocal,
       )
       grabbedIndex.value  = targetLocal
       selectedIndex.value = targetLocal
     }
     return
   }
-  const c     = cols.value
-  const r     = rows.value
-  const total = pageItemCount.value
-  const row   = Math.floor(selectedIndex.value / c)
-  const col   = selectedIndex.value % c
+
+  const c = cols.value
+  const r = rows.value
+
+  // ── Tile is currently selected ────────────────────────────────────────────
+  if (selectedIndex.value === -1) {
+    if (colD > 0) {
+      // Right: jump to first item beside the tile (col 2, row 0)
+      const ni = getIndexAtVirtualPos(0, 2)
+      if (ni !== null && ni !== -1) selectedIndex.value = ni
+    } else if (colD < 0) {
+      if (page.value > 0) { page.value--; nextTick(() => { selectedIndex.value = 0 }) }
+    } else if (rowD > 0) {
+      // Down: jump to first item below the tile (row 2, col 0)
+      const ni = getIndexAtVirtualPos(2, 0)
+      if (ni !== null && ni !== -1) selectedIndex.value = ni
+    }
+    // Up from tile: no-op (already at top)
+    return
+  }
+
+  // ── Regular item selected ─────────────────────────────────────────────────
+  const cur = getVirtualPos(selectedIndex.value)
 
   if (colD !== 0) {
-    const newCol = col + colD
+    const newCol = cur.col + colD
     if (newCol < 0) {
       if (page.value > 0) {
         page.value--
         nextTick(() => {
-          const n       = pageItems.value.length
-          const rowLast = Math.min(row * c + c - 1, n - 1)
-          selectedIndex.value = rowLast >= row * c ? rowLast : Math.max(0, n - 1)
+          // Land on rightmost item of same row on previous page
+          for (let col = c - 1; col >= 0; col--) {
+            const ni = getIndexAtVirtualPos(cur.row, col)
+            if (ni !== null) { selectedIndex.value = ni === -1 ? -1 : ni; return }
+          }
+          selectedIndex.value = Math.max(0, pageItems.value.length - 1)
         })
       }
       return
@@ -193,21 +315,21 @@ function navigate(rowD: number, colD: number) {
       if (page.value < totalPages.value - 1) {
         page.value++
         nextTick(() => {
-          const rowStart = row * c
-          selectedIndex.value = rowStart < pageItems.value.length ? rowStart : 0
+          const ni = getIndexAtVirtualPos(cur.row, 0)
+          selectedIndex.value = ni !== null ? ni : 0
         })
       }
       return
     }
-    const ni = row * c + newCol
-    if (ni < total) selectedIndex.value = ni
+    const ni = getIndexAtVirtualPos(cur.row, newCol)
+    if (ni !== null) selectedIndex.value = ni
     return
   }
 
   if (rowD !== 0) {
-    const newRow = Math.max(0, Math.min(r - 1, row + rowD))
-    const ni = newRow * c + col
-    if (ni < total) selectedIndex.value = ni
+    const newRow = Math.max(0, Math.min(r - 1, cur.row + rowD))
+    const ni = getIndexAtVirtualPos(newRow, cur.col)
+    if (ni !== null) selectedIndex.value = ni
   }
 }
 
@@ -285,7 +407,10 @@ function gameDisplayName(item: { systemId: string; romName: string }): string {
   return item.romName.replace(/\.\w+$/, '')
 }
 
-const selectedItem = computed(() => pageItems.value[selectedIndex.value] ?? null)
+const selectedItem = computed(() => {
+  if (selectedIndex.value === -1) return lastPlayed.value
+  return pageItems.value[selectedIndex.value] ?? null
+})
 
 /**
  * Ordered info parts for the title bar: [title, year?, systemName?]
@@ -315,6 +440,7 @@ function toggleEditMode() {
   if (allFavGames.value.length === 0) return   // nothing to edit when list is empty
   editMode.value = !editMode.value
   if (!editMode.value) grabbedIndex.value = null
+  if (editMode.value && selectedIndex.value === -1) selectedIndex.value = 0
 }
 
 /** Remove the currently selected game from favorites */
@@ -340,8 +466,8 @@ function grabDrop(i: number) {
   } else {
     // Tapped a different item — swap with the grabbed one then clear
     fav.swapHomeGames(
-      page.value * itemsPerPage.value + grabbedIndex.value,
-      page.value * itemsPerPage.value + i,
+      pageGlobalOffset.value + grabbedIndex.value,
+      pageGlobalOffset.value + i,
     )
     grabbedIndex.value = null
   }
@@ -350,7 +476,11 @@ function grabDrop(i: number) {
 
 function openSelected() {
   if (allFavGames.value.length === 0) { searchOpen.value = true; return }
-  if (editMode.value) { grabDrop(selectedIndex.value); return }
+  if (editMode.value) { if (selectedIndex.value !== -1) grabDrop(selectedIndex.value); return }
+  if (selectedIndex.value === -1 && lastPlayed.value) {
+    panelGame.value = { systemId: lastPlayed.value.systemId, systemName: lastPlayed.value.systemName, romName: lastPlayed.value.romName }
+    return
+  }
   if (showAddCell.value && selectedIndex.value === addCellLocalIndex.value) { searchOpen.value = true; return }
   const item = pageItems.value[selectedIndex.value]
   if (item) panelGame.value = { ...item }
@@ -375,9 +505,15 @@ function startEditFromPanel() {
   )
   panelGame.value = null
   if (globalIdx === -1) return
-  const targetPage = Math.floor(globalIdx / itemsPerPage.value)
+  // Determine which page this game lands on accounting for page0Capacity
+  let targetPage = 0
+  let localIdx   = globalIdx
+  if (globalIdx >= page0Capacity.value) {
+    const afterPage0 = globalIdx - page0Capacity.value
+    targetPage = 1 + Math.floor(afterPage0 / itemsPerPage.value)
+    localIdx   = afterPage0 % itemsPerPage.value
+  }
   page.value = targetPage
-  const localIdx = globalIdx - targetPage * itemsPerPage.value
   selectedIndex.value = localIdx
   editMode.value      = true
   grabbedIndex.value  = localIdx
@@ -487,6 +623,70 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeyDown); _ro?.disco
               justifyContent: 'center',
             }"
           >
+            <!-- Recently played 2×2 tile — always first on page 0, cannot be moved -->
+            <div
+              v-if="page === 0 && hasRecentTile && lastPlayed"
+              class="fav-cell fav-cell--recent"
+              :class="{
+                'fav-cell--selected':    selectedIndex === -1,
+                'fav-cell--edit':        editMode,
+                'fav-cell--recent--lg':  baseCellSize >= 150,
+              }"
+              style="grid-column: span 2; grid-row: span 2; aspect-ratio: 1;"
+              @click="selectedIndex = -1; openSelected()"
+              @mouseenter="selectedIndex = -1"
+            >
+              <!-- Cover art -->
+              <img
+                v-if="localMediaUrl(lastPlayed.systemId, lastPlayed.romName, 'box-2D')"
+                :src="localMediaUrl(lastPlayed.systemId, lastPlayed.romName, 'box-2D')"
+                class="fav-cell-art"
+                :alt="lastPlayed.romName"
+                draggable="false"
+              />
+              <div v-else class="fav-cell-noart">
+                <svg viewBox="0 0 24 24" fill="none" width="56" height="56" class="fav-cell-noart-icon">
+                  <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                  <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
+                  <path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </div>
+
+              <!-- Dark overlay film -->
+              <div class="fav-cell-recent-film" />
+
+              <!-- Content overlay -->
+              <div class="fav-cell-recent-content">
+                <span class="fav-cell-recent-label">Played Recently</span>
+                <span class="fav-cell-recent-name">{{ recentGameTitle || lastPlayed.romName.replace(/\.\w+$/, '') }}</span>
+
+                <!-- RA progress (only when logged in and data available) -->
+                <div v-if="recentRaProgress && recentRaProgress.numAchievements > 0" class="fav-cell-recent-ach">
+                  <div class="fav-cell-recent-ach-header">
+                    <span class="fav-cell-recent-ach-label">Achievements</span>
+                    <span class="fav-cell-recent-ach-count">{{ recentRaProgress.numAwarded }}/{{ recentRaProgress.numAchievements }}</span>
+                  </div>
+                  <div class="fav-cell-recent-ach-track">
+                    <div
+                      class="fav-cell-recent-ach-bar"
+                      :style="{ width: `${Math.round(recentRaProgress.numAwarded / recentRaProgress.numAchievements * 100)}%` }"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Selection ring -->
+              <div v-if="selectedIndex === -1" class="fav-cell-ring" />
+
+              <!-- Lock icon in edit mode -->
+              <div v-if="editMode" class="fav-cell-lock">
+                <svg viewBox="0 0 24 24" fill="none" width="12" height="12">
+                  <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2"/>
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+
             <div
               v-for="(item, i) in pageItems"
               :key="`${item.systemId}::${item.romName}`"

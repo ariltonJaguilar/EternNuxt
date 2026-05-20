@@ -2790,6 +2790,131 @@ body::before {
   transform: scale(1.15);
 }
 
+/* ── Recently played 2×2 tile ───────────────────────────────────────────────── */
+.fav-cell--recent {
+  cursor: pointer;
+  overflow: hidden;
+}
+/* Prevent full desaturation on the locked recent tile in edit mode */
+.home-grid--edit .fav-cell--recent {
+  filter: grayscale(0.35) brightness(0.75);
+  cursor: default;
+}
+
+/* Dark gradient film over the cover */
+.fav-cell-recent-film {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0,0,0,0.18) 0%,
+    rgba(0,0,0,0.30) 40%,
+    rgba(0,0,0,0.65) 100%
+  );
+  pointer-events: none;
+}
+
+/* Content overlay (stacked text + achievements bar) */
+.fav-cell-recent-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 10px 12px 12px;
+  gap: 3px;
+  pointer-events: none;
+}
+
+/* "Played Recently" label — ClashGrotesk, small screens default */
+.fav-cell-recent-label {
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255,255,255,1);
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+/* Game name — Fractul, small screens default */
+.fav-cell-recent-name {
+  font-family: FractulLocal, ui-sans-serif, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: rgba(255,255,255,1);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Large screen overrides */
+.fav-cell--recent--lg .fav-cell-recent-label { font-size: 20px; }
+.fav-cell--recent--lg .fav-cell-recent-name  { font-size: 24px; }
+
+/* Achievements section */
+.fav-cell-recent-ach {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.fav-cell-recent-ach-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+}
+.fav-cell-recent-ach-label {
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 10px;
+  color: rgba(255,255,255,1);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.fav-cell-recent-ach-count {
+  font-family: ClashGroteskLocal, ui-sans-serif, sans-serif;
+  font-size: 11px;
+  color: rgba(255,255,255,1);
+  font-weight: 500;
+}
+.fav-cell-recent-ach-track {
+  height: 4px;
+  background: #B6B7BA;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.fav-cell-recent-ach-bar {
+  height: 100%;
+  background: var(--accentColor, #ec7c0d);
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+
+/* Large screen achievement text */
+.fav-cell--recent--lg .fav-cell-recent-ach-label { font-size: 11px; }
+.fav-cell--recent--lg .fav-cell-recent-ach-count  { font-size: 12px; }
+.fav-cell--recent--lg .fav-cell-recent-ach-track  { height: 5px; }
+
+.fav-cell-lock {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 4;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 20, 26, 0.85);
+  border: 1.5px solid rgba(255,255,255,0.22);
+  border-radius: 50%;
+  color: rgba(255,255,255,0.55);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
 /* ── Add game cell ──────────────────────────────────────────────────────────── */
 .fav-cell-add {
   display: flex;

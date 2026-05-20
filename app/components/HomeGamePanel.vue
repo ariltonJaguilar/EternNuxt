@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useGameScraper, ssLangText, localMediaUrl, localFirstMediaUrl } from '~/composables/useGameScraper'
 import { useMediaStorage }  from '~/composables/useMediaStorage'
 import { useFavorites }   from '~/composables/useFavorites'
 import { useEmulator }    from '~/composables/useEmulator'
 import { useInputManager } from '~/composables/useInputManager'
 import { useRetroAchievements, fetchGameAchievements, type RaGameProgress } from '~/composables/useRetroAchievements'
+import { useEmulatorJs, ejsCoreForSystem, isCoreCached, downloadCore } from '~/composables/useEmulatorJs'
+import { loadEmulatorsForSystem, getSelectedEmulatorId, resolveEmulator } from '~/composables/useEmulatorSettings'
+import { useRomFile }    from '~/composables/useRomFile'
+import { usePlatform }   from '~/composables/usePlatform'
+import { setPlaySession, type GameMeta } from '~/composables/usePlaySession'
 
 const props = defineProps<{
   systemId:   string
@@ -26,6 +32,20 @@ const favs     = useFavorites()
 const emulator = useEmulator()
 const input    = useInputManager()
 const ra       = useRetroAchievements()
+const router   = useRouter()
+const romFile  = useRomFile()
+const platform = usePlatform()
+
+// ── Launch modal ──────────────────────────────────────────────────────────────
+
+interface LaunchModal {
+  phase:     'preparing' | 'downloading' | 'loading-rom' | 'loading-rom-drive' | 'error'
+  progress?: number
+  errorMsg?: string
+}
+const launchModal  = ref<LaunchModal | null>(null)
+const isLaunching  = ref(false)
+function dismissLaunchModal() { launchModal.value = null; isLaunching.value = false }
 
 // ── RetroAchievements ────────────────────────────────────────────────────────
 
@@ -251,8 +271,46 @@ watch(input.pressedButtons, (buttons) => {
 
 // ── Actions ───────────────────────────────────────────────────────────────────
 
-function playNow() {
-  emulator.launchRetroArch({ romPath: props.romName })
+async function playNow() {
+  if (isLaunching.value) return
+  isLaunching.value = true
+  launchModal.value = { phase: 'preparing' }
+  const startTime = Date.now()
+  try {
+    const platformKey = platform.platform.value === 'web' ? 'android' : platform.platform.value
+    const sys    = await loadEmulatorsForSystem(props.systemId, platformKey)
+    const saved  = getSelectedEmulatorId(props.systemId)
+    const chosen = sys ? resolveEmulator(sys.emulators, saved) : null
+    const isEjs  = chosen?.isEmulatorJs === true || (!chosen && ejsCoreForSystem(props.systemId) !== null)
+    if (!isEjs) {
+      launchModal.value = null
+      void emulator.launchRetroArch({ romPath: props.romName })
+      return
+    }
+    const core = chosen?.ejsCore ?? ejsCoreForSystem(props.systemId)
+    if (!core) { launchModal.value = { phase: 'error', errorMsg: 'No emulator core found for this system.' }; return }
+    if (!(await isCoreCached(core))) {
+      launchModal.value = { phase: 'downloading', progress: 0 }
+      await downloadCore(core, (p) => {
+        launchModal.value = { phase: 'downloading', progress: Math.round(p.loaded / Math.max(1, p.total) * 100) }
+      })
+    }
+    launchModal.value = { phase: 'loading-rom' }
+    const blob = await romFile.loadRomBlob(props.systemId, props.romName, (p) => {
+      launchModal.value = { phase: 'loading-rom-drive', progress: Math.round(p.loaded / Math.max(1, p.total) * 100) }
+    })
+    if (!blob) { launchModal.value = { phase: 'error', errorMsg: 'ROM not found.' }; return }
+    const elapsed = Date.now() - startTime
+    if (elapsed < 2000) await new Promise<void>(r => setTimeout(r, 2000 - elapsed))
+    const gameMeta: GameMeta = { title: gameTitle.value, coverUrl: coverUrl.value || undefined }
+    setPlaySession({ systemId: props.systemId, core, romName: props.romName, romBlob: blob, gameMeta, systemName: props.systemName })
+    launchModal.value = null
+    await router.push('/play')
+  } catch (err) {
+    launchModal.value = { phase: 'error', errorMsg: err instanceof Error ? err.message : String(err) }
+  } finally {
+    if (!launchModal.value || launchModal.value.phase !== 'error') isLaunching.value = false
+  }
 }
 
 async function scrapeGame() {
@@ -434,6 +492,32 @@ function removeFromHome() {
           </button>
         </nav>
 
+      </div>
+    </div>
+  </Teleport>
+
+  <!-- Launch modal -->
+  <Teleport to="body">
+    <div v-if="launchModal" class="launch-overlay" @click.self="launchModal?.phase === 'error' && dismissLaunchModal()">
+      <div class="launch-card">
+        <div v-if="launchModal.phase !== 'error'" class="launch-spinner" />
+        <svg v-else viewBox="0 0 24 24" fill="none" width="32" height="32" class="launch-error-icon">
+          <circle cx="12" cy="12" r="10" stroke="rgba(255,80,80,0.9)" stroke-width="2"/>
+          <path d="M8 8l8 8M16 8l-8 8" stroke="rgba(255,80,80,0.9)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <h2 class="launch-title">{{ launchModal.phase === 'error' ? 'Error' : 'Starting Game' }}</h2>
+        <p class="launch-subtitle">
+          <template v-if="launchModal.phase === 'preparing'">Preparing...</template>
+          <template v-else-if="launchModal.phase === 'downloading'">Downloading core...</template>
+          <template v-else-if="launchModal.phase === 'loading-rom'">Loading ROM...</template>
+          <template v-else-if="launchModal.phase === 'loading-rom-drive'">Loading from Drive...</template>
+          <template v-else-if="launchModal.phase === 'error'">{{ launchModal.errorMsg }}</template>
+        </p>
+        <div v-if="launchModal.phase === 'downloading' || launchModal.phase === 'loading-rom-drive'" class="launch-progress">
+          <div class="launch-progress-track"><div class="launch-progress-bar" :style="{ width: `${launchModal.progress ?? 0}%` }"/></div>
+          <span class="launch-progress-pct">{{ launchModal.progress ?? 0 }}%</span>
+        </div>
+        <button v-if="launchModal.phase === 'error'" class="launch-dismiss" @click="dismissLaunchModal">Close</button>
       </div>
     </div>
   </Teleport>
