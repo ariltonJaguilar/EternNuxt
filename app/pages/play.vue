@@ -1119,11 +1119,13 @@ onBeforeUnmount(() => {
   display: flex; align-items: center;
   justify-content: space-between;
   padding: 10px 22px;
-  background: rgba(8, 8, 14, 0.92);
+  background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-top: 1px solid rgba(255,255,255,0.08);
   gap: 8px; flex-shrink: 0;
+  border-radius: 20px;
+  margin-inline: 20px;
 }
 .gm-toolbar-left,
 .gm-toolbar-right { display: flex; align-items: center; gap: 6px; }
