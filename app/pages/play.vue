@@ -16,6 +16,7 @@ import { takePlaySession, getStoredPlaytime, addStoredPlaytime, formatPlaytime, 
 import { recordPlay } from '~/composables/useGameHistory'
 import { EJS_CDN_BASE, buildCorePaths, buildLoaderBlobUrl, isCoreCached, downloadCore, type DownloadProgress } from '~/composables/useEmulatorJs'
 import { useInputManager } from '~/composables/useInputManager'
+import { fetchGameAchievements, type RaGameProgress } from '~/composables/useRetroAchievements'
 
 definePageMeta({ ssr: false })
 
@@ -70,9 +71,23 @@ const gameTitle = computed(() =>
   ?? '',
 )
 
-const hasAchievements = computed(() =>
-  (session.value?.gameMeta?.achievements?.total ?? 0) > 0,
-)
+// RA achievements fetched independently at runtime (so the button appears
+// even if the user skipped the achievements tab on the game detail page)
+const raProgress = ref<RaGameProgress | null>(null)
+
+// Unified achievements data: prefer gameMeta (already-detailed) then RA progress
+const achievementsData = computed(() => {
+  if (session.value?.gameMeta?.achievements) return session.value.gameMeta.achievements
+  if (raProgress.value) return {
+    earned:   raProgress.value.numAwarded,
+    total:    raProgress.value.numAchievements,
+    points:   raProgress.value.pointsEarned,
+    lastDate: undefined as string | undefined,
+  }
+  return null
+})
+
+const hasAchievements = computed(() => (achievementsData.value?.total ?? 0) > 0)
 
 function fmtDate(iso?: string): string {
   if (!iso) return ''
@@ -397,6 +412,12 @@ async function startEmulator(s: PlaySession) {
     _playtimeTimer && clearInterval(_playtimeTimer)
     _playtimeTimer = setInterval(() => { playtimeMs.value += 1000 }, 1000)
     recordPlay(s.systemId, s.romName, s.systemName)
+    // Fetch RA achievements independently so the trophy button shows regardless
+    // of whether the user opened the achievements tab on the game detail page.
+    if (!raProgress.value) {
+      const title = s.gameMeta?.title ?? s.romName.replace(/\.[^.]+$/, '')
+      void fetchGameAchievements(s.systemId, title).then(p => { raProgress.value = p })
+    }
   }
 
   // 5. Resolve loader URL — prefer the cached offline copy, fall back to CDN.
@@ -541,24 +562,24 @@ onBeforeUnmount(() => {
                 <div v-else class="gm-cover-placeholder">{{ gameTitle.charAt(0).toUpperCase() }}</div>
               </div>
 
-              <div v-if="session?.gameMeta?.achievements" class="gm-ach-card">
+              <div v-if="achievementsData" class="gm-ach-card">
                 <img
-                  v-if="session.gameMeta.coverUrl"
+                  v-if="session?.gameMeta?.coverUrl"
                   :src="session.gameMeta.coverUrl"
                   class="gm-ach-thumb"
                   alt=""
                 />
                 <div class="gm-ach-info">
                   <p class="gm-ach-label">Last achievement</p>
-                  <p class="gm-ach-date">{{ fmtDate(session.gameMeta.achievements.lastDate) || 'None yet' }}</p>
+                  <p class="gm-ach-date">{{ fmtDate(achievementsData.lastDate) || 'None yet' }}</p>
                   <div class="gm-ach-counts">
-                    <span>{{ session.gameMeta.achievements.earned }}/{{ session.gameMeta.achievements.total }} achievements</span>
-                    <span>{{ session.gameMeta.achievements.points }} pts</span>
+                    <span>{{ achievementsData.earned }}/{{ achievementsData.total }} achievements</span>
+                    <span>{{ achievementsData.points }} pts</span>
                   </div>
                   <div class="gm-ach-bar-track">
                     <div
                       class="gm-ach-bar-fill"
-                      :style="{ width: `${Math.round((session.gameMeta.achievements.earned / Math.max(1, session.gameMeta.achievements.total)) * 100)}%` }"
+                      :style="{ width: `${Math.round((achievementsData.earned / Math.max(1, achievementsData.total)) * 100)}%` }"
                     />
                   </div>
                 </div>
@@ -684,7 +705,7 @@ onBeforeUnmount(() => {
 
           <!-- Achievements floating panel -->
           <Transition name="gm-panel-slide">
-            <div v-if="achievementsOpen && session?.gameMeta?.achievements" class="gm-ach-float">
+            <div v-if="achievementsOpen && achievementsData" class="gm-ach-float">
               <div class="gm-ach-float-header">
                 <img src="/play/trophy.svg" width="18" height="18" alt="" />
                 <span>Achievements</span>
@@ -692,20 +713,20 @@ onBeforeUnmount(() => {
               </div>
               <div class="gm-ach-float-body">
                 <div class="gm-ach-float-counts">
-                  <span class="gm-ach-float-earned">{{ session.gameMeta.achievements.earned }}</span>
+                  <span class="gm-ach-float-earned">{{ achievementsData.earned }}</span>
                   <span class="gm-ach-float-sep">/</span>
-                  <span class="gm-ach-float-total">{{ session.gameMeta.achievements.total }}</span>
+                  <span class="gm-ach-float-total">{{ achievementsData.total }}</span>
                   <span class="gm-ach-float-label">unlocked</span>
                 </div>
-                <div class="gm-ach-float-pts">{{ session.gameMeta.achievements.points }} pts earned</div>
+                <div class="gm-ach-float-pts">{{ achievementsData.points }} pts earned</div>
                 <div class="gm-ach-bar-track gm-ach-float-bar">
                   <div
                     class="gm-ach-bar-fill"
-                    :style="{ width: `${Math.round((session.gameMeta.achievements.earned / Math.max(1, session.gameMeta.achievements.total)) * 100)}%` }"
+                    :style="{ width: `${Math.round((achievementsData.earned / Math.max(1, achievementsData.total)) * 100)}%` }"
                   />
                 </div>
-                <div v-if="session.gameMeta.achievements.lastDate" class="gm-ach-float-last">
-                  Last: {{ fmtDate(session.gameMeta.achievements.lastDate) }}
+                <div v-if="achievementsData.lastDate" class="gm-ach-float-last">
+                  Last: {{ fmtDate(achievementsData.lastDate) }}
                 </div>
               </div>
             </div>
