@@ -12,6 +12,7 @@ import { loadEmulatorsForSystem, getSelectedEmulatorId, resolveEmulator } from '
 import { useRomFile }    from '~/composables/useRomFile'
 import { usePlatform }   from '~/composables/usePlatform'
 import { setPlaySession, type GameMeta } from '~/composables/usePlaySession'
+import { useAppToast }   from '~/composables/useAppToast'
 
 const props = defineProps<{
   systemId:   string
@@ -35,6 +36,7 @@ const ra       = useRetroAchievements()
 const router   = useRouter()
 const romFile  = useRomFile()
 const platform = usePlatform()
+const toast    = useAppToast()
 
 // ── Launch modal ──────────────────────────────────────────────────────────────
 
@@ -239,6 +241,10 @@ onMounted(() => {
   void scraper.resolveLocalUrls(props.systemId, props.romName,
     ['box-2D', 'fanart', 'mixrbv2', 'mixrbv1', 'ss', 'ss-reg', 'sstitle']
   )
+  // Check ROM existence in background and warn if missing
+  void romFile.checkRomExists(props.systemId, props.romName).then(exists => {
+    if (!exists) toast.error('ROM not found', `"${props.romName}" could not be found in your ROMs folder.`, 5000)
+  })
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeyDown, true)
@@ -299,7 +305,12 @@ async function playNow() {
     const blob = await romFile.loadRomBlob(props.systemId, props.romName, (p) => {
       launchModal.value = { phase: 'loading-rom-drive', progress: Math.round(p.loaded / Math.max(1, p.total) * 100) }
     })
-    if (!blob) { launchModal.value = { phase: 'error', errorMsg: 'ROM not found.' }; return }
+    if (!blob) {
+      launchModal.value = null
+      isLaunching.value = false
+      toast.error('ROM not found', `"${props.romName}" could not be found in your ROMs folder.`, 5000)
+      return
+    }
     const elapsed = Date.now() - startTime
     if (elapsed < 2000) await new Promise<void>(r => setTimeout(r, 2000 - elapsed))
     const gameMeta: GameMeta = { title: gameTitle.value, description: gameDescription.value || undefined, coverUrl: coverUrl.value || undefined }

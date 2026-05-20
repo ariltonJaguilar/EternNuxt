@@ -109,7 +109,50 @@ export function useRomFile() {
     return loadFromDrive(systemId, romName, onProgress)
   }
 
-  return { loadRomBlob }
+  /**
+   * Check if the ROM file exists in the local file system (Tauri or FSA).
+   * Returns `true` when the ROM is found locally, the folder source is Drive,
+   * or no folder is configured (so we never block a panel from opening).
+   * Only returns `false` when a local folder IS configured and the file is
+   * definitively absent.
+   */
+  async function checkRomExists(systemId: string, romName: string): Promise<boolean> {
+    const folder = settings.romsFolder.value
+    if (!folder || folder.platform === 'drive') return true   // Drive or unconfigured → assume present
+
+    const folders = await fetchSystemFolders(systemId)
+
+    if (folder.platform === 'tauri') {
+      try {
+        const { exists } = await import(_tauriFsMod) as { exists: (path: string) => Promise<boolean> }
+        for (const f of folders) {
+          if (await exists(`${folder.path}/${f}/${romName}`)) return true
+        }
+      } catch { return true }   // Tauri API unavailable → don't block
+      return false
+    }
+
+    // FSA (web / Capacitor)
+    const root = await restoreHandle('roms').catch(() => null)
+    if (!root) return true   // No handle → assume present
+    for (const f of folders) {
+      try {
+        const sub = await root.getDirectoryHandle(f, { create: false })
+        // Exact name match
+        try {
+          await sub.getFileHandle(romName, { create: false })
+          return true
+        } catch { /* try case-insensitive */ }
+        // Case-insensitive fallback
+        for await (const [name, entry] of sub as unknown as AsyncIterable<[string, FileSystemHandle]>) {
+          if (entry.kind === 'file' && name.toLowerCase() === romName.toLowerCase()) return true
+        }
+      } catch { /* try next folder */ }
+    }
+    return false
+  }
+
+  return { loadRomBlob, checkRomExists }
 }
 
 // ── Google Drive fallback ─────────────────────────────────────────────────────

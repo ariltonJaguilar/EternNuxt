@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useRetroAchievements } from '~/composables/useRetroAchievements'
+import { useRetroAchievements, fetchGameAchievements, type RaGameProgress } from '~/composables/useRetroAchievements'
 import { useProfilePanel }      from '~/composables/useProfilePanel'
 import { useInputManager }      from '~/composables/useInputManager'
+import { useGameHistory }       from '~/composables/useGameHistory'
+import { useGameScraper, localMediaUrl } from '~/composables/useGameScraper'
 import { watch } from 'vue'
+import HomeGamePanel from '~/components/HomeGamePanel.vue'
 
 const ra     = useRetroAchievements()
 const panel  = useProfilePanel()
 const router = useRouter()
 const input  = useInputManager()
+const scraper = useGameScraper()
+const { lastPlayed } = useGameHistory()
 
 // ── User data ─────────────────────────────────────────────────────────────────
 
@@ -29,16 +34,61 @@ const points = computed(() => {
   return isNaN(n) ? '' : n.toLocaleString() + ' pts'
 })
 
+// ── Last played game data ─────────────────────────────────────────────────────
+
+const recentGameTitle = computed(() => {
+  const lp = lastPlayed.value
+  if (!lp) return ''
+  const cached = scraper.getCached(lp.systemId, lp.romName)
+  if (cached?.names?.length) {
+    return cached.names.find((n: any) => n.region === 'wor')?.text ?? cached.names[0]?.text ?? lp.romName.replace(/\.\w+$/, '')
+  }
+  return lp.romName.replace(/\.\w+$/, '')
+})
+
+const recentRaProgress = ref<RaGameProgress | null>(null)
+
+watch([lastPlayed, recentGameTitle], async ([lp, title]) => {
+  if (!lp || !title || !ra.isRaLoggedIn.value) { recentRaProgress.value = null; return }
+  recentRaProgress.value = await fetchGameAchievements(lp.systemId, title)
+}, { immediate: true })
+
+const recentCoverUrl = computed(() => {
+  const lp = lastPlayed.value
+  if (!lp) return null
+  return localMediaUrl(lp.systemId, lp.romName, 'box-2D') || null
+})
+
+const formattedPlayedAt = computed(() => {
+  const lp = lastPlayed.value
+  if (!lp) return ''
+  const d = new Date(lp.playedAt)
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${day} ${months[d.getMonth()]} ${d.getFullYear()}`
+})
+
+const gamePanel = ref<{ systemId: string; systemName: string; romName: string } | null>(null)
+
+function openGameDetail() {
+  const lp = lastPlayed.value
+  if (!lp) return
+  gamePanel.value = { systemId: lp.systemId, systemName: lp.systemName, romName: lp.romName }
+}
+
 // ── Keyboard / gamepad navigation ─────────────────────────────────────────────
 
-const ITEM_COUNT   = 4
+const menuOffset  = computed(() => lastPlayed.value ? 1 : 0)
+const ITEM_COUNT  = computed(() => menuOffset.value + 4)
 const focusedIndex = ref(0)
 
-function focusNext() { focusedIndex.value = (focusedIndex.value + 1) % ITEM_COUNT }
-function focusPrev() { focusedIndex.value = (focusedIndex.value - 1 + ITEM_COUNT) % ITEM_COUNT }
+function focusNext() { focusedIndex.value = (focusedIndex.value + 1) % ITEM_COUNT.value }
+function focusPrev() { focusedIndex.value = (focusedIndex.value - 1 + ITEM_COUNT.value) % ITEM_COUNT.value }
 
 function activateFocused() {
-  switch (focusedIndex.value) {
+  const off = menuOffset.value
+  if (off === 1 && focusedIndex.value === 0) { openGameDetail(); return }
+  switch (focusedIndex.value - off) {
     case 0: viewProfile();    break
     case 1: goAchievements(); break
     case 2: goSettings();     break
@@ -124,13 +174,54 @@ watch(input.pressedButtons, (buttons) => {
 
         <div class="hgp-divider" />
 
+        <!-- Last played game card -->
+        <div
+          v-if="lastPlayed"
+          class="pp-recent-card"
+          :class="{ 'pp-recent-card--focused': focusedIndex === 0 }"
+          role="button"
+          tabindex="0"
+          @click="openGameDetail"
+          @mouseenter="focusedIndex = 0"
+        >
+          <div class="pp-recent-header">
+            <span class="pp-recent-badge">Played Recently</span>
+            <span class="pp-recent-date">{{ formattedPlayedAt }}</span>
+          </div>
+          <div class="pp-recent-body">
+            <img
+              v-if="recentCoverUrl"
+              :src="recentCoverUrl"
+              class="pp-recent-cover"
+              :alt="recentGameTitle"
+            />
+            <div v-else class="pp-recent-cover pp-recent-cover--empty" />
+            <div class="pp-recent-info">
+              <h3 class="pp-recent-title">{{ recentGameTitle }}</h3>
+              <span class="pp-recent-system">{{ lastPlayed.systemName }}</span>
+              <div v-if="recentRaProgress && recentRaProgress.numAchievements > 0" class="pp-recent-ach">
+                <div class="pp-recent-ach-row">
+                  <span class="pp-recent-ach-count">{{ recentRaProgress.numAwarded }}/{{ recentRaProgress.numAchievements }} achievements</span>
+                  <span class="pp-recent-ach-pts">{{ recentRaProgress.pointsEarned }} pts</span>
+                </div>
+                <div class="pp-recent-bar-track">
+                  <div
+                    class="pp-recent-bar-fill"
+                    :style="{ width: `${Math.round(recentRaProgress.numAwarded / recentRaProgress.numAchievements * 100)}%` }"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Menu -->
         <nav class="hgp-menu">
           <button
             class="hgp-menu-item"
-            :class="{ 'hgp-item-focused': focusedIndex === 0 }"
+            :class="{ 'hgp-item-focused': focusedIndex === menuOffset }"
             @click="viewProfile"
-            @mouseenter="focusedIndex = 0"
+            @mouseenter="focusedIndex = menuOffset"
           >
             <img src="/avatar_menu/user.svg" class="hgp-menu-icon" width="18" height="18" alt="" />
             <span>{{ $t('profile.viewProfile') }}</span>
@@ -141,9 +232,9 @@ watch(input.pressedButtons, (buttons) => {
 
           <button
             class="hgp-menu-item"
-            :class="{ 'hgp-item-focused': focusedIndex === 1 }"
+            :class="{ 'hgp-item-focused': focusedIndex === menuOffset + 1 }"
             @click="goAchievements"
-            @mouseenter="focusedIndex = 1"
+            @mouseenter="focusedIndex = menuOffset + 1"
           >
             <img src="/avatar_menu/trophy.svg" class="hgp-menu-icon" width="18" height="18" alt="" />
             <span>{{ $t('profile.achievements') }}</span>
@@ -154,9 +245,9 @@ watch(input.pressedButtons, (buttons) => {
 
           <button
             class="hgp-menu-item"
-            :class="{ 'hgp-item-focused': focusedIndex === 2 }"
+            :class="{ 'hgp-item-focused': focusedIndex === menuOffset + 2 }"
             @click="goSettings"
-            @mouseenter="focusedIndex = 2"
+            @mouseenter="focusedIndex = menuOffset + 2"
           >
             <img src="/avatar_menu/settings.svg" class="hgp-menu-icon" width="18" height="18" alt="" />
             <span>{{ $t('profile.accountSettings') }}</span>
@@ -173,9 +264,9 @@ watch(input.pressedButtons, (buttons) => {
         <div class="hgp-divider" />
         <button
           class="pp-exit-btn"
-          :class="{ 'hgp-item-focused': focusedIndex === 3 }"
+          :class="{ 'hgp-item-focused': focusedIndex === menuOffset + 3 }"
           @click="exitApp"
-          @mouseenter="focusedIndex = 3"
+          @mouseenter="focusedIndex = menuOffset + 3"
         >
           <svg class="hgp-menu-icon" viewBox="0 0 24 24" fill="none" width="18" height="18">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
@@ -188,4 +279,13 @@ watch(input.pressedButtons, (buttons) => {
 
     </div>
   </Teleport>
+
+  <!-- Game detail panel (opens when last-played card is clicked) -->
+  <HomeGamePanel
+    v-if="gamePanel"
+    :systemId="gamePanel.systemId"
+    :systemName="gamePanel.systemName"
+    :romName="gamePanel.romName"
+    @close="gamePanel = null"
+  />
 </template>
