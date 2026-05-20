@@ -686,6 +686,8 @@ async function startEmulator(s: PlaySession) {
       /* .ejs_popup_container is a FULL-SCREEN overlay (height:100%, width:100%);
          do NOT add border-radius/border/box-shadow — only change background/color */
       #game .ejs_popup_container {
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
         background: rgba(255,255,255,0.12) !important;
       }
       #game .ejs_popup_container > h4 {
@@ -1488,15 +1490,20 @@ onBeforeUnmount(() => {
 .gm-panel-slide-leave-to     { opacity: 0; transform: translateX(12px); }
 
 /* Overlay backdrop */
+/* NOTE: backdrop-filter is intentionally ABSENT here.
+   Adding backdrop-filter to the overlay creates a CSS backdrop root, which
+   prevents every child element's backdrop-filter from seeing through to the
+   actual game canvas — breaking all frosted-glass effects on toolbar, panel,
+   ach-float, etc. Instead each individual element applies its own blur. */
 .gm-overlay {
   position: fixed;
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
   inset: 0;
   z-index: 9900;
   display: flex;
   flex-direction: column;
   background: rgba(0, 0, 0, 0.52);
-  backdrop-filter: blur(7px) saturate(130%);
-  -webkit-backdrop-filter: blur(7px) saturate(130%);
   font-family: system-ui, -apple-system, sans-serif;
   color: #fff;
 }
@@ -1895,5 +1902,20 @@ onBeforeUnmount(() => {
 @media (orientation: portrait) and (max-width: 600px) {
   .gm-toolbar .gm-btn span { display: none; }
   .gm-toolbar .gm-btn { padding: 8px 10px; gap: 0; }
+
+  /* State/Settings panel: float over content instead of displacing the game
+     title. Position is relative to .gm-overlay (position:fixed, inset:0)
+     since gm-main and gm-content-row are not positioned ancestors. */
+  .gm-panel {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    /* sit above toolbar (≈64px) + statusbar (≈28px) + breathing room */
+    bottom: 100px;
+    width: auto;
+    max-height: 52vh;
+    overflow-y: auto;
+    z-index: 2;
+  }
 }
 </style>

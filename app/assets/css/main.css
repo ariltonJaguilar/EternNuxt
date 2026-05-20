@@ -316,6 +316,7 @@ textarea:focus,
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   overflow: hidden;             /* clip icons precisely at pill boundary */
+  flex-shrink: 0;               /* never compress pill — size only changes at breakpoints */
 }
 
 @screen lg {
