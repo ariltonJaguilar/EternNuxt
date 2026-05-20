@@ -10,7 +10,7 @@
  * SSR is disabled — everything depends on `window`.
  */
 
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { takePlaySession, getStoredPlaytime, addStoredPlaytime, formatPlaytime, type PlaySession } from '~/composables/usePlaySession'
 import { recordPlay } from '~/composables/useGameHistory'
@@ -38,22 +38,37 @@ const isMuted     = ref(false)
 const volumeLevel = ref(80)
 const activePanel = ref<'state' | 'settings' | null>(null)
 const achievementsOpen = ref(false)
-const stateSlot   = ref(1)
+const achFocusIdx  = ref(-1)         // index of focused achievement in the list
+const achListRef   = ref<HTMLElement | null>(null)
+// EJS native panel navigation state
+const ejsPanel     = ref<'gamepad' | 'cheats' | 'cache' | 'settings' | null>(null)
+const ejsFocusIdx  = ref(0)
+const stateSlot    = ref(1)
 const playtimeMs       = ref(0)  // current session only
 const savedPlaytimeMs  = ref(0)  // loaded from localStorage on mount
 let _playtimeTimer: ReturnType<typeof setInterval> | null = null
 
 type EjsApi = {
-  pause?:           () => void
-  play?:            () => void
-  isPaused?:        () => boolean
-  restart?:         () => void
-  saveState?:       (slot?: number) => void
-  loadState?:       (slot?: number) => void
-  setVolume?:       (vol: number) => void
-  getVolume?:       () => number
-  toggleFullscreen?: () => void
-  callEvent?:       (e: string, data?: unknown) => void
+  // Lifecycle — assigned directly on the instance
+  pause?:     (dontUpdate?: boolean) => void
+  play?:      (dontUpdate?: boolean) => void
+  setVolume?: (vol: number) => void
+  callEvent?: (e: string, data?: unknown) => number
+  openCacheMenu?: () => void
+  // RetroArch game manager — holds actual save/load/restart
+  gameManager?: {
+    restart?:   () => void
+    quickSave?: (slot: number | string) => boolean
+    quickLoad?: (slot: number | string) => void
+  }
+  // EJS panel elements — shown by setting .style.display directly
+  controlMenu?:    { style: CSSStyleDeclaration; removeAttribute: (a: string) => void }
+  cheatMenu?:      { style: CSSStyleDeclaration; removeAttribute: (a: string) => void }
+  settingsMenu?:   { style: CSSStyleDeclaration }
+  settingsMenuOpen?: boolean
+  closePopup?: () => void
+  closeSettingsMenu?: () => void
+  currentPopup?: HTMLElement | null
 }
 const getEjs = (): EjsApi | undefined =>
   (window as unknown as Record<string, unknown>).EJS_emulator as EjsApi | undefined
@@ -124,16 +139,19 @@ function togglePause() {
     isPaused.value = true
   }
 }
-function doRestart() {
-  getEjs()?.restart?.()
-  closeMenu()
+async function doRestart() {
+  closeMenu()          // unpause + close overlay
+  await nextTick()     // let Vue finish removing the overlay
+  getEjs()?.gameManager?.restart?.()
 }
 function doSaveState(slot: number = stateSlot.value) {
-  getEjs()?.saveState?.(slot)
+  // quickSave works while paused — it just serialises emulator state
+  const ok = getEjs()?.gameManager?.quickSave?.(slot)
+  if (ok === false) console.warn('[Etern] quickSave failed for slot', slot)
 }
 function doLoadState(slot: number = stateSlot.value) {
-  getEjs()?.loadState?.(slot)
-  closeMenu()
+  closeMenu()                                   // unpause first
+  getEjs()?.gameManager?.quickLoad?.(slot)
 }
 function setVolumeLevel(v: number) {
   volumeLevel.value = v
@@ -150,21 +168,99 @@ function doFullscreen() {
     document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {})
   }
 }
-function openGamepadConfig() {
-  closeMenu()
-  getEjs()?.callEvent?.('gamepad')
+async function openGamepadConfig() {
+  closeMenu(); await nextTick()
+  const ejs = getEjs()
+  if (!ejs?.controlMenu) return
+  // Remove the HTML `hidden` attribute EJS sets on creation, then show via display
+  ejs.controlMenu.removeAttribute('hidden')
+  ejs.controlMenu.style.display = ''
+  ejsPanel.value = 'gamepad'
+  await nextTick(); ejsFocusIdx.value = 0; applyEjsNavFocus()
 }
-function openCheats() {
-  closeMenu()
-  getEjs()?.callEvent?.('cheat')
+async function openCheats() {
+  closeMenu(); await nextTick()
+  const ejs = getEjs()
+  if (!ejs?.cheatMenu) return
+  ejs.cheatMenu.removeAttribute('hidden')
+  ejs.cheatMenu.style.display = ''
+  ejsPanel.value = 'cheats'
+  await nextTick(); ejsFocusIdx.value = 0; applyEjsNavFocus()
 }
-function openCacheManager() {
-  closeMenu()
-  getEjs()?.callEvent?.('cacheManager')
+async function openCacheManager() {
+  closeMenu(); await nextTick()
+  getEjs()?.openCacheMenu?.()
+  ejsPanel.value = 'cache'
+  await nextTick(); ejsFocusIdx.value = 0; applyEjsNavFocus()
 }
-function openContextMenu() {
-  closeMenu()
-  getEjs()?.callEvent?.('settings')
+async function openContextMenu() {
+  closeMenu(); await nextTick()
+  const ejs = getEjs()
+  if (!ejs?.settingsMenu) return
+  ejs.settingsMenuOpen = true
+  ejs.settingsMenu.style.display = ''
+  ejsPanel.value = 'settings'
+  await nextTick(); ejsFocusIdx.value = 0; applyEjsNavFocus()
+}
+
+// ── EJS native panel navigation helpers ─────────────────────────────────────
+function closeEjsPanel() {
+  const ejs = getEjs()
+  const panel = ejsPanel.value
+  ejsPanel.value = null
+  ejsFocusIdx.value = 0
+  document.querySelectorAll('.ejs-nav-focus').forEach(el => el.classList.remove('ejs-nav-focus'))
+  if      (panel === 'gamepad')  { if (ejs?.controlMenu) ejs.controlMenu.style.display = 'none' }
+  else if (panel === 'cheats')   { if (ejs?.cheatMenu)   ejs.cheatMenu.style.display   = 'none' }
+  else if (panel === 'cache')    { ejs?.closePopup?.() }
+  else if (panel === 'settings') { ejs?.closeSettingsMenu?.() }
+}
+
+function getEjsFocusables(): HTMLElement[] {
+  const ejs = getEjs()
+  const panel = ejsPanel.value
+  if (!panel || !ejs) return []
+  const isVis = (el: HTMLElement): boolean =>
+    el.offsetParent !== null && !el.closest('[hidden]')
+
+  if (panel === 'settings') {
+    const c = ejs.settingsMenu as unknown as HTMLElement | null
+    if (!c) return []
+    return Array.from(c.querySelectorAll<HTMLElement>(
+      '.ejs_back_button, .ejs_settings_main_bar, .ejs_option_row'
+    )).filter(isVis)
+  }
+  if (panel === 'gamepad') {
+    const c = ejs.controlMenu as unknown as HTMLElement | null
+    if (!c) return []
+    const items: HTMLElement[] = []
+    c.querySelectorAll<HTMLElement>('.ejs_control_player_bar a').forEach(el => { if (isVis(el)) items.push(el) })
+    c.querySelectorAll<HTMLElement>('.ejs_control_set_button').forEach(el => { if (isVis(el)) items.push(el) })
+    c.querySelectorAll<HTMLElement>('.ejs_button').forEach(el => { if (isVis(el)) items.push(el) })
+    return items
+  }
+  if (panel === 'cheats') {
+    const c = ejs.cheatMenu as unknown as HTMLElement | null
+    if (!c) return []
+    const items: HTMLElement[] = []
+    c.querySelectorAll<HTMLElement>('.ejs_cheat_row label').forEach(el => { if (isVis(el)) items.push(el) })
+    c.querySelectorAll<HTMLElement>('.ejs_button').forEach(el => { if (isVis(el)) items.push(el) })
+    return items
+  }
+  if (panel === 'cache') {
+    const c = ejs.currentPopup
+    if (!c) return []
+    return Array.from(c.querySelectorAll<HTMLElement>('.ejs_button, .ejs_button_button')).filter(isVis)
+  }
+  return []
+}
+
+function applyEjsNavFocus() {
+  document.querySelectorAll('.ejs-nav-focus').forEach(el => el.classList.remove('ejs-nav-focus'))
+  const items = getEjsFocusables()
+  if (!items.length) return
+  if (ejsFocusIdx.value >= items.length) ejsFocusIdx.value = items.length - 1
+  items[ejsFocusIdx.value]?.classList.add('ejs-nav-focus')
 }
 
 // ── Menu navigation (gamepad + keyboard) ────────────────────────────────────
@@ -188,6 +284,21 @@ watch(activePanel, (p) => {
   if (p) { gmFocusArea.value = 'panel'; gmPanelIdx.value = 0 }
   else   { gmFocusArea.value = 'toolbar' }
 })
+// Focus first achievement when panel opens (or when list arrives after spinner)
+watch(achievementsOpen, (open) => {
+  achFocusIdx.value = open && (achievementsData.value?.list?.length ?? 0) > 0 ? 0 : -1
+})
+watch(() => achievementsData.value?.list, (list) => {
+  if (list && achievementsOpen.value && achFocusIdx.value < 0) achFocusIdx.value = 0
+})
+// Scroll focused achievement into view
+watch(achFocusIdx, (idx) => {
+  if (idx < 0 || !achListRef.value) return
+  const item = achListRef.value.children[idx] as HTMLElement | null
+  item?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+})
+// Update EJS panel focus highlight when index changes
+watch(ejsFocusIdx, applyEjsNavFocus)
 
 function activateToolbarItem(idx: number) {
   switch (idx) {
@@ -217,6 +328,25 @@ function activatePanelItem(idx: number) {
 // Gamepad: intercept Start+Select to open menu; other nav while menu is open
 const _prevBtns = ref<Set<number>>(new Set())
 watch(input.pressedButtons, (buttons) => {
+  // EJS native panel navigation takes priority (gamepad config, cheats, cache, settings)
+  if (ejsPanel.value !== null) {
+    const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
+    _prevBtns.value = new Set(buttons)
+    for (const btn of newPresses) {
+      if (btn === 1 || btn === 9) { closeEjsPanel(); continue }         // B / Start → close
+      if (btn === 0) {                                                   // A / Cross → confirm
+        const items = getEjsFocusables()
+        if (items.length) { items[ejsFocusIdx.value]?.click(); ejsFocusIdx.value = 0; void nextTick(applyEjsNavFocus) }
+        continue
+      }
+      if (btn === 12) { ejsFocusIdx.value = Math.max(0, ejsFocusIdx.value - 1); continue }
+      if (btn === 13) {
+        ejsFocusIdx.value = Math.min(getEjsFocusables().length - 1, ejsFocusIdx.value + 1)
+        continue
+      }
+    }
+    return
+  }
   if (!menuOpen.value) {
     const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
     _prevBtns.value = new Set(buttons)
@@ -229,6 +359,16 @@ watch(input.pressedButtons, (buttons) => {
   const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
   _prevBtns.value = new Set(buttons)
   for (const btn of newPresses) {
+    // Achievements panel captures all input while open
+    if (achievementsOpen.value) {
+      if (btn === 1 || btn === 9) { achievementsOpen.value = false; continue }  // B / Start → close
+      const list = achievementsData.value?.list
+      if (list) {
+        if (btn === 12) { achFocusIdx.value = Math.max(0, achFocusIdx.value - 1); continue }
+        if (btn === 13) { achFocusIdx.value = Math.min(list.length - 1, achFocusIdx.value + 1); continue }
+      }
+      continue  // absorb all other buttons
+    }
     // B / Circle — back or close menu
     if (btn === 1) {
       if (gmFocusArea.value === 'panel') gmFocusArea.value = 'toolbar'
@@ -295,8 +435,38 @@ watch(input.pressedButtons, (buttons) => {
 function onKeydown(e: KeyboardEvent) {
   if (status.value !== 'running') return
 
+  // EJS native panel keyboard navigation
+  if (ejsPanel.value !== null) {
+    if (e.key === 'Escape') { e.preventDefault(); closeEjsPanel(); return }
+    if (!['ArrowUp', 'ArrowDown', 'Enter'].includes(e.key)) return
+    e.preventDefault()
+    if (e.code === 'ArrowUp') { ejsFocusIdx.value = Math.max(0, ejsFocusIdx.value - 1); return }
+    if (e.code === 'ArrowDown') {
+      ejsFocusIdx.value = Math.min(getEjsFocusables().length - 1, ejsFocusIdx.value + 1); return
+    }
+    if (e.code === 'Enter') {
+      const items = getEjsFocusables()
+      if (items.length) { items[ejsFocusIdx.value]?.click(); ejsFocusIdx.value = 0; void nextTick(applyEjsNavFocus) }
+      return
+    }
+    return
+  }
+
   if (!menuOpen.value) {
     if (e.key === 'Escape') { openMenu(); e.preventDefault() }
+    return
+  }
+
+  // Achievements panel captures keyboard while open
+  if (achievementsOpen.value) {
+    if (!['ArrowUp','ArrowDown','Escape'].includes(e.key)) return
+    e.preventDefault()
+    if (e.code === 'Escape') { achievementsOpen.value = false; return }
+    const list = achievementsData.value?.list
+    if (list) {
+      if (e.code === 'ArrowUp')   { achFocusIdx.value = Math.max(0, achFocusIdx.value - 1); return }
+      if (e.code === 'ArrowDown') { achFocusIdx.value = Math.min(list.length - 1, achFocusIdx.value + 1); return }
+    }
     return
   }
 
@@ -402,12 +572,197 @@ async function startEmulator(s: PlaySession) {
   w.EJS_onGameStart   = () => {
     const style = document.createElement('style')
     style.id = 'ejs-hide-controls'
-    style.textContent = [
-      '#game [data-id="controls"]',
-      '#game .ejs_controls',
-      '#game .ejs-controls',
-      '#game .ejs-main-controls',
-    ].join(',') + '{ display: none !important; }'
+    // Hide the EJS native toolbar — we provide our own UI.
+    // Use visibility:hidden (not display:none) so absolutely-positioned child
+    // panels (settingsMenu, etc.) can still calculate their size & position.
+    style.textContent = `
+      /* ── EJS native toolbar: hidden but children keep layout ── */
+      #game .ejs_menu_bar { visibility: hidden !important; pointer-events: none !important; }
+      #game .ejs_menu_bar .ejs_settings_parent { visibility: visible !important; pointer-events: auto !important; }
+      #game .ejs_virtualGamepad_open { display: none !important; }
+
+      /* ── Dark theme: base font / color ── */
+      #game .ejs_popup_container,
+      #game .ejs_settings_parent {
+        font-family: 'ClashGroteskLocal','ClashGrotesk',-apple-system,sans-serif !important;
+        color: rgba(255,255,255,0.92) !important;
+      }
+
+      /* ── Popup containers (Gamepad Config, Cheats, Cache Manager) ── */
+      #game .ejs_popup_container {
+        background: rgba(11,13,20,0.97) !important;
+        border: 1px solid rgba(255,255,255,0.1) !important;
+        border-radius: 20px !important;
+        box-shadow: 0 24px 64px rgba(0,0,0,0.85) !important;
+      }
+      #game .ejs_popup_container > h4 {
+        color: rgba(255,255,255,0.95) !important;
+        font-weight: 600 !important;
+        border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+        padding: 16px 20px 12px !important;
+        margin: 0 !important;
+      }
+      #game .ejs_popup_body {
+        padding: 12px 16px !important;
+        max-height: 52vh !important;
+        overflow-y: auto !important;
+      }
+      #game .ejs_popup_container > .ejs_button {
+        background: rgba(255,255,255,0.08) !important;
+        color: rgba(255,255,255,0.9) !important;
+        border: 1px solid rgba(255,255,255,0.12) !important;
+        border-radius: 10px !important;
+        padding: 8px 18px !important;
+        margin: 4px 6px !important;
+        cursor: pointer !important;
+      }
+      #game .ejs_popup_container > .ejs_button:hover { background: rgba(255,255,255,0.14) !important; }
+
+      /* ── Settings panel ── */
+      #game .ejs_settings_parent {
+        background: rgba(11,13,20,0.97) !important;
+        border: 1px solid rgba(255,255,255,0.1) !important;
+        border-radius: 16px !important;
+        box-shadow: 0 16px 48px rgba(0,0,0,0.8) !important;
+      }
+      #game .ejs_settings_main_bar {
+        color: rgba(255,255,255,0.85) !important;
+        border-bottom: 1px solid rgba(255,255,255,0.06) !important;
+        padding: 10px 14px !important;
+        cursor: pointer !important;
+      }
+      #game .ejs_settings_main_bar:hover { background: rgba(255,255,255,0.07) !important; }
+      #game .ejs_settings_main_bar_selected { color: rgba(255,255,255,0.45) !important; font-size: 11px !important; }
+      #game .ejs_back_button {
+        background: transparent !important;
+        color: rgba(255,255,255,0.7) !important;
+        border: none !important;
+        padding: 8px 14px !important;
+        cursor: pointer !important;
+        font-family: inherit !important;
+      }
+      #game .ejs_back_button:hover { color: #fff !important; }
+      #game .ejs_menu_text_a { color: rgba(255,255,255,0.92) !important; }
+      #game .ejs_option_row {
+        background: rgba(255,255,255,0.04) !important;
+        color: rgba(255,255,255,0.8) !important;
+        border: none !important;
+        border-radius: 8px !important;
+        padding: 9px 12px !important;
+        margin: 2px 0 !important;
+        cursor: pointer !important;
+        width: 100% !important;
+        text-align: left !important;
+        font-family: inherit !important;
+      }
+      #game .ejs_option_row:hover { background: rgba(255,255,255,0.09) !important; }
+      #game .ejs_option_row_selected {
+        background: rgba(26,175,255,0.18) !important;
+        color: #fff !important;
+        font-weight: 500 !important;
+      }
+
+      /* ── Gamepad config panel ── */
+      #game .ejs_control_player_bar {
+        background: rgba(255,255,255,0.04) !important;
+        border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+        list-style: none !important;
+        margin: 0 0 8px !important;
+        padding: 0 !important;
+        display: flex !important;
+      }
+      #game .ejs_control_player_bar li a {
+        color: rgba(255,255,255,0.6) !important;
+        padding: 8px 14px !important;
+        display: block !important;
+        text-decoration: none !important;
+      }
+      #game .ejs_control_player_bar .ejs_control_selected a {
+        color: rgba(26,175,255,1) !important;
+        border-bottom: 2px solid rgba(26,175,255,1) !important;
+      }
+      #game .ejs_control_bar { border-bottom: 1px solid rgba(255,255,255,0.05) !important; }
+      #game .ejs_control_set_button {
+        background: rgba(255,255,255,0.09) !important;
+        color: rgba(255,255,255,0.85) !important;
+        border-radius: 6px !important;
+        padding: 3px 10px !important;
+        text-decoration: none !important;
+        font-size: 11px !important;
+        cursor: pointer !important;
+      }
+      #game .ejs_control_set_button:hover { background: rgba(255,255,255,0.16) !important; }
+      #game .ejs_control_body input[type="text"] {
+        background: rgba(255,255,255,0.07) !important;
+        color: rgba(255,255,255,0.85) !important;
+        border: 1px solid rgba(255,255,255,0.12) !important;
+        border-radius: 5px !important;
+      }
+      #game .ejs_gamepad_dropdown {
+        background: rgba(30,32,42,1) !important;
+        color: rgba(255,255,255,0.85) !important;
+        border: 1px solid rgba(255,255,255,0.12) !important;
+        border-radius: 6px !important;
+      }
+
+      /* ── Cheats panel ── */
+      #game .ejs_cheat_header { border-bottom: 1px solid rgba(255,255,255,0.08) !important; }
+      #game .ejs_cheat_heading { color: rgba(255,255,255,0.95) !important; }
+      #game .ejs_cheat_close {
+        background: rgba(255,255,255,0.07) !important;
+        color: rgba(255,255,255,0.7) !important;
+        border: none !important;
+        border-radius: 8px !important;
+        cursor: pointer !important;
+      }
+      #game .ejs_cheat_close:hover { background: rgba(255,255,255,0.14) !important; color: #fff !important; }
+      #game .ejs_cheat_row {
+        border-bottom: 1px solid rgba(255,255,255,0.05) !important;
+        padding: 6px 0 !important;
+        color: rgba(255,255,255,0.85) !important;
+      }
+      #game .ejs_cheat_row label { cursor: pointer !important; }
+      #game .ejs_cheat_row_button { color: rgba(255,255,255,0.4) !important; cursor: pointer !important; }
+      #game .ejs_cheat_row_button:hover { color: rgba(255,100,100,0.9) !important; }
+      #game .ejs_cheat_code,
+      #game .ejs_cheat_parent textarea,
+      #game .ejs_cheat_parent input[type="text"],
+      #game .ejs_cheat_parent select {
+        background: rgba(255,255,255,0.07) !important;
+        color: rgba(255,255,255,0.85) !important;
+        border: 1px solid rgba(255,255,255,0.12) !important;
+        border-radius: 6px !important;
+      }
+      #game .ejs_button_button {
+        background: rgba(255,255,255,0.08) !important;
+        color: rgba(255,255,255,0.9) !important;
+        border: 1px solid rgba(255,255,255,0.12) !important;
+        border-radius: 8px !important;
+        padding: 7px 16px !important;
+        cursor: pointer !important;
+        font-family: inherit !important;
+      }
+      #game .ejs_button_button:hover { background: rgba(255,255,255,0.14) !important; }
+
+      /* ── Scrollbars ── */
+      #game .ejs_popup_body::-webkit-scrollbar,
+      #game .ejs_settings_transition::-webkit-scrollbar { width: 4px !important; }
+      #game .ejs_popup_body::-webkit-scrollbar-track,
+      #game .ejs_settings_transition::-webkit-scrollbar-track { background: transparent !important; }
+      #game .ejs_popup_body::-webkit-scrollbar-thumb,
+      #game .ejs_settings_transition::-webkit-scrollbar-thumb {
+        background: rgba(255,255,255,0.2) !important;
+        border-radius: 2px !important;
+      }
+
+      /* ── Gamepad/keyboard nav focus highlight ── */
+      #game .ejs-nav-focus {
+        outline: 2px solid rgba(26,175,255,0.85) !important;
+        outline-offset: 2px !important;
+        border-radius: 8px !important;
+        background: rgba(26,175,255,0.12) !important;
+      }
+    `
     document.head.appendChild(style)
     status.value = 'running'
     _playtimeTimer && clearInterval(_playtimeTimer)
@@ -693,8 +1048,8 @@ onBeforeUnmount(() => {
                       :class="['gm-panel-action', gmFocusArea === 'panel' && gmPanelIdx === 5 && 'gm-focused']"
                       @click="openContextMenu"
                     >
-                      <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
-                      <span>Context Menu</span>
+                      <svg class="gm-pa-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                      <span>Ajustes</span>
                       <span class="gm-pa-arrow">›</span>
                     </button>
                   </template>
@@ -705,6 +1060,9 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Achievements floating panel -->
+          <Transition name="gm-fade">
+            <div v-if="achievementsOpen" class="gm-ach-float-backdrop" @click="achievementsOpen = false" />
+          </Transition>
           <Transition name="gm-panel-slide">
             <div v-if="achievementsOpen && achievementsData" class="gm-ach-float">
               <!-- Header -->
@@ -732,11 +1090,11 @@ onBeforeUnmount(() => {
               </div>
 
               <!-- Achievement list -->
-              <ul v-if="achievementsData.list" class="gm-ach-list">
+              <ul v-if="achievementsData.list" ref="achListRef" class="gm-ach-list">
                 <li
-                  v-for="ach in achievementsData.list"
+                  v-for="(ach, i) in achievementsData.list"
                   :key="ach.id"
-                  :class="['gm-ach-item', (ach.earnedAt || ach.earnedAtHardcore) && 'gm-ach-item--earned']"
+                  :class="['gm-ach-item', (ach.earnedAt || ach.earnedAtHardcore) && 'gm-ach-item--earned', i === achFocusIdx && 'gm-ach-item--focused']"
                 >
                   <div class="gm-ach-item-badge">
                     <img v-if="ach.badgeUrl" :src="ach.badgeUrl" width="44" height="44" alt="" />
@@ -1301,6 +1659,14 @@ onBeforeUnmount(() => {
 .gm-hint-glyph      { font-size: 14px; color: rgba(255,255,255,0.68); }
 
 /* ── Achievements floating panel ──────────────────────────────────── */
+.gm-ach-float-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 15;
+}
 .gm-ach-float {
   position: absolute;
   top: 50%;
@@ -1368,6 +1734,11 @@ onBeforeUnmount(() => {
 }
 .gm-ach-item:hover { background: rgba(255,255,255,0.05); }
 .gm-ach-item--earned { opacity: 1; }
+.gm-ach-item--focused {
+  background: rgba(255, 255, 255, 0.10) !important;
+  outline: 1px solid rgba(255, 255, 255, 0.40);
+  outline-offset: -1px;
+}
 
 .gm-ach-item-badge {
   position: relative; flex-shrink: 0;
