@@ -39,6 +39,8 @@ const isPaused    = ref(false)
 const isMuted     = ref(false)
 const volumeLevel = ref(80)
 const activePanel = ref<'state' | 'settings' | null>(null)
+const showGameInfo = ref(true)
+let _showGameInfoTimer: ReturnType<typeof setTimeout> | null = null
 const achievementsOpen = ref(false)
 const achFocusIdx  = ref(-1)         // index of focused achievement in the list
 const achListRef   = ref<HTMLElement | null>(null)
@@ -126,16 +128,24 @@ function closeMenu() {
   menuOpen.value = false
   activePanel.value = null
   achievementsOpen.value = false
+  if (_showGameInfoTimer) { clearTimeout(_showGameInfoTimer); _showGameInfoTimer = null }
+  showGameInfo.value = true
   getEjs()?.play?.()
   isPaused.value = false
 }
 function togglePanel(p: 'state' | 'settings') {
-  activePanel.value = activePanel.value === p ? null : p
+  const next = activePanel.value === p ? null : p
+  activePanel.value = next
+  if (next) {
+    if (_showGameInfoTimer) { clearTimeout(_showGameInfoTimer); _showGameInfoTimer = null }
+    showGameInfo.value = false
+  } else {
+    _showGameInfoTimer = setTimeout(() => { showGameInfo.value = true }, 160)
+  }
 }
 function togglePause() {
   if (isPaused.value) {
-    getEjs()?.play?.()
-    isPaused.value = false
+    closeMenu()
   } else {
     getEjs()?.pause?.()
     isPaused.value = true
@@ -1041,7 +1051,7 @@ onBeforeUnmount(() => {
 
             <!-- Content row: title+description (left) + active panel (right) -->
             <div class="gm-content-row">
-              <div class="gm-game-info">
+              <div v-show="showGameInfo" class="gm-game-info">
                 <h1 class="gm-game-title">{{ gameTitle }}</h1>
                 <p v-if="session?.gameMeta?.description" class="gm-game-desc">{{ session.gameMeta.description }}</p>
               </div>
@@ -1622,6 +1632,9 @@ onBeforeUnmount(() => {
   border-radius: 18px;
   padding: 14px 12px;
   display: flex; flex-direction: column; gap: 5px;
+  right: 0;
+position: relative;
+margin-left: auto;
 }
 .gm-panel-head {
   margin: 0 0 4px; padding: 0 4px;
