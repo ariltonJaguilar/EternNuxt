@@ -16,6 +16,7 @@
 import { restoreHandle }                              from './useFilePicker'
 import { useUserSettings }                            from './useUserSettings'
 import { useGoogleDrive, listFolders, listFiles, downloadDriveFile, type DriveDownloadProgress } from './useGoogleDrive'
+import { readFile as _tauriReadFile, exists as _tauriExists } from '@tauri-apps/plugin-fs'
 
 export interface RomLoadProgress {
   loaded: number
@@ -39,13 +40,9 @@ async function fetchSystemFolders(systemId: string): Promise<string[]> {
   }
 }
 
-const _tauriFsMod = '@tauri-apps/' + 'plugin-fs'
-
 async function loadFromTauri(absRoot: string, systemId: string, romName: string): Promise<Blob | null> {
   try {
-    const { readFile } = await import(_tauriFsMod) as {
-      readFile: (path: string) => Promise<Uint8Array>
-    }
+    const readFile = _tauriReadFile
     const folders = await fetchSystemFolders(systemId)
     for (const folder of folders) {
       try {
@@ -124,7 +121,7 @@ export function useRomFile() {
 
     if (folder.platform === 'tauri') {
       try {
-        const { exists } = await import(_tauriFsMod) as { exists: (path: string) => Promise<boolean> }
+        const exists = _tauriExists
         for (const f of folders) {
           if (await exists(`${folder.path}/${f}/${romName}`)) return true
         }

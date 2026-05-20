@@ -40,6 +40,10 @@ const route  = useRoute()
 const router = useRouter()
 const { handleCallback, error: gdriveError } = useGoogleDrive()
 
+const bar = useBottomBar()
+bar.setNavMenu(false)
+bar.setHints([])
+
 const status = ref<'loading' | 'success' | 'error'>('loading')
 
 onMounted(async () => {

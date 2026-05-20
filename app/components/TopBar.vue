@@ -1,9 +1,9 @@
 <template>
-  <div class="topbar fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-3 lg:pr-10 h-14 bg-gradient-to-b from-black/40 to-transparent backdrop-blur-md">
+  <div class="topbar fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-3 lg:pr-10 h-14 bg-gradient-to-b from-black/40 to-transparent backdrop-blur-md" data-tauri-drag-region>
 
     <!-- Left: RA avatar button + keyboard hint -->
     <div class="flex items-center gap-2">
-      <button class="topbar-avatar-btn" @click="profilePanel.open()" aria-label="Profile">
+      <button class="topbar-avatar-btn" @click="!isOnboard && (profilePanel.isOpen.value ? profilePanel.close() : profilePanel.open())" aria-label="Profile">
         <img v-if="avatarUrl" :src="avatarUrl" class="topbar-avatar-img" :alt="username" />
         <div v-else class="topbar-avatar-placeholder">
           <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
@@ -74,16 +74,14 @@
         <img v-if="batteryLevel !== null"
           :src="`/battery/${isCharging ? 'on' : 'off'}-${batteryIconLevel}.svg`"
           width="22" height="12" alt="" />
-        <!-- Fallback quando bateria não disponível na plataforma -->
+        <!-- Fallback: bateria não disponível na plataforma (ex: WKWebView) -->
         <svg v-else width="22" height="12" viewBox="0 0 25 14" fill="none" aria-hidden="true">
           <rect x="0.75" y="1" width="20.5" height="12" rx="2.5"
             stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>
           <rect x="21.75" y="4.5" width="2.5" height="5" rx="1.5"
             fill="rgba(255,255,255,0.25)"/>
         </svg>
-        <span v-if="batteryLevel !== null" class="topbar-battery">
-          {{ batteryLevel }}%
-        </span>
+        <span v-if="batteryLevel !== null" class="topbar-battery">{{ batteryLevel }}%</span>
       </div>
 
     </div>
@@ -92,6 +90,7 @@
 
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useDeviceStatus }      from '~/composables/useDeviceStatus'
 import { useRetroAchievements } from '~/composables/useRetroAchievements'
 import { useProfilePanel }      from '~/composables/useProfilePanel'
@@ -101,12 +100,15 @@ const { currentTime, batteryLevel, isCharging, wifiLevel, connectionType } = use
 const ra           = useRetroAchievements()
 const profilePanel = useProfilePanel()
 const input        = useInputManager()
+const route        = useRoute()
+const isOnboard    = computed(() => route.path.startsWith('/onboard') || route.path.startsWith('/auth'))
 
 // ── Global profile panel toggle: P key + START+SELECT ─────────────────────────
 function onGlobalKey(e: KeyboardEvent) {
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return
   if (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault()
+    if (isOnboard.value) return
     profilePanel.isOpen.value ? profilePanel.close() : profilePanel.open()
   }
 }
@@ -118,7 +120,9 @@ watch(input.pressedButtons, (buttons) => {
   const both = buttons.has(8) && buttons.has(9) // Select + Start
   if (both && !_startSelectActive.value) {
     _startSelectActive.value = true
-    profilePanel.isOpen.value ? profilePanel.close() : profilePanel.open()
+    if (!isOnboard.value) {
+      profilePanel.isOpen.value ? profilePanel.close() : profilePanel.open()
+    }
   } else if (!both) {
     _startSelectActive.value = false
   }
@@ -154,5 +158,10 @@ const selectLabel = computed(() => GAMEPAD_SELECT[input.activeInput.value] ?? 'S
   mask-image: linear-gradient(to bottom, black 45%, transparent 100%);
   align-items: flex-start;
   padding-top: 0.375rem;
+}
+
+/* On macOS Tauri with transparent titlebar, push content below traffic lights */
+:global([data-tauri-macos]) .topbar {
+  padding-top: calc(0.375rem + 22px);
 }
 </style>

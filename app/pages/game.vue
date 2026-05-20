@@ -1931,10 +1931,13 @@ onBeforeUnmount(() => {
           <img :src="lightboxImageSrc" class="gp-lightbox-media" alt="" />
         </template>
         <template v-else-if="flatMediaItems[lightboxIdx]?.kind === 'manual'">
-          <iframe
-            :src="lightboxManualSrc"
+          <object
+            :data="lightboxManualSrc"
+            type="application/pdf"
             class="gp-lightbox-iframe"
-          />
+          >
+            <p style="color:rgba(255,255,255,0.6);text-align:center;padding:40px 20px;">PDF preview not available on this platform.</p>
+          </object>
         </template>
       </div>
       <button class="gp-lightbox-close" @click="closeLightbox">

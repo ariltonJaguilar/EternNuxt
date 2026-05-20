@@ -11,6 +11,7 @@ import { useUserSettings } from '~/composables/useUserSettings'
 import { pickFolder } from '~/composables/useFilePicker'
 import { SS_REGIONS, useGameScraper } from '~/composables/useGameScraper'
 import { useRomScanner, listRomsForSystem } from '~/composables/useRomScanner'
+import { useAppToast } from '~/composables/useAppToast'
 import {
   type SystemEmulators,
   loadAllSystemEmulators,
@@ -120,6 +121,8 @@ const platform = usePlatform()
 // ── User settings: artwork folder ────────────────────────────────────────────
 const userSettings       = useUserSettings()
 const artworkFolderName  = computed(() => userSettings.artworkFolder.value?.name ?? '')
+const romsFolderName     = computed(() => userSettings.romsFolder.value?.name  ?? '')
+const biosFolderName     = computed(() => userSettings.biosFolder.value?.name  ?? '')
 const pickingFolder      = ref(false)
 
 async function onPickArtworkFolder() {
@@ -135,6 +138,28 @@ async function onPickArtworkFolder() {
 function clearArtworkFolder() {
   userSettings.setArtworkFolder(null)
 }
+
+async function onPickRomsFolder() {
+  pickingFolder.value = true
+  try {
+    const folder = await pickFolder()
+    if (folder) userSettings.setRomsFolder(folder)
+  } finally {
+    pickingFolder.value = false
+  }
+}
+function clearRomsFolder() { userSettings.setRomsFolder(null) }
+
+async function onPickBiosFolder() {
+  pickingFolder.value = true
+  try {
+    const folder = await pickFolder()
+    if (folder) userSettings.setBiosFolder(folder)
+  } finally {
+    pickingFolder.value = false
+  }
+}
+function clearBiosFolder() { userSettings.setBiosFolder(null) }
 
 // ── Emulators ──────────────────────────────────────────────────────────────
 
@@ -267,7 +292,49 @@ const currentRegionLabel = computed(() => {
   const r = SS_REGIONS.find(r => r.code === currentRegionCode.value)
   return r?.label ?? currentRegionCode.value
 })
-const regionFocusIdx = computed(() => showFullscreenToggle.value ? 1 : 0)
+const regionFocusIdx = computed(() => {
+  let idx = showFullscreenToggle.value ? 1 : 0
+  idx += romsFolderName.value ? 2 : 1   // ROMs folder items
+  idx += biosFolderName.value ? 2 : 1   // BIOS folder items
+  idx += 1                               // Rescan button
+  return idx
+})
+
+const toast = useAppToast()
+async function forceRescan() {
+  if (romScanner.isScanning.value) return
+
+  // Show the path being scanned so the user can verify it looks correct
+  const romsPath = userSettings.romsFolder.value
+  const pathLabel = romsPath?.path
+    ? romsPath.path.split(/[/\\]/).slice(-2).join('/')
+    : romsPath?.name ?? '(nenhuma pasta configurada)'
+  toast.show('Escaneando biblioteca…', pathLabel, 0)
+
+  const stopWatch = watch(
+    [romScanner.isScanning, romScanner.message, romScanner.progress, romScanner.done],
+    () => {
+      if (romScanner.isScanning.value) {
+        toast.update(romScanner.message.value, romScanner.progress.value ?? undefined)
+      } else if (romScanner.done.value) {
+        const total   = romScanner.results.value.reduce((a, r) => a + r.romCount, 0)
+        const systems = romScanner.results.value.length
+        stopWatch()
+        if (systems > 0) {
+          toast.complete(
+            `${total} jogo${total !== 1 ? 's' : ''} encontrado${total !== 1 ? 's' : ''}`,
+            `${systems} sistema${systems !== 1 ? 's' : ''} detectado${systems !== 1 ? 's' : ''}`,
+          )
+        } else {
+          toast.complete('Scan completo', 'Nenhum jogo encontrado na pasta configurada')
+        }
+      }
+    },
+    { immediate: false },
+  )
+
+  await romScanner.scan()
+}
 function prevRegion() {
   const idx = SS_REGIONS.findIndex(r => r.code === currentRegionCode.value)
   const prev = idx <= 0 ? SS_REGIONS.length - 1 : idx - 1
@@ -527,6 +594,22 @@ const contentItems = computed((): Array<{ activate: () => void; disabled?: boole
     if (showFullscreenToggle.value) {
       items.push({ activate: () => { fullscreenOnStartup.value = !fullscreenOnStartup.value } })
     }
+    // ROMs folder
+    if (romsFolderName.value) {
+      items.push({ activate: () => clearRomsFolder() })
+      items.push({ activate: () => { void onPickRomsFolder() }, disabled: pickingFolder.value })
+    } else {
+      items.push({ activate: () => { void onPickRomsFolder() }, disabled: pickingFolder.value })
+    }
+    // BIOS folder
+    if (biosFolderName.value) {
+      items.push({ activate: () => clearBiosFolder() })
+      items.push({ activate: () => { void onPickBiosFolder() }, disabled: pickingFolder.value })
+    } else {
+      items.push({ activate: () => { void onPickBiosFolder() }, disabled: pickingFolder.value })
+    }
+    // Rescan library
+    items.push({ activate: () => { void forceRescan() }, disabled: romScanner.isScanning.value })
     // Region selector — always present; Enter/Confirm advances to next region
     items.push({ activate: () => { nextRegion() } })
     // System/Close — always last
@@ -1266,6 +1349,86 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                 :class="{ 'st-toggle--on': fullscreenOnStartup }"
                 @click="fullscreenOnStartup = !fullscreenOnStartup"
               />
+            </div>
+          </section>
+
+          <!-- Folders -->
+          <section class="st-section">
+            <div class="st-section-header">
+              <h2 class="st-section-title">Folders</h2>
+              <p class="st-section-desc">Set the locations for your ROMs and BIOS files.</p>
+            </div>
+
+            <!-- ROMs folder -->
+            <div class="st-setting-row">
+              <div class="st-setting-info">
+                <span class="st-setting-label">ROMs folder</span>
+                <span class="st-setting-sublabel">
+                  <span v-if="romsFolderName" class="st-folder-name">{{ romsFolderName }}</span>
+                  <template v-else>Not configured</template>
+                </span>
+              </div>
+              <div class="st-folder-actions">
+                <button
+                  v-if="romsFolderName"
+                  class="st-folder-clear-btn"
+                  :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === (showFullscreenToggle ? 1 : 0) }"
+                  @click="clearRomsFolder"
+                  @mouseenter="contentFocusIdx = showFullscreenToggle ? 1 : 0"
+                >Clear</button>
+                <button
+                  class="st-folder-pick-btn"
+                  :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === (showFullscreenToggle ? (romsFolderName ? 2 : 1) : (romsFolderName ? 1 : 0)) }"
+                  :disabled="pickingFolder"
+                  @click="onPickRomsFolder"
+                  @mouseenter="contentFocusIdx = showFullscreenToggle ? (romsFolderName ? 2 : 1) : (romsFolderName ? 1 : 0)"
+                >{{ romsFolderName ? 'Change' : 'Choose folder' }}</button>
+              </div>
+            </div>
+
+            <!-- BIOS folder -->
+            <div class="st-setting-row" style="margin-top: 8px;">
+              <div class="st-setting-info">
+                <span class="st-setting-label">BIOS folder</span>
+                <span class="st-setting-sublabel">
+                  <span v-if="biosFolderName" class="st-folder-name">{{ biosFolderName }}</span>
+                  <template v-else>Not configured</template>
+                </span>
+              </div>
+              <div class="st-folder-actions">
+                <button
+                  v-if="biosFolderName"
+                  class="st-folder-clear-btn"
+                  :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === (showFullscreenToggle ? (romsFolderName ? 3 : 2) : (romsFolderName ? 2 : 1)) }"
+                  @click="clearBiosFolder"
+                  @mouseenter="contentFocusIdx = showFullscreenToggle ? (romsFolderName ? 3 : 2) : (romsFolderName ? 2 : 1)"
+                >Clear</button>
+                <button
+                  class="st-folder-pick-btn"
+                  :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === (regionFocusIdx - 2) }"
+                  :disabled="pickingFolder"
+                  @click="onPickBiosFolder"
+                  @mouseenter="contentFocusIdx = regionFocusIdx - 2"
+                >{{ biosFolderName ? 'Change' : 'Choose folder' }}</button>
+              </div>
+            </div>
+            <!-- Rescan library -->
+            <div class="st-setting-row" style="margin-top: 8px;">
+              <div class="st-setting-info">
+                <span class="st-setting-label">Rescan library</span>
+                <span class="st-setting-sublabel">
+                  <template v-if="romScanner.isScanning.value">{{ romScanner.message.value }}</template>
+                  <template v-else-if="!romsFolderName">Choose a ROMs folder first</template>
+                  <template v-else>Force a full rescan of your ROMs folder</template>
+                </span>
+              </div>
+              <button
+                class="st-folder-pick-btn"
+                :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === (regionFocusIdx - 1) }"
+                :disabled="romScanner.isScanning.value || !romsFolderName"
+                @click="forceRescan"
+                @mouseenter="contentFocusIdx = regionFocusIdx - 1"
+              >{{ romScanner.isScanning.value ? 'Scanning…' : 'Rescan now' }}</button>
             </div>
           </section>
 

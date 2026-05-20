@@ -17,6 +17,7 @@
 import { loadHandle, restoreHandle } from './useFilePicker'
 import { useGoogleDrive } from './useGoogleDrive'
 import { useUserSettings } from './useUserSettings'
+import { readDir as _tauriReadDir } from '@tauri-apps/plugin-fs'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -161,9 +162,6 @@ async function scanLocalFSA(
   return found
 }
 
-// Variable-based import so Vite cannot statically analyze / error on this Tauri-only module
-const _tauriFsMod = '@tauri-apps/' + 'plugin-fs'
-
 interface TauriDirEntry { name?: string | null; isFile: boolean; isDirectory: boolean }
 
 async function scanLocalTauri(
@@ -172,9 +170,10 @@ async function scanLocalTauri(
   onTick: (msg: string) => void,
 ): Promise<ScanResult[]> {
   try {
-    const { readDir } = await import(_tauriFsMod) as { readDir: (path: string) => Promise<TauriDirEntry[]> }
+    const readDir = _tauriReadDir
     const found: ScanResult[] = []
     console.group('[RomScanner] Local Tauri scan')
+    console.log('  absolutePath:', absolutePath)
 
     for (const sys of systems) {
       onTick(`Scanning local: ${sys.name}`)
@@ -184,8 +183,10 @@ async function scanLocalTauri(
         try {
           const entries = await readDir(`${absolutePath}/${folder}`)
           const count = entries.filter((e) => {
-            if (!e.isFile || !e.name) return false
+            if (!e.name) return false
+            if (e.isFile === false) return false  // explicitly a directory — skip
             const ext = e.name.split('.').pop()?.toLowerCase() ?? ''
+            if (!ext || ext === e.name.toLowerCase()) return false // no extension = dir
             return sys.extensions.length === 0 || sys.extensions.includes(ext)
           }).length
 
@@ -197,15 +198,59 @@ async function scanLocalTauri(
           }
         }
         catch (err) {
-          console.warn(`    readDir failed for ${absolutePath}/${folder}:`, err)
+          const msg = err instanceof Error ? err.message : String(err)
+          // "not allowed" / "scope" = permission issue; anything else = not found (normal)
+          if (/allow|scope|forbid|denied/i.test(msg)) {
+            console.error(`    [SCOPE ERROR] readDir blocked for "${absolutePath}/${folder}":`, msg)
+          }
         }
       }
 
       if (!matched) console.log(`  – ${sys.name}: no matching folder in ${absolutePath}`)
     }
 
+    // ── Flat-folder fallback ────────────────────────────────────────────────
+    // If no system subfolders were found, the user may have ROMs dumped directly
+    // in the root folder (e.g. ~/ROMs/game.nes). Scan the root and group by extension.
+    if (found.length === 0) {
+      onTick('Trying flat-folder scan…')
+      try {
+        const rootEntries = await readDir(absolutePath)
+        const files = rootEntries.filter(e => {          if (!e.name || e.isFile === false) return false
+          const ext = e.name.split('.').pop()?.toLowerCase() ?? ''
+          return ext.length > 0 && ext !== e.name.toLowerCase()
+        })
+
+        if (files.length > 0) {
+          console.log(`  Flat-folder fallback: ${files.length} file(s) in root`)
+          // Build extension → first matching system map
+          const extMap = new Map<string, SystemDef>()
+          for (const sys of systems) {
+            for (const ext of sys.extensions) {
+              if (!extMap.has(ext)) extMap.set(ext, sys)
+            }
+          }
+          const counts = new Map<string, number>()
+          for (const file of files) {
+            const ext = file.name!.split('.').pop()?.toLowerCase() ?? ''
+            const sys = extMap.get(ext)
+            if (sys) counts.set(sys.id, (counts.get(sys.id) ?? 0) + 1)
+          }
+          for (const [sysId, count] of counts) {
+            const sys = systems.find(s => s.id === sysId)!
+            found.push({ systemId: sys.id, systemName: sys.name, romCount: count, source: 'local' })
+            console.log(`  ✓ [flat] ${sys.name}: ${count} ROM(s)`)
+          }
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        console.error('[RomScanner] Flat scan of root folder failed:', msg)
+      }
+    }
+
     console.groupEnd()
     return found
+
   }
   catch (e) {
     console.warn('[RomScanner] @tauri-apps/plugin-fs error:', e)
@@ -278,14 +323,16 @@ export async function listRomsForSystem(systemId: string): Promise<string[]> {
 
   if (folder.platform === 'tauri' && folder.path) {
     try {
-      const { readDir } = await import(_tauriFsMod) as { readDir: (path: string) => Promise<TauriDirEntry[]> }
+      const readDir = _tauriReadDir
       for (const f of def.folders) {
         try {
           const entries = await readDir(`${folder.path}/${f}`)
           const roms = entries
-            .filter(e => e.isFile && e.name)
             .filter(e => {
-              const ext = e.name!.split('.').pop()?.toLowerCase() ?? ''
+              if (!e.name) return false
+              if (e.isFile === false) return false
+              const ext = e.name.split('.').pop()?.toLowerCase() ?? ''
+              if (!ext || ext === e.name.toLowerCase()) return false
               return def.extensions.length === 0 || def.extensions.includes(ext)
             })
             .map(e => e.name!)
@@ -464,13 +511,15 @@ export function useRomScanner() {
       // Try local Tauri path
       if (romsPath?.platform === 'tauri' && romsPath.path) {
         try {
-          const { readDir } = await import(_tauriFsMod) as { readDir: (path: string) => Promise<TauriDirEntry[]> }
+          const readDir = _tauriReadDir
           for (const folder of def.folders) {
             try {
               const entries = await readDir(`${romsPath.path}/${folder}`)
               for (const e of entries) {
-                if (!e.isFile || !e.name) continue
+                if (!e.name) continue
+                if (e.isFile === false) continue
                 const ext = e.name.split('.').pop()?.toLowerCase() ?? ''
+                if (!ext || ext === e.name.toLowerCase()) continue
                 if (def.extensions.length === 0 || def.extensions.includes(ext)) out.push({ name: e.name, source: 'local' })
               }
             } catch { /* ignore folder errors */ }

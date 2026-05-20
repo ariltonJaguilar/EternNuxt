@@ -54,7 +54,9 @@ watch(pressedButtons, (set) => {
 <template>
   <div class="main-tab-nav-frosted" role="navigation" aria-label="Main tabs">
     <button class="nav-chevron nav-chevron--left" :disabled="activeIndex() === 0" @click="prev" aria-label="Previous">
-      <img src="/buttom-chevron-left.svg" alt="" width="20" height="20" aria-hidden="true" />
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M18.5 12H6M12 18L6 12L12 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
     </button>
 
     <div class="nav-glyph nav-glyph--left" :class="{ 'disabled': activeIndex() === 0 }">
@@ -78,7 +80,9 @@ watch(pressedButtons, (set) => {
     </div>
 
     <button class="nav-chevron nav-chevron--right" :disabled="activeIndex() === tabs.length - 1" @click="next" aria-label="Next">
-      <img src="/buttom-chevron-right.svg" alt="" width="20" height="20" aria-hidden="true" />
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M6 12H18.5M12.5 18L18.5 12L12.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
     </button>
   </div>
 </template>

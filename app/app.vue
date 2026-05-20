@@ -46,10 +46,18 @@ const raLists    = useRaGameLists()
 const profilePanel = useProfilePanel()
 
 onMounted(() => {
+  const isTauri = '__TAURI_INTERNALS__' in window || '__TAURI__' in window
+  // Tag <html> so CSS can add padding-top for macOS transparent titlebar
+  if (isTauri) {
+    const ua = navigator.userAgent.toLowerCase()
+    if (ua.includes('mac os x') || ua.includes('macintosh')) {
+      document.documentElement.dataset.tauriMacos = ''
+    }
+  }
+
   // Apply fullscreen preference on startup (Tauri desktop + Web)
   // Default is true (fullscreen) when the key has never been set.
   if (typeof localStorage !== 'undefined' && localStorage.getItem('etern:fullscreen') !== 'false') {
-    const isTauri = '__TAURI_INTERNALS__' in window || '__TAURI__' in window
     if (isTauri) {
       import('@tauri-apps/api/window').then(({ getCurrentWindow }) => {
         getCurrentWindow().setFullscreen(true).catch(() => {})

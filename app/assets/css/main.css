@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* macOS Tauri: ensure html+body are always dark so the transparent titlebar
+   never shows a white flash during page transitions */
+[data-tauri-macos],
+[data-tauri-macos] body {
+  background-color: #000 !important;
+}
+
 /* Remove browser focus ring on mouse/touch clicks; keep it for keyboard navigation */
 *:focus:not(:focus-visible) {
   outline: none !important;
