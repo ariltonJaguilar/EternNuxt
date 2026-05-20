@@ -672,6 +672,9 @@ async function startEmulator(s: PlaySession) {
     settings: true, gamepad: true, cheat: true, cacheManager: true,
   }
   w.EJS_DEBUG_XX      = false
+  // Force virtual gamepad on all platforms (needed for desktop/Tauri testing in portrait).
+  // Remove this line when deploying to production if mobile-only gamepad is desired.
+  w.EJS_VirtualGamepad = true
   // Hide EJS native toolbar (we provide our own UI) while keeping button handlers alive.
   w.EJS_onGameStart   = () => {
     const style = document.createElement('style')
@@ -1761,7 +1764,6 @@ margin-left: auto;
   display: flex; align-items: center;
   justify-content: space-between;
   padding: 7px 22px;
-  background: rgba(0,0,0,0.50);
   border-top: 1px solid rgba(255,255,255,0.06);
   font-size: 12px; color: rgba(255,255,255,0.50);
   flex-shrink: 0;
@@ -1929,6 +1931,152 @@ margin-left: auto;
     max-height: 52vh;
     overflow-y: auto;
     z-index: 2;
+  }
+}
+</style>
+
+<!-- ════════════════════════════════════════════════════════════════════
+     EmulatorJS portrait-mobile skin (global, NOT scoped).
+
+     IMPORTANT EJS DOM facts (read from upstream emulator.js):
+     - The `#game` host element ITSELF receives `.ejs_parent`
+       (`this.elements.parent.classList.add("ejs_parent")`).
+       So `#game` and `#game.ejs_parent` are the SAME element — never use
+       `#game .ejs_parent` (that requires `.ejs_parent` to be a descendant).
+     - At gameplay start, the inner `<div>` swaps class:
+         this.game.classList.remove("ejs_game");
+         this.game.classList.add("ejs_canvas_parent");
+         this.game.appendChild(this.canvas);
+       So during play, the canvas-holding wrapper has class `.ejs_canvas_parent`
+       (NOT `.ejs_game`). The inline style `--ejs-background-color` stays on it.
+     - DOM tree during play:
+         #game.ejs_parent       (height:100%, was background:#000)
+           ├─ div.ejs_canvas_parent       (width:100%, height:100%)
+           │    └─ canvas.ejs_canvas      (position:absolute, fills wrapper)
+           └─ div.ejs_virtualGamepad_parent
+                ├─ .ejs_virtualGamepad_top    (L, R)
+                ├─ .ejs_virtualGamepad_bottom (Select, Start)
+                ├─ .ejs_virtualGamepad_left   (D-pad)
+                └─ .ejs_virtualGamepad_right  (A, B)
+
+     Strategy: paint the gradient on `#game.ejs_parent` (the same element),
+     and SHRINK `.ejs_canvas_parent` to a smaller rounded frame in the upper
+     half. The canvas inside it keeps `width:100% height:100% object-fit:contain`,
+     so the game image is letterboxed inside the rounded frame and the gradient
+     shows around it.
+
+     Does NOT touch the in-game overlay (.gm-*).
+     ════════════════════════════════════════════════════════════════════ -->
+<style>
+@media (orientation: portrait) and (max-width: 900px) {
+  /* ── Two-tone surface on the host (#game IS .ejs_parent) ─────────── */
+  #game,
+  #game.ejs_parent {
+    background:
+      linear-gradient(
+        to bottom,
+        #141517 0% 50%,
+        #343639 50% 100%
+      ) !important;
+    --ejs-background-color: #2a2d31 !important;
+  }
+
+  /* ── Re-frame the canvas wrapper as a rounded screen at the top ──── */
+  /* During play this div has class `ejs_canvas_parent`. Upstream CSS:
+     `.ejs_canvas_parent { width:100%; height:100% }`.
+     We turn it into a smaller, absolutely-positioned framed area. */
+  #game > .ejs_canvas_parent,
+  #game .ejs_canvas_parent {
+    position: absolute !important;
+    top: max(env(safe-area-inset-top, 0px), 24px) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    /* Width drives the size; aspect-ratio keeps the frame proportional.
+       4/3 covers NES/SNES/N64/GBA/etc. The canvas inside uses object-fit:contain
+       so even non-4:3 games (e.g. GBA 3:2) are letter-boxed correctly. */
+    width: 92% !important;
+    height: auto !important;
+    aspect-ratio: 4 / 3 !important;
+    max-height: 48vh !important;
+    border-radius: 20px !important;
+    overflow: hidden !important;
+    background: #000 !important;
+  }
+
+  /* Canvas keeps its upstream geometry (fills its wrapper, contain'd). */
+  #game .ejs_canvas {
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    background: #000 !important;
+    object-fit: contain !important;
+    image-rendering: pixelated;
+    -ms-interpolation-mode: nearest-neighbor;
+  }
+
+  /* ── Virtual gamepad container: transparent so #game gradient shows through ─── */
+  #game .ejs_virtualGamepad_parent {
+    background: transparent !important;
+    z-index: 2;
+  }
+
+  /* ── Virtual buttons: graphite ──────────────────────────────────── */
+  #game .ejs_virtualGamepad_button {
+    background-color: #2b2e31 !important;
+    border: 1px solid rgba(0, 0, 0, 0.45) !important;
+    color: rgba(255, 255, 255, 0.65) !important;
+    box-shadow:
+      0 6px 12px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    font-weight: 700;
+    transition: transform 0.05s ease, background-color 0.08s ease;
+  }
+  #game .ejs_virtualGamepad_button_down,
+  #game .ejs_virtualGamepad_button:active {
+    background-color: #1a1b1d !important;
+    transform: translateY(1px);
+  }
+
+  /* D-pad bars — single graphite cross */
+  #game .ejs_dpad_bar {
+    background: #2b2e31 !important;
+  }
+  #game .ejs_dpad_main {
+    opacity: 1 !important;
+  }
+  /* Hide the small EJS direction arrows on the d-pad bars for a cleaner look */
+  #game .ejs_dpad_horizontal::before,
+  #game .ejs_dpad_horizontal::after,
+  #game .ejs_dpad_vertical::before,
+  #game .ejs_dpad_vertical::after {
+    display: none !important;
+  }
+
+  /* Slightly larger touch targets in portrait */
+  #game .ejs_virtualGamepad_left,
+  #game .ejs_virtualGamepad_right {
+    width: 145px !important;
+    height: 145px !important;
+  }
+
+  /* L / R shoulder buttons (top group) — pill-shaped */
+  #game .ejs_virtualGamepad_top .ejs_virtualGamepad_button {
+    border-radius: 14px !important;
+    width: 70px !important;
+    height: 32px !important;
+    line-height: 32px !important;
+    font-size: 14px !important;
+  }
+
+  /* Select / Start (bottom group) — small dark pills (labels hidden) */
+  #game .ejs_virtualGamepad_bottom .ejs_virtualGamepad_button {
+    border-radius: 10px !important;
+    height: 18px !important;
+    line-height: 18px !important;
+    font-size: 0 !important;
+    width: 44px !important;
+    background-color: #1f2124 !important;
   }
 }
 </style>
