@@ -52,6 +52,17 @@ public class StoragePlugin extends Plugin {
 
         try {
             Uri treeUri = Uri.parse(uriStr);
+
+            // Persist the URI permission across app restarts.
+            // ACTION_OPEN_DOCUMENT_TREE grants a persistable permission; we must
+            // explicitly take it or it is lost when the process exits.
+            try {
+                int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+                getContext().getContentResolver().takePersistableUriPermission(treeUri, flags);
+            } catch (SecurityException e) {
+                // Already taken or not persistable — safe to ignore
+            }
+
             DocumentFile doc = DocumentFile.fromTreeUri(getContext(), treeUri);
 
             if (doc == null || !doc.exists()) {

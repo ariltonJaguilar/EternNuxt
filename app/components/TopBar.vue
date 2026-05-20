@@ -68,8 +68,8 @@
 
       </div>
 
-      <!-- Battery -->
-      <div class="flex items-center gap-1.5 shrink-0">
+      <!-- Battery (hidden on Tauri — desktop OS has no mobile battery API) -->
+      <div v-if="!platform.isTauri.value" class="flex items-center gap-1.5 shrink-0">
         <!-- on-1..6 quando carregando, off-1..6 quando na bateria -->
         <img v-if="batteryLevel !== null"
           :src="`/battery/${isCharging ? 'on' : 'off'}-${batteryIconLevel}.svg`"
@@ -95,8 +95,10 @@ import { useDeviceStatus }      from '~/composables/useDeviceStatus'
 import { useRetroAchievements } from '~/composables/useRetroAchievements'
 import { useProfilePanel }      from '~/composables/useProfilePanel'
 import { useInputManager }      from '~/composables/useInputManager'
+import { usePlatform }          from '~/composables/usePlatform'
 
 const { currentTime, batteryLevel, isCharging, wifiLevel, connectionType } = useDeviceStatus()
+const platform = usePlatform()
 const ra           = useRetroAchievements()
 const profilePanel = useProfilePanel()
 const input        = useInputManager()
@@ -112,7 +114,10 @@ function onGlobalKey(e: KeyboardEvent) {
     profilePanel.isOpen.value ? profilePanel.close() : profilePanel.open()
   }
 }
-onMounted(() => window.addEventListener('keydown', onGlobalKey, true))
+onMounted(() => {
+  window.addEventListener('keydown', onGlobalKey, true)
+  void platform.detectPlatform()
+})
 onUnmounted(() => window.removeEventListener('keydown', onGlobalKey, true))
 
 const _startSelectActive = ref(false)

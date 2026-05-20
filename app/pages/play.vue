@@ -559,7 +559,64 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
-function exit() {
+// ── Android back-button / edge-swipe interception ──────────────────────────
+// On Android, the hardware back button and the edge-swipe gesture would
+// navigate the WebView history and close the game unexpectedly.
+// Instead we intercept them to toggle the in-game overlay.
+let _androidBackCleanup: (() => void) | null = null
+let _hasDummy = false  // true while a dummy history entry is alive
+
+async function setupAndroidBack() {
+  try {
+    const { Capacitor } = await import('@capacitor/core')
+    if (Capacitor.getPlatform() !== 'android') return
+
+    const { App } = await import('@capacitor/app')
+
+    // Push a dummy history entry so the edge-swipe back gesture triggers
+    // a popstate event instead of navigating the router away from play.vue.
+    history.pushState({ ejsBack: true }, '', location.href)
+    _hasDummy = true
+
+    function handlePop() {
+      _hasDummy = false
+      if (status.value === 'running') {
+        menuOpen.value ? closeMenu() : openMenu()
+        // Re-push so the next gesture is also intercepted
+        history.pushState({ ejsBack: true }, '', location.href)
+        _hasDummy = true
+      }
+    }
+    window.addEventListener('popstate', handlePop)
+
+    // Hardware back button (Capacitor's onBackPressed hook)
+    const listener = await App.addListener('backButton', () => {
+      if (status.value === 'running') {
+        menuOpen.value ? closeMenu() : openMenu()
+      }
+    })
+
+    _androidBackCleanup = () => {
+      window.removeEventListener('popstate', handlePop)
+      listener.remove()
+    }
+  } catch { /* not on Android or plugin unavailable */ }
+}
+
+async function exit() {
+  // Remove Android back interceptors first so they don't re-open the overlay
+  if (_androidBackCleanup) {
+    _androidBackCleanup()
+    _androidBackCleanup = null
+  }
+  // Pop the dummy history entry before navigating away
+  if (_hasDummy) {
+    _hasDummy = false
+    await new Promise<void>(resolve => {
+      window.addEventListener('popstate', () => resolve(), { once: true })
+      history.back()
+    })
+  }
   void router.back()
 }
 
@@ -851,6 +908,7 @@ async function startEmulator(s: PlaySession) {
 
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
+  void setupAndroidBack()
   const s = takePlaySession()
   if (!s) {
     status.value = 'missing'
@@ -863,6 +921,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
+  if (_androidBackCleanup) { _androidBackCleanup(); _androidBackCleanup = null }
   _playtimeTimer && clearInterval(_playtimeTimer)
   // Persist the time played this session
   if (session.value && playtimeMs.value > 0) {
@@ -1830,5 +1889,11 @@ onBeforeUnmount(() => {
   border: 2px solid rgba(255,255,255,0.15);
   border-top-color: rgba(255,255,255,0.7);
   animation: pl-spin 0.75s linear infinite;
+}
+
+/* ── Portrait mobile: hide toolbar button text, keep icons only ──── */
+@media (orientation: portrait) and (max-width: 600px) {
+  .gm-toolbar .gm-btn span { display: none; }
+  .gm-toolbar .gm-btn { padding: 8px 10px; gap: 0; }
 }
 </style>
