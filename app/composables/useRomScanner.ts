@@ -14,10 +14,12 @@
  *  Reactive refs: isScanning, progress (0–100), message, results, done.
  */
 
-import { loadHandle, restoreHandle } from './useFilePicker'
+import { loadHandle, restoreHandle, contentUriToFilePath } from './useFilePicker'
 import { useGoogleDrive } from './useGoogleDrive'
 import { useUserSettings } from './useUserSettings'
+import { useAppToast } from './useAppToast'
 import { readDir as _tauriReadDir } from '@tauri-apps/plugin-fs'
+import { Filesystem as _capFilesystem, Directory as _capDirectory } from '@capacitor/filesystem'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -163,6 +165,117 @@ async function scanLocalFSA(
 }
 
 interface TauriDirEntry { name?: string | null; isFile: boolean; isDirectory: boolean }
+
+// ── Android Capacitor scanner (uses @capacitor/filesystem) ───────────────────
+
+async function scanLocalCapacitor(
+  absolutePath: string,
+  systems: SystemDef[],
+  onTick: (msg: string) => void,
+): Promise<ScanResult[]> {
+  // Request storage permission on Android before scanning
+  try {
+    const perm = await _capFilesystem.requestPermissions()
+    if ((perm as Record<string, string>).publicStorage === 'denied') {
+      console.warn('[RomScanner] Storage permission denied by user')
+      return []
+    }
+  } catch { /* permission API unavailable or already granted — continue */ }
+
+  // If the stored path is still a content URI (e.g. from a previous install),
+  // convert it on the fly so readdir gets a real path.
+  const resolvedPath = contentUriToFilePath(absolutePath) ?? absolutePath
+
+  // Determine if the path is under primary external storage so we can use
+  // Directory.ExternalStorage as a fallback when absolute path access is
+  // denied on Android 11+ without MANAGE_EXTERNAL_STORAGE.
+  const EXT_ROOT  = '/storage/emulated/0'
+  const relToExt  = resolvedPath.startsWith(EXT_ROOT + '/')
+    ? resolvedPath.slice(EXT_ROOT.length + 1)    // e.g. 'ROMs'
+    : null
+
+  async function capReaddir(dirPath: string): Promise<Array<{ name: string; type: string }>> {
+    try {
+      const r = await _capFilesystem.readdir({ path: dirPath })
+      return r.files
+    } catch (e1) {
+      // Fallback: try via Directory.ExternalStorage with a relative path
+      if (relToExt !== null) {
+        const subPath = dirPath.startsWith(resolvedPath)
+          ? `${relToExt}${dirPath.slice(resolvedPath.length)}`
+          : dirPath
+        try {
+          const r2 = await _capFilesystem.readdir({ path: subPath, directory: _capDirectory.ExternalStorage })
+          return r2.files
+        } catch { /* directory doesn't exist — normal */ }
+      }
+      return []
+    }
+  }
+
+  const found: ScanResult[] = []
+  console.group('[RomScanner] Local Capacitor scan')
+  console.log('  resolvedPath:', resolvedPath, '  relToExt:', relToExt)
+
+  for (const sys of systems) {
+    onTick(`Scanning local: ${sys.name}`)
+    let matched = false
+
+    for (const folder of sys.folders) {
+      const dirPath = `${resolvedPath}/${folder}`
+      try {
+        const result = await capReaddir(dirPath)
+        const count = result.filter(f => {
+          if (f.type !== 'file') return false
+          const ext = f.name.split('.').pop()?.toLowerCase() ?? ''
+          return ext.length > 0 && ext !== f.name.toLowerCase() &&
+            (sys.extensions.length === 0 || sys.extensions.includes(ext))
+        }).length
+        if (count > 0) {
+          found.push({ systemId: sys.id, systemName: sys.name, romCount: count, source: 'local' })
+          console.log(`  ✓ ${sys.name}: ${count} ROMs  (folder "${folder}")`)
+          matched = true
+          break
+        }
+      } catch { /* folder not found — normal */ }
+    }
+
+    if (!matched) console.log(`  – ${sys.name}: no matching folder in ${absolutePath}`)
+  }
+
+  // Flat-folder fallback
+  if (found.length === 0) {
+    onTick('Trying flat-folder scan…')
+    try {
+      const files = await capReaddir(resolvedPath)
+      const filtered = files.filter(f => {
+        if (f.type !== 'file') return false
+        const ext = f.name.split('.').pop()?.toLowerCase() ?? ''
+        return ext.length > 0 && ext !== f.name.toLowerCase()
+      })
+      if (filtered.length > 0) {
+        const extMap = new Map<string, SystemDef>()
+        for (const sys of systems) for (const ext of sys.extensions) if (!extMap.has(ext)) extMap.set(ext, sys)
+        const counts = new Map<string, number>()
+        for (const f of filtered) {
+          const ext = f.name.split('.').pop()?.toLowerCase() ?? ''
+          const sys = extMap.get(ext)
+          if (sys) counts.set(sys.id, (counts.get(sys.id) ?? 0) + 1)
+        }
+        for (const [sysId, count] of counts) {
+          const sys = systems.find(s => s.id === sysId)!
+          found.push({ systemId: sys.id, systemName: sys.name, romCount: count, source: 'local' })
+          console.log(`  ✓ [flat] ${sys.name}: ${count} ROM(s)`)
+        }
+      }
+    } catch (err) {
+      console.error('[RomScanner] Capacitor flat scan failed:', err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  console.groupEnd()
+  return found
+}
 
 async function scanLocalTauri(
   absolutePath: string,
@@ -343,6 +456,46 @@ export async function listRomsForSystem(systemId: string): Promise<string[]> {
     return []
   }
 
+  if (folder.platform === 'capacitor' && folder.path) {
+    const capPath = contentUriToFilePath(folder.path) ?? folder.path
+    const extRoot = '/storage/emulated/0'
+    const relToExt = capPath.startsWith(extRoot + '/')
+      ? capPath.slice(extRoot.length + 1)
+      : null
+    async function capReaddirLocal(dirPath: string): Promise<Array<{ name: string; type: string }>> {
+      try {
+        const r = await _capFilesystem.readdir({ path: dirPath })
+        return r.files
+      } catch {
+        if (relToExt !== null) {
+          const subPath = dirPath.startsWith(capPath)
+            ? `${relToExt}${dirPath.slice(capPath.length)}`
+            : dirPath
+          try {
+            const r2 = await _capFilesystem.readdir({ path: subPath, directory: _capDirectory.ExternalStorage })
+            return r2.files
+          } catch { /* not found */ }
+        }
+        return []
+      }
+    }
+    try {
+      for (const f of def.folders) {
+        const files = await capReaddirLocal(`${capPath}/${f}`)
+        const roms = files
+          .filter(e => {
+            if (e.type !== 'file') return false
+            const ext = e.name.split('.').pop()?.toLowerCase() ?? ''
+            return ext && ext !== e.name.toLowerCase() &&
+              (def.extensions.length === 0 || def.extensions.includes(ext))
+          })
+          .map(e => e.name)
+        if (roms.length > 0) return roms
+      }
+    } catch { /* plugin not available */ }
+    return []
+  }
+
   // FSA (web / Capacitor)
   const root = await restoreHandle('roms').catch(() => null)
   if (!root) return []
@@ -366,6 +519,7 @@ export async function listRomsForSystem(systemId: string): Promise<string[]> {
 export function useRomScanner() {
   const gdrive   = useGoogleDrive()
   const settings = useUserSettings()
+  const toast    = useAppToast()
 
   async function scan(): Promise<ScanResult[]> {
     if (_isScanning.value) return _results.value
@@ -422,6 +576,40 @@ export function useRomScanner() {
       // Tauri: try @tauri-apps/plugin-fs (optional)
       const localResults = await scanLocalTauri(romsPath.path, systemDefs, tick)
       _results.value.push(...localResults)
+    } else if (romsPath?.platform === 'capacitor' && romsPath.path) {
+      // Android Capacitor: absolute path + @capacitor/filesystem
+      const localResults = await scanLocalCapacitor(romsPath.path, systemDefs, tick)
+      _results.value.push(...localResults)
+
+      // If nothing was found, test whether the root path itself is readable.
+      // An unreadable root almost always means MANAGE_EXTERNAL_STORAGE is not
+      // granted (Android 11+ without "All Files Access").
+      if (localResults.length === 0) {
+        const resolved = contentUriToFilePath(romsPath.path) ?? romsPath.path
+        const EXT_ROOT = '/storage/emulated/0'
+        const relToExt = resolved.startsWith(EXT_ROOT + '/')
+          ? resolved.slice(EXT_ROOT.length + 1)
+          : null
+        let rootReadable = false
+        try {
+          await _capFilesystem.readdir({ path: resolved })
+          rootReadable = true
+        } catch {
+          if (relToExt) {
+            try {
+              await _capFilesystem.readdir({ path: relToExt, directory: _capDirectory.ExternalStorage })
+              rootReadable = true
+            } catch { /* still not readable */ }
+          }
+        }
+        if (!rootReadable) {
+          toast.error(
+            'Storage Access Required',
+            'Go to Settings → Apps → Etern → Permissions → Files and media → Allow management of all files',
+            10000,
+          )
+        }
+      }
     } else if (fsaHandle) {
       // Web / Capacitor: File System Access API handle (permission already restored above)
       const localResults = await scanLocalFSA(fsaHandle, systemDefs, tick)
@@ -527,8 +715,46 @@ export function useRomScanner() {
         } catch { /* tauri not available */ }
       }
 
-      // Try File System Access API handle (web / capacitor)
-      if (romsPath?.platform !== 'tauri') {
+      // Try Capacitor filesystem (Android)
+      if (romsPath?.platform === 'capacitor' && romsPath.path) {
+        const capPath  = contentUriToFilePath(romsPath.path) ?? romsPath.path
+        const extRoot  = '/storage/emulated/0'
+        const relToExt = capPath.startsWith(extRoot + '/')
+          ? capPath.slice(extRoot.length + 1)
+          : null
+
+        async function capReaddir2(dirPath: string): Promise<Array<{ name: string; type: string }>> {
+          try {
+            const r = await _capFilesystem.readdir({ path: dirPath })
+            return r.files
+          } catch {
+            if (relToExt !== null) {
+              const subPath = dirPath.startsWith(capPath)
+                ? `${relToExt}${dirPath.slice(capPath.length)}`
+                : dirPath
+              try {
+                const r2 = await _capFilesystem.readdir({ path: subPath, directory: _capDirectory.ExternalStorage })
+                return r2.files
+              } catch { /* not found */ }
+            }
+            return []
+          }
+        }
+
+        for (const folder of def.folders) {
+          const files = await capReaddir2(`${capPath}/${folder}`)
+          for (const f of files) {
+            if (f.type !== 'file') continue
+            const ext = f.name.split('.').pop()?.toLowerCase() ?? ''
+            if (!ext || ext === f.name.toLowerCase()) continue
+            if (def.extensions.length === 0 || def.extensions.includes(ext))
+              out.push({ name: f.name, source: 'local' })
+          }
+        }
+      }
+
+      // Try File System Access API handle (web only — not used on Android Capacitor)
+      if (romsPath?.platform !== 'tauri' && romsPath?.platform !== 'capacitor') {
         const handle = await restoreHandle('roms').catch(() => null)
         if (handle) {
           for (const folder of def.folders) {

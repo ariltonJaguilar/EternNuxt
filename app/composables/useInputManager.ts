@@ -120,8 +120,21 @@ function _onKeyUp(e: KeyboardEvent): void {
   _pressedKeys.value = next
 }
 
-const _onPointer = (): void => switchInput('keyboard')
-const _onTouch   = (): void => switchInput('touch')
+// On Android, every touchend is followed by synthetic mousemove + mousedown
+// events fired by the OS for legacy compatibility. Guard against these fakes
+// by suppressing pointer-based switching for a short window after any touch.
+let _lastTouchMs = 0
+const _TOUCH_GUARD_MS = 600
+
+const _onPointer = (): void => {
+  if (Date.now() - _lastTouchMs < _TOUCH_GUARD_MS) return  // synthetic event — ignore
+  switchInput('keyboard')
+}
+
+const _onTouch = (): void => {
+  _lastTouchMs = Date.now()
+  switchInput('touch')
+}
 
 // ── Gamepad setup ─────────────────────────────────────────────────────────────
 function _setupGamepad(): void {

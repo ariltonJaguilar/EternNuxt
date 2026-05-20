@@ -17,6 +17,8 @@ import { restoreHandle }                              from './useFilePicker'
 import { useUserSettings }                            from './useUserSettings'
 import { useGoogleDrive, listFolders, listFiles, downloadDriveFile, type DriveDownloadProgress } from './useGoogleDrive'
 import { readFile as _tauriReadFile, exists as _tauriExists } from '@tauri-apps/plugin-fs'
+import { Filesystem as _capFilesystem, Directory as _capDirectory } from '@capacitor/filesystem'
+import { contentUriToFilePath } from './useFilePicker'
 
 export interface RomLoadProgress {
   loaded: number
@@ -53,6 +55,39 @@ async function loadFromTauri(absRoot: string, systemId: string, romName: string)
     }
   } catch (e) {
     console.warn('[useRomFile] Tauri fs not available:', e)
+  }
+  return null
+}
+
+async function loadFromCapacitor(absRoot: string, systemId: string, romName: string): Promise<Blob | null> {
+  const capRoot  = contentUriToFilePath(absRoot) ?? absRoot
+  const extRoot  = '/storage/emulated/0'
+  const relToExt = capRoot.startsWith(extRoot + '/') ? capRoot.slice(extRoot.length + 1) : null
+  try {
+    const folders = await fetchSystemFolders(systemId)
+    for (const folder of folders) {
+      const filePath = `${capRoot}/${folder}/${romName}`
+      try {
+        const result = await _capFilesystem.readFile({ path: filePath })
+        const binary = atob(result.data as string)
+        const bytes  = new Uint8Array(binary.length)
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+        return new Blob([bytes])
+      } catch {
+        // Fallback via Directory.ExternalStorage on Android 11+
+        if (relToExt !== null) {
+          try {
+            const r2 = await _capFilesystem.readFile({ path: `${relToExt}/${folder}/${romName}`, directory: _capDirectory.ExternalStorage })
+            const binary = atob(r2.data as string)
+            const bytes  = new Uint8Array(binary.length)
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+            return new Blob([bytes])
+          } catch { /* try next folder */ }
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('[useRomFile] Capacitor fs not available:', e)
   }
   return null
 }
@@ -96,6 +131,8 @@ export function useRomFile() {
     let blob: Blob | null = null
     if (folder?.platform === 'tauri') {
       blob = await loadFromTauri(folder.path, systemId, romName)
+    } else if (folder?.platform === 'capacitor') {
+      blob = await loadFromCapacitor(folder.path, systemId, romName)
     } else if (folder) {
       blob = await loadFromFSA(systemId, romName)
     }
@@ -126,6 +163,29 @@ export function useRomFile() {
           if (await exists(`${folder.path}/${f}/${romName}`)) return true
         }
       } catch { return true }   // Tauri API unavailable → don't block
+      return false
+    }
+
+    if (folder.platform === 'capacitor') {
+      const capPath  = contentUriToFilePath(folder.path) ?? folder.path
+      const extRoot  = '/storage/emulated/0'
+      const relToExt = capPath.startsWith(extRoot + '/') ? capPath.slice(extRoot.length + 1) : null
+      try {
+        for (const f of folders) {
+          const filePath = `${capPath}/${f}/${romName}`
+          try {
+            await _capFilesystem.stat({ path: filePath })
+            return true
+          } catch {
+            if (relToExt !== null) {
+              try {
+                await _capFilesystem.stat({ path: `${relToExt}/${f}/${romName}`, directory: _capDirectory.ExternalStorage })
+                return true
+              } catch { /* not found */ }
+            }
+          }
+        }
+      } catch { return true }   // plugin unavailable → don't block
       return false
     }
 

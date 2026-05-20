@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Disable native text-selection on touch/long-press (app behaviour, not browser) */
+* {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input, textarea, [contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* macOS Tauri: ensure html+body are always dark so the transparent titlebar
    never shows a white flash during page transitions */
 [data-tauri-macos],

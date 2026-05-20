@@ -19,6 +19,8 @@
  *  of that — it works with the folder in-place on disk.
  */
 
+import { FilePicker } from '@capawesome/capacitor-file-picker'
+
 // ── Types ────────────────────────────────────────────────────────────────────
 
 export interface PickedFolder {
@@ -52,8 +54,35 @@ function isIOS(): boolean {
   return cap?.getPlatform?.() === 'ios'
 }
 
+function isAndroid(): boolean {
+  const cap = (window as Record<string, unknown>).Capacitor as { getPlatform?: () => string } | undefined
+  return cap?.getPlatform?.() === 'android'
+}
+
 function hasFSA(): boolean {
   return typeof window !== 'undefined' && 'showDirectoryPicker' in window
+}
+
+// ── Android content URI → real path ──────────────────────────────────────────
+// ACTION_OPEN_DOCUMENT_TREE returns a content URI like:
+//   content://com.android.externalstorage.documents/tree/primary%3AROMs
+// @capacitor/filesystem uses Java's File class and can't handle content URIs.
+// We decode the tree segment to get a usable absolute path.
+export function contentUriToFilePath(uri: string): string | null {
+  if (!uri.startsWith('content://')) return uri  // already a real path
+  try {
+    const match = uri.match(/\/tree\/([^/]+)/)
+    if (!match) return null
+    const treeId   = decodeURIComponent(match[1])
+    const colonIdx = treeId.indexOf(':')
+    if (colonIdx === -1) return null
+    const volume   = treeId.substring(0, colonIdx)
+    const relative = treeId.substring(colonIdx + 1)
+    const base     = volume === 'primary' ? '/storage/emulated/0' : `/storage/${volume}`
+    return relative ? `${base}/${relative}` : base
+  } catch {
+    return null
+  }
 }
 
 // ── IndexedDB handle store ────────────────────────────────────────────────────
@@ -120,8 +149,7 @@ export async function pickFolder(): Promise<PickedFolder | null> {
   if (isIOS()) return null
 
   // ── Tauri desktop: real OS dialog → real absolute path ─────────────────────
-  if (isTauri()) {
-    try {
+  if (isTauri()) {    try {
       const { open } = await import('@tauri-apps/plugin-dialog')
       const result = await open({ directory: true, multiple: false })
       if (!result) return null
@@ -130,6 +158,31 @@ export async function pickFolder(): Promise<PickedFolder | null> {
       return { path, name, platform: 'tauri' }
     } catch (e) {
       console.error('[useFilePicker] Tauri dialog error:', e)
+      return null
+    }
+  }
+
+  // ── Android Capacitor: native folder picker via ACTION_OPEN_DOCUMENT_TREE ──
+  // Android WebView does not support showDirectoryPicker.
+  // @capawesome/capacitor-file-picker wraps the native document tree picker
+  // and returns a real filesystem path.
+  if (isAndroid() && isCapacitor()) {
+    try {
+      const result = await FilePicker.pickDirectory()
+      if (!result?.path) return null
+      // pickDirectory() returns a content URI on Android — convert to real path
+      const realPath = contentUriToFilePath(result.path)
+      if (!realPath) {
+        console.error('[useFilePicker] Could not convert content URI:', result.path)
+        return null
+      }
+      const cleaned = realPath.replace(/\/+$/, '')
+      const name    = cleaned.split('/').filter(Boolean).pop() ?? cleaned
+      return { path: cleaned, name, platform: 'capacitor' }
+    } catch (e) {
+      if ((e as { message?: string }).message?.includes('cancel') ||
+          (e as Error).name === 'AbortError') return null
+      console.error('[useFilePicker] Android pickDirectory error:', e)
       return null
     }
   }
