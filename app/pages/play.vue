@@ -16,7 +16,7 @@ import { takePlaySession, getStoredPlaytime, addStoredPlaytime, formatPlaytime, 
 import { recordPlay } from '~/composables/useGameHistory'
 import { EJS_CDN_BASE, buildCorePaths, buildLoaderBlobUrl, isCoreCached, downloadCore, type DownloadProgress } from '~/composables/useEmulatorJs'
 import { useInputManager } from '~/composables/useInputManager'
-import { fetchGameAchievements, type RaGameProgress } from '~/composables/useRetroAchievements'
+import { fetchGameAchievementsDetailed, type RaGameAchievements, type RaAchievement } from '~/composables/useRetroAchievements'
 
 definePageMeta({ ssr: false })
 
@@ -71,20 +71,21 @@ const gameTitle = computed(() =>
   ?? '',
 )
 
-// RA achievements fetched independently at runtime (so the button appears
-// even if the user skipped the achievements tab on the game detail page)
-const raProgress = ref<RaGameProgress | null>(null)
+// Full RA achievements fetched independently at runtime
+const raGameData = ref<RaGameAchievements | null>(null)
 
-// Unified achievements data: prefer gameMeta (already-detailed) then RA progress
+// Unified achievements data (combines gameMeta summary + detailed RA list)
 const achievementsData = computed(() => {
-  if (session.value?.gameMeta?.achievements) return session.value.gameMeta.achievements
-  if (raProgress.value) return {
-    earned:   raProgress.value.numAwarded,
-    total:    raProgress.value.numAchievements,
-    points:   raProgress.value.pointsEarned,
-    lastDate: undefined as string | undefined,
+  const ra = raGameData.value
+  const gm = session.value?.gameMeta?.achievements
+  if (!ra && !gm) return null
+  return {
+    earned:   ra?.numAwarded      ?? gm?.earned   ?? 0,
+    total:    ra?.numAchievements  ?? gm?.total    ?? 0,
+    points:   ra?.pointsEarned    ?? gm?.points   ?? 0,
+    lastDate: gm?.lastDate,
+    list:     ra?.achievements    ?? null as RaAchievement[] | null,
   }
-  return null
 })
 
 const hasAchievements = computed(() => (achievementsData.value?.total ?? 0) > 0)
@@ -412,11 +413,11 @@ async function startEmulator(s: PlaySession) {
     _playtimeTimer && clearInterval(_playtimeTimer)
     _playtimeTimer = setInterval(() => { playtimeMs.value += 1000 }, 1000)
     recordPlay(s.systemId, s.romName, s.systemName)
-    // Fetch RA achievements independently so the trophy button shows regardless
+    // Fetch full RA achievements so the trophy button + list work regardless
     // of whether the user opened the achievements tab on the game detail page.
-    if (!raProgress.value) {
+    if (!raGameData.value) {
       const title = s.gameMeta?.title ?? s.romName.replace(/\.[^.]+$/, '')
-      void fetchGameAchievements(s.systemId, title).then(p => { raProgress.value = p })
+      void fetchGameAchievementsDetailed(s.systemId, title).then(d => { raGameData.value = d })
     }
   }
 
@@ -706,28 +707,57 @@ onBeforeUnmount(() => {
           <!-- Achievements floating panel -->
           <Transition name="gm-panel-slide">
             <div v-if="achievementsOpen && achievementsData" class="gm-ach-float">
+              <!-- Header -->
               <div class="gm-ach-float-header">
                 <img src="/play/trophy.svg" width="18" height="18" alt="" />
                 <span>Achievements</span>
                 <button class="gm-ach-float-close" @click="achievementsOpen = false">✕</button>
               </div>
-              <div class="gm-ach-float-body">
+
+              <!-- Progress summary -->
+              <div class="gm-ach-float-summary">
                 <div class="gm-ach-float-counts">
                   <span class="gm-ach-float-earned">{{ achievementsData.earned }}</span>
                   <span class="gm-ach-float-sep">/</span>
                   <span class="gm-ach-float-total">{{ achievementsData.total }}</span>
                   <span class="gm-ach-float-label">unlocked</span>
+                  <span class="gm-ach-float-pts">· {{ achievementsData.points }} pts</span>
                 </div>
-                <div class="gm-ach-float-pts">{{ achievementsData.points }} pts earned</div>
                 <div class="gm-ach-bar-track gm-ach-float-bar">
                   <div
                     class="gm-ach-bar-fill"
                     :style="{ width: `${Math.round((achievementsData.earned / Math.max(1, achievementsData.total)) * 100)}%` }"
                   />
                 </div>
-                <div v-if="achievementsData.lastDate" class="gm-ach-float-last">
-                  Last: {{ fmtDate(achievementsData.lastDate) }}
-                </div>
+              </div>
+
+              <!-- Achievement list -->
+              <ul v-if="achievementsData.list" class="gm-ach-list">
+                <li
+                  v-for="ach in achievementsData.list"
+                  :key="ach.id"
+                  :class="['gm-ach-item', (ach.earnedAt || ach.earnedAtHardcore) && 'gm-ach-item--earned']"
+                >
+                  <div class="gm-ach-item-badge">
+                    <img v-if="ach.badgeUrl" :src="ach.badgeUrl" width="44" height="44" alt="" />
+                    <div v-else class="gm-ach-item-badge-placeholder">?</div>
+                    <svg v-if="ach.earnedAt || ach.earnedAtHardcore" class="gm-ach-item-check" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <circle cx="12" cy="12" r="12" fill="#22c55e"/>
+                      <polyline points="5 12 10 17 19 7" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                  <div class="gm-ach-item-info">
+                    <p class="gm-ach-item-title">{{ ach.title }}</p>
+                    <p class="gm-ach-item-desc">{{ ach.description }}</p>
+                  </div>
+                  <div class="gm-ach-item-pts">{{ ach.points }}<span>pts</span></div>
+                </li>
+              </ul>
+
+              <!-- Fallback when list isn't loaded yet -->
+              <div v-else class="gm-ach-float-loading">
+                <div class="gm-ach-float-spinner" />
+                <span>Loading…</span>
               </div>
             </div>
           </Transition>
@@ -1273,40 +1303,120 @@ onBeforeUnmount(() => {
 /* ── Achievements floating panel ──────────────────────────────────── */
 .gm-ach-float {
   position: absolute;
+  top: 50%;
   left: 50%;
-  bottom: calc(56px + 32px); /* above toolbar */
-  transform: translateX(-50%);
-  width: min(380px, calc(100vw - 32px));
-  background: rgba(14, 14, 24, 0.94);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 20px;
+  transform: translate(-50%, -50%);
+  width: min(520px, calc(100vw - 24px));
+  max-height: min(72vh, 600px);
+  background: rgba(12, 12, 22, 0.96);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 22px;
   overflow: hidden;
-  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.7);
 }
 .gm-ach-float-header {
   display: flex; align-items: center; gap: 10px;
-  padding: 14px 16px 10px;
+  padding: 16px 18px 12px;
   border-bottom: 1px solid rgba(255,255,255,0.08);
-  font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.9);
+  font-size: 15px; font-weight: 700; color: rgba(255,255,255,0.95);
+  flex-shrink: 0;
 }
-.gm-ach-float-header img { opacity: 0.85; }
+.gm-ach-float-header img { opacity: 0.90; }
 .gm-ach-float-close {
   margin-left: auto; background: none; border: none; cursor: pointer;
-  color: rgba(255,255,255,0.5); font-size: 14px; padding: 2px 4px;
-  line-height: 1;
+  color: rgba(255,255,255,0.45); font-size: 16px; padding: 4px 6px; line-height: 1;
+  border-radius: 6px; transition: color 0.12s, background 0.12s;
 }
-.gm-ach-float-close:hover { color: #fff; }
-.gm-ach-float-body { padding: 14px 16px 16px; }
+.gm-ach-float-close:hover { color: #fff; background: rgba(255,255,255,0.10); }
+
+/* Progress summary */
+.gm-ach-float-summary {
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  flex-shrink: 0;
+}
 .gm-ach-float-counts {
-  display: flex; align-items: baseline; gap: 4px; margin-bottom: 4px;
+  display: flex; align-items: baseline; gap: 4px; margin-bottom: 8px;
 }
-.gm-ach-float-earned { font-size: 40px; font-weight: 800; color: #fff; line-height: 1; }
-.gm-ach-float-sep    { font-size: 24px; color: rgba(255,255,255,0.35); }
-.gm-ach-float-total  { font-size: 24px; font-weight: 600; color: rgba(255,255,255,0.55); }
-.gm-ach-float-label  { font-size: 13px; color: rgba(255,255,255,0.45); margin-left: 6px; }
-.gm-ach-float-pts    { font-size: 13px; color: rgba(255,255,255,0.55); margin-bottom: 10px; }
-.gm-ach-float-bar    { margin-top: 0 !important; height: 6px !important; border-radius: 3px !important; }
-.gm-ach-float-last   { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 8px; }
+.gm-ach-float-earned { font-size: 36px; font-weight: 800; color: #fff; line-height: 1; }
+.gm-ach-float-sep    { font-size: 22px; color: rgba(255,255,255,0.30); }
+.gm-ach-float-total  { font-size: 22px; font-weight: 600; color: rgba(255,255,255,0.50); }
+.gm-ach-float-label  { font-size: 13px; color: rgba(255,255,255,0.40); margin-left: 6px; }
+.gm-ach-float-pts    { font-size: 13px; color: rgba(255,255,255,0.40); margin-left: 8px; }
+.gm-ach-float-bar    { margin-top: 0 !important; height: 5px !important; border-radius: 3px !important; }
+
+/* Scrollable list */
+.gm-ach-list {
+  list-style: none; margin: 0; padding: 8px 10px 12px;
+  overflow-y: auto; flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.15) transparent;
+}
+.gm-ach-list::-webkit-scrollbar { width: 4px; }
+.gm-ach-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+.gm-ach-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 8px; border-radius: 12px;
+  opacity: 0.42;
+  transition: background 0.12s;
+}
+.gm-ach-item:hover { background: rgba(255,255,255,0.05); }
+.gm-ach-item--earned { opacity: 1; }
+
+.gm-ach-item-badge {
+  position: relative; flex-shrink: 0;
+  width: 44px; height: 44px;
+}
+.gm-ach-item-badge img {
+  width: 44px; height: 44px; border-radius: 8px; object-fit: cover;
+  border: 1px solid rgba(255,255,255,0.10);
+}
+.gm-ach-item-badge-placeholder {
+  width: 44px; height: 44px; border-radius: 8px;
+  background: rgba(255,255,255,0.08); display: flex;
+  align-items: center; justify-content: center;
+  font-size: 18px; color: rgba(255,255,255,0.35);
+  border: 1px solid rgba(255,255,255,0.10);
+}
+.gm-ach-item-check {
+  position: absolute; bottom: -4px; right: -4px;
+  border-radius: 50%; background: #000;
+}
+
+.gm-ach-item-info  { flex: 1; min-width: 0; }
+.gm-ach-item-title {
+  margin: 0 0 3px;
+  font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.95);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gm-ach-item-desc  {
+  margin: 0;
+  font-size: 12px; color: rgba(255,255,255,0.52); line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.gm-ach-item-pts {
+  flex-shrink: 0; font-size: 13px; font-weight: 700; color: #D97706;
+  display: flex; flex-direction: column; align-items: flex-end;
+  line-height: 1; padding-top: 2px;
+}
+.gm-ach-item-pts span { font-size: 10px; font-weight: 400; color: rgba(217,119,6,0.7); }
+
+/* Loading state */
+.gm-ach-float-loading {
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px; padding: 32px; color: rgba(255,255,255,0.45); font-size: 14px;
+}
+.gm-ach-float-spinner {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.15);
+  border-top-color: rgba(255,255,255,0.7);
+  animation: pl-spin 0.75s linear infinite;
+}
 </style>
