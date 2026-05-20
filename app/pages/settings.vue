@@ -20,6 +20,7 @@ import {
   resolveEmulator,
 } from '~/composables/useEmulatorSettings'
 import { useEmulatorJs } from '~/composables/useEmulatorJs'
+import { useGoogleDrive, type GDriveFolder } from '~/composables/useGoogleDrive'
 
 const { t } = useI18n()
 
@@ -124,6 +125,29 @@ const artworkFolderName  = computed(() => userSettings.artworkFolder.value?.name
 const romsFolderName     = computed(() => userSettings.romsFolder.value?.name  ?? '')
 const biosFolderName     = computed(() => userSettings.biosFolder.value?.name  ?? '')
 const pickingFolder      = ref(false)
+
+// ── Google Drive ──────────────────────────────────────────────────────────────
+const gdrive              = useGoogleDrive()
+const driveFolderList     = ref<GDriveFolder[]>([])
+const driveFolderLoading  = ref(false)
+const showDriveFolderList = ref(false)
+
+async function openDriveFolderPicker() {
+  showDriveFolderList.value = true
+  driveFolderLoading.value  = true
+  try {
+    driveFolderList.value = await gdrive.listFolders()
+  } catch (e) {
+    console.error('[Settings Drive folder picker]', e)
+  } finally {
+    driveFolderLoading.value = false
+  }
+}
+
+function pickDriveFolder(folder: GDriveFolder) {
+  gdrive.selectFolder(folder)
+  showDriveFolderList.value = false
+}
 
 async function onPickArtworkFolder() {
   pickingFolder.value = true
@@ -1384,6 +1408,68 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                   @mouseenter="contentFocusIdx = showFullscreenToggle ? (romsFolderName ? 2 : 1) : (romsFolderName ? 1 : 0)"
                 >{{ romsFolderName ? 'Change' : 'Choose folder' }}</button>
               </div>
+            </div>
+
+            <!-- Google Drive connect (below ROMs folder) -->
+            <div class="gdrive-section" style="margin-top: 12px;">
+              <div class="gdrive-divider">
+                <div class="gdrive-divider-line" />
+                <span class="gdrive-divider-label">or</span>
+                <div class="gdrive-divider-line" />
+              </div>
+
+              <template v-if="!gdrive.isConnected.value">
+                <button
+                  type="button"
+                  class="btn-gdrive"
+                  :disabled="gdrive.loading.value"
+                  @click="gdrive.connect()"
+                >
+                  <img src="/google-drive.svg" width="20" height="20" alt="" aria-hidden="true" />
+                  <span>{{ gdrive.loading.value ? 'Connecting…' : 'Connect Google Drive' }}</span>
+                </button>
+                <p v-if="gdrive.error.value" class="gdrive-error">{{ gdrive.error.value }}</p>
+              </template>
+
+              <template v-else>
+                <div class="gdrive-connected">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#22c55e"/><path d="M7 12.5l3.5 3.5L17 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span class="gdrive-connected-label">Google Drive connected</span>
+                  <button type="button" class="gdrive-disconnect" @click="gdrive.disconnect()">Disconnect</button>
+                </div>
+
+                <!-- Drive folder picker -->
+                <div class="gdrive-folder-picker">
+                  <div v-if="gdrive.folder.value" class="gdrive-folder-selected">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="#EC7C0D"/></svg>
+                    <span class="gdrive-folder-name-text">{{ gdrive.folder.value.name }}</span>
+                    <button type="button" class="gdrive-change-btn" @click="openDriveFolderPicker">Change</button>
+                  </div>
+                  <button
+                    v-else
+                    type="button"
+                    class="browse-btn"
+                    :disabled="driveFolderLoading"
+                    @click="openDriveFolderPicker"
+                  >
+                    {{ driveFolderLoading ? '…' : 'Choose Drive folder' }}
+                  </button>
+
+                  <!-- Folder list dropdown -->
+                  <ul v-if="showDriveFolderList && !driveFolderLoading" class="gdrive-folder-list">
+                    <li v-if="driveFolderList.length === 0" class="gdrive-folder-list-empty">No folders found in Drive root</li>
+                    <li
+                      v-for="f in driveFolderList"
+                      :key="f.id"
+                      class="gdrive-folder-list-item"
+                      @click="pickDriveFolder(f)"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="currentColor"/></svg>
+                      {{ f.name }}
+                    </li>
+                  </ul>
+                </div>
+              </template>
             </div>
 
             <!-- BIOS folder -->

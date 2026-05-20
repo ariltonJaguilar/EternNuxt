@@ -19,6 +19,7 @@ import { useGoogleDrive, listFolders, listFiles, downloadDriveFile, type DriveDo
 import { readFile as _tauriReadFile, exists as _tauriExists } from '@tauri-apps/plugin-fs'
 import { Filesystem as _capFilesystem, Directory as _capDirectory } from '@capacitor/filesystem'
 import { contentUriToFilePath } from './useFilePicker'
+import { storageReadFile, storageListDirectory } from './useStoragePlugin'
 
 export interface RomLoadProgress {
   loaded: number
@@ -60,6 +61,24 @@ async function loadFromTauri(absRoot: string, systemId: string, romName: string)
 }
 
 async function loadFromCapacitor(absRoot: string, systemId: string, romName: string): Promise<Blob | null> {
+  // Content URI from SAF picker — use DocumentFile API via StoragePlugin.
+  // @capacitor/filesystem cannot read via arbitrary paths on Android 11+ scoped storage,
+  // but DocumentFile works with the SAF permission granted by ACTION_OPEN_DOCUMENT_TREE.
+  if (absRoot.startsWith('content://')) {
+    const folders = await fetchSystemFolders(systemId)
+    for (const folder of folders) {
+      const base64 = await storageReadFile(absRoot, `${folder}/${romName}`)
+      if (base64) {
+        const binary = atob(base64)
+        const bytes  = new Uint8Array(binary.length)
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+        return new Blob([bytes])
+      }
+    }
+    return null
+  }
+
+  // Absolute path fallback (older plugin versions / pre-SAF installs)
   const capRoot  = contentUriToFilePath(absRoot) ?? absRoot
   const extRoot  = '/storage/emulated/0'
   const relToExt = capRoot.startsWith(extRoot + '/') ? capRoot.slice(extRoot.length + 1) : null
@@ -167,6 +186,19 @@ export function useRomFile() {
     }
 
     if (folder.platform === 'capacitor') {
+      // Content URI from SAF: check via storageListDirectory (DocumentFile API)
+      if (folder.path.startsWith('content://')) {
+        try {
+          for (const f of folders) {
+            const files = await storageListDirectory(folder.path, f)
+            if (files.some(fi => fi.type === 'file' && fi.name.toLowerCase() === romName.toLowerCase()))
+              return true
+          }
+          return false
+        } catch { return true }  // plugin unavailable → don't block
+      }
+
+      // Absolute path fallback
       const capPath  = contentUriToFilePath(folder.path) ?? folder.path
       const extRoot  = '/storage/emulated/0'
       const relToExt = capPath.startsWith(extRoot + '/') ? capPath.slice(extRoot.length + 1) : null

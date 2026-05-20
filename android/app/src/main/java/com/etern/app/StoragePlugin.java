@@ -5,6 +5,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+
 import androidx.documentfile.provider.DocumentFile;
 
 import com.getcapacitor.JSArray;
@@ -105,6 +108,102 @@ public class StoragePlugin extends Plugin {
         } catch (Exception e) {
             String msg = e.getMessage();
             call.reject("Error listing directory: " + (msg != null ? msg : "unknown error"));
+        }
+    }
+
+    /**
+     * Read the content of a file inside a content:// tree URI.
+     *
+     * Options:
+     *   uri       (required) — the tree URI returned by pickDirectory()
+     *   childPath (required) — slash-separated path to the file, e.g. "snes/game.smc"
+     *                          Matching is case-insensitive per segment.
+     *
+     * Returns: { data: string } — base64-encoded file content.
+     * Rejects when the file is not found or cannot be read.
+     */
+    @PluginMethod
+    public void readFile(PluginCall call) {
+        String uriStr    = call.getString("uri");
+        String childPath = call.getString("childPath");
+
+        if (uriStr == null || uriStr.isEmpty()) {
+            call.reject("uri is required");
+            return;
+        }
+        if (childPath == null || childPath.isEmpty()) {
+            call.reject("childPath is required");
+            return;
+        }
+
+        try {
+            Uri treeUri = Uri.parse(uriStr);
+            DocumentFile doc = DocumentFile.fromTreeUri(getContext(), treeUri);
+
+            if (doc == null || !doc.exists()) {
+                call.reject("Directory not found or permission denied");
+                return;
+            }
+
+            // Navigate into childPath segments — last segment is the filename.
+            String[] segments = childPath.split("/");
+            for (int i = 0; i < segments.length; i++) {
+                String  segment = segments[i];
+                if (segment.isEmpty()) continue;
+
+                boolean isLast = (i == segments.length - 1);
+                DocumentFile found = null;
+                DocumentFile[] children = doc.listFiles();
+                if (children != null) {
+                    for (DocumentFile child : children) {
+                        String n = child.getName();
+                        if (n != null && n.equalsIgnoreCase(segment)) {
+                            if (isLast ? child.isFile() : child.isDirectory()) {
+                                found = child;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (found == null) {
+                    call.reject("Not found: " + segment);
+                    return;
+                }
+                doc = found;
+            }
+
+            if (!doc.isFile()) {
+                call.reject("Path does not point to a file");
+                return;
+            }
+
+            // Read via ContentResolver — works with any content:// URI.
+            InputStream is = getContext().getContentResolver().openInputStream(doc.getUri());
+            if (is == null) {
+                call.reject("Could not open file stream");
+                return;
+            }
+
+            byte[] bytes;
+            try {
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = is.read(buf)) != -1) baos.write(buf, 0, n);
+                bytes = baos.toByteArray();
+            } finally {
+                is.close();
+            }
+
+            String base64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
+            JSObject result = new JSObject();
+            result.put("data", base64);
+            call.resolve(result);
+
+        } catch (Exception e) {
+            String msg = e.getMessage();
+            call.reject("Error reading file: " + (msg != null ? msg : "unknown error"));
         }
     }
 

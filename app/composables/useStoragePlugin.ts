@@ -12,6 +12,7 @@ import { registerPlugin } from '@capacitor/core'
 
 interface StoragePluginDefinition {
   listDirectory(options: { uri: string; childPath?: string }): Promise<{ files: Array<{ name: string; type: string }> }>
+  readFile(options: { uri: string; childPath: string }): Promise<{ data: string }>
   openManageStorageSettings(): Promise<void>
 }
 
@@ -61,4 +62,22 @@ export async function storageOpenSettings(): Promise<void> {
   try {
     await _native.openManageStorageSettings()
   } catch { /* ignore — settings already open or not available */ }
+}
+
+/**
+ * Read a file inside a content:// tree URI via the DocumentFile API.
+ * Returns base64-encoded content, or null when unavailable / not Android.
+ *
+ * @param uri       The tree URI returned by pickDirectory()
+ * @param childPath Slash-separated path from the tree root, e.g. "snes/game.smc"
+ */
+export async function storageReadFile(uri: string, childPath: string): Promise<string | null> {
+  if (typeof window === 'undefined' || !_isAndroidCapacitor()) return null
+  try {
+    const result = await _native.readFile({ uri, childPath })
+    return result.data
+  } catch (e) {
+    console.warn('[StoragePlugin] readFile failed:', e instanceof Error ? e.message : String(e))
+    return null
+  }
 }
