@@ -302,7 +302,7 @@ async function playNow() {
     if (!blob) { launchModal.value = { phase: 'error', errorMsg: 'ROM not found.' }; return }
     const elapsed = Date.now() - startTime
     if (elapsed < 2000) await new Promise<void>(r => setTimeout(r, 2000 - elapsed))
-    const gameMeta: GameMeta = { title: gameTitle.value, coverUrl: coverUrl.value || undefined }
+    const gameMeta: GameMeta = { title: gameTitle.value, description: gameDescription.value || undefined, coverUrl: coverUrl.value || undefined }
     setPlaySession({ systemId: props.systemId, core, romName: props.romName, romBlob: blob, gameMeta, systemName: props.systemName })
     launchModal.value = null
     await router.push('/play')

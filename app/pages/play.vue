@@ -36,6 +36,7 @@ const isPaused    = ref(false)
 const isMuted     = ref(false)
 const volumeLevel = ref(80)
 const activePanel = ref<'state' | 'settings' | null>(null)
+const achievementsOpen = ref(false)
 const stateSlot   = ref(1)
 const playtimeMs       = ref(0)  // current session only
 const savedPlaytimeMs  = ref(0)  // loaded from localStorage on mount
@@ -69,6 +70,10 @@ const gameTitle = computed(() =>
   ?? '',
 )
 
+const hasAchievements = computed(() =>
+  (session.value?.gameMeta?.achievements?.total ?? 0) > 0,
+)
+
 function fmtDate(iso?: string): string {
   if (!iso) return ''
   try {
@@ -82,10 +87,12 @@ function openMenu() {
   isPaused.value = true
   menuOpen.value = true
   activePanel.value = null
+  achievementsOpen.value = false
 }
 function closeMenu() {
   menuOpen.value = false
   activePanel.value = null
+  achievementsOpen.value = false
   getEjs()?.play?.()
   isPaused.value = false
 }
@@ -170,7 +177,7 @@ function activateToolbarItem(idx: number) {
   switch (idx) {
     case 0: exit(); break
     case 1: doRestart(); break
-    case 2: break // achievements (no action yet)
+    case 2: achievementsOpen.value = !achievementsOpen.value; break
     case 3: togglePause(); break
     case 4: togglePanel('state'); break
     case 5: togglePanel('settings'); break
@@ -191,10 +198,18 @@ function activatePanelItem(idx: number) {
   }
 }
 
-// Gamepad: only intercept while menu is open (game is paused)
+// Gamepad: intercept Start+Select to open menu; other nav while menu is open
 const _prevBtns = ref<Set<number>>(new Set())
 watch(input.pressedButtons, (buttons) => {
-  if (!menuOpen.value) { _prevBtns.value = new Set(buttons); return }
+  if (!menuOpen.value) {
+    const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
+    _prevBtns.value = new Set(buttons)
+    // Start (9) + Select (8) simultaneously → open menu
+    if (newPresses.length && buttons.has(8) && buttons.has(9) && status.value === 'running') {
+      openMenu()
+    }
+    return
+  }
   const newPresses = [...buttons].filter(b => !_prevBtns.value.has(b))
   _prevBtns.value = new Set(buttons)
   for (const btn of newPresses) {
@@ -235,7 +250,9 @@ watch(input.pressedButtons, (buttons) => {
     // D-pad Left (14)
     if (btn === 14) {
       if (gmFocusArea.value === 'toolbar') {
-        gmToolbarIdx.value = Math.max(0, gmToolbarIdx.value - 1)
+        let next = gmToolbarIdx.value - 1
+        if (next === 2 && !hasAchievements.value) next--
+        gmToolbarIdx.value = Math.max(0, next)
       } else if (activePanel.value === 'state') {
         stateSlot.value = Math.max(1, stateSlot.value - 1)
       } else if (activePanel.value === 'settings' && gmPanelIdx.value === 4) {
@@ -246,7 +263,9 @@ watch(input.pressedButtons, (buttons) => {
     // D-pad Right (15)
     if (btn === 15) {
       if (gmFocusArea.value === 'toolbar') {
-        gmToolbarIdx.value = Math.min(GM_TOOLBAR_COUNT - 1, gmToolbarIdx.value + 1)
+        let next = gmToolbarIdx.value + 1
+        if (next === 2 && !hasAchievements.value) next++
+        gmToolbarIdx.value = Math.min(GM_TOOLBAR_COUNT - 1, next)
       } else if (activePanel.value === 'state') {
         stateSlot.value = Math.min(5, stateSlot.value + 1)
       } else if (activePanel.value === 'settings' && gmPanelIdx.value === 4) {
@@ -276,8 +295,18 @@ function onKeydown(e: KeyboardEvent) {
   }
 
   if (gmFocusArea.value === 'toolbar') {
-    if (e.code === 'ArrowLeft')  { gmToolbarIdx.value = Math.max(0, gmToolbarIdx.value - 1); return }
-    if (e.code === 'ArrowRight') { gmToolbarIdx.value = Math.min(GM_TOOLBAR_COUNT - 1, gmToolbarIdx.value + 1); return }
+    if (e.code === 'ArrowLeft')  {
+      let next = gmToolbarIdx.value - 1
+      if (next === 2 && !hasAchievements.value) next--
+      gmToolbarIdx.value = Math.max(0, next)
+      return
+    }
+    if (e.code === 'ArrowRight') {
+      let next = gmToolbarIdx.value + 1
+      if (next === 2 && !hasAchievements.value) next++
+      gmToolbarIdx.value = Math.min(GM_TOOLBAR_COUNT - 1, next)
+      return
+    }
     if ((e.code === 'ArrowUp' || e.code === 'ArrowDown') && activePanel.value) {
       gmFocusArea.value = 'panel'; gmPanelIdx.value = 0; return
     }
@@ -653,6 +682,35 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
+          <!-- Achievements floating panel -->
+          <Transition name="gm-panel-slide">
+            <div v-if="achievementsOpen && session?.gameMeta?.achievements" class="gm-ach-float">
+              <div class="gm-ach-float-header">
+                <img src="/play/trophy.svg" width="18" height="18" alt="" />
+                <span>Achievements</span>
+                <button class="gm-ach-float-close" @click="achievementsOpen = false">✕</button>
+              </div>
+              <div class="gm-ach-float-body">
+                <div class="gm-ach-float-counts">
+                  <span class="gm-ach-float-earned">{{ session.gameMeta.achievements.earned }}</span>
+                  <span class="gm-ach-float-sep">/</span>
+                  <span class="gm-ach-float-total">{{ session.gameMeta.achievements.total }}</span>
+                  <span class="gm-ach-float-label">unlocked</span>
+                </div>
+                <div class="gm-ach-float-pts">{{ session.gameMeta.achievements.points }} pts earned</div>
+                <div class="gm-ach-bar-track gm-ach-float-bar">
+                  <div
+                    class="gm-ach-bar-fill"
+                    :style="{ width: `${Math.round((session.gameMeta.achievements.earned / Math.max(1, session.gameMeta.achievements.total)) * 100)}%` }"
+                  />
+                </div>
+                <div v-if="session.gameMeta.achievements.lastDate" class="gm-ach-float-last">
+                  Last: {{ fmtDate(session.gameMeta.achievements.lastDate) }}
+                </div>
+              </div>
+            </div>
+          </Transition>
+
           <!-- Bottom toolbar -->
           <div class="gm-toolbar">
             <div class="gm-toolbar-left">
@@ -672,21 +730,17 @@ onBeforeUnmount(() => {
                 :class="['gm-btn', gmFocusArea === 'toolbar' && gmToolbarIdx === 1 && 'gm-focused']"
                 title="Restart" @click="doRestart"
               >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="1 4 1 10 7 10"/>
-                  <path d="M3.51 15a9 9 0 1 0 .49-3.16"/>
-                </svg>
+                <img src="/play/reset.svg" width="17" height="17" alt="" />
                 <span>Restart</span>
               </button>
               <!-- Achievements (idx 2) -->
               <button
-                :class="['gm-btn', gmFocusArea === 'toolbar' && gmToolbarIdx === 2 && 'gm-focused']"
+                v-show="hasAchievements"
+                :class="['gm-btn', achievementsOpen && 'gm-btn--active', gmFocusArea === 'toolbar' && gmToolbarIdx === 2 && 'gm-focused']"
                 title="Achievements"
+                @click="achievementsOpen = !achievementsOpen; activePanel = null"
               >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="8" r="6"/>
-                  <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>
-                </svg>
+                <img src="/play/trophy.svg" width="17" height="17" alt="" />
               </button>
             </div>
 
@@ -1021,10 +1075,15 @@ onBeforeUnmount(() => {
   flex: 1; min-width: 0; padding-bottom: 8px;
 }
 .gm-game-title {
-  font-size: clamp(22px, 4vw, 40px);
+  font-family: 'FractulLocal', 'Fractul', sans-serif;
+  font-size: clamp(48px, 5vw, 56px);
   font-weight: 800; margin: 0 0 10px;
-  line-height: 1.12;
+  color: #fff;
+  line-height: 1.08;
   text-shadow: 0 2px 14px rgba(0,0,0,0.6);
+}
+@media (max-width: 600px) {
+  .gm-game-title { font-size: 48px; }
 }
 .gm-game-desc {
   font-size: 14px;
@@ -1189,4 +1248,44 @@ onBeforeUnmount(() => {
 }
 .gm-statusbar-hints { display: flex; gap: 14px; color: rgba(255,255,255,0.42); }
 .gm-hint-glyph      { font-size: 14px; color: rgba(255,255,255,0.68); }
+
+/* ── Achievements floating panel ──────────────────────────────────── */
+.gm-ach-float {
+  position: absolute;
+  left: 50%;
+  bottom: calc(56px + 32px); /* above toolbar */
+  transform: translateX(-50%);
+  width: min(380px, calc(100vw - 32px));
+  background: rgba(14, 14, 24, 0.94);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  overflow: hidden;
+  z-index: 10;
+}
+.gm-ach-float-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.9);
+}
+.gm-ach-float-header img { opacity: 0.85; }
+.gm-ach-float-close {
+  margin-left: auto; background: none; border: none; cursor: pointer;
+  color: rgba(255,255,255,0.5); font-size: 14px; padding: 2px 4px;
+  line-height: 1;
+}
+.gm-ach-float-close:hover { color: #fff; }
+.gm-ach-float-body { padding: 14px 16px 16px; }
+.gm-ach-float-counts {
+  display: flex; align-items: baseline; gap: 4px; margin-bottom: 4px;
+}
+.gm-ach-float-earned { font-size: 40px; font-weight: 800; color: #fff; line-height: 1; }
+.gm-ach-float-sep    { font-size: 24px; color: rgba(255,255,255,0.35); }
+.gm-ach-float-total  { font-size: 24px; font-weight: 600; color: rgba(255,255,255,0.55); }
+.gm-ach-float-label  { font-size: 13px; color: rgba(255,255,255,0.45); margin-left: 6px; }
+.gm-ach-float-pts    { font-size: 13px; color: rgba(255,255,255,0.55); margin-bottom: 10px; }
+.gm-ach-float-bar    { margin-top: 0 !important; height: 6px !important; border-radius: 3px !important; }
+.gm-ach-float-last   { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 8px; }
 </style>
