@@ -2483,21 +2483,78 @@ onBeforeUnmount(() => {
     transform: translateY(1px);
   }
 
-  /* D-pad bars — single graphite cross */
+  /* D-pad: cross shape, rounded arm tips, dark outline, active state */
+  #game .ejs_dpad_main {
+    /* Cross polygon — clips child shadows so they can't leak across arms */
+   
+    background: transparent !important;
+    /* Solid ~2px outline applied AFTER clip (traces cross edge) */
+    filter:
+  drop-shadow(0px 0.5px 0px rgba(0, 0, 0, 0.9))
+  drop-shadow(0px -0.5px 0px rgba(0, 0, 0, 0.9))
+  drop-shadow(0.5px 0px 0px rgba(0, 0, 0, 0.9))
+  drop-shadow(-0.5px 0px 0px rgba(0, 0, 0, 0.9)) !important;
+  }
+
+  /* Bars: fill the cross arms with rounded tips */
   #game .ejs_dpad_bar {
     background: #222426 !important;
+    border-radius: 7px !important;
   }
 
-  #game .ejs_dpad_main {
-    opacity: 1 !important;
+  /* Active: darken on press (EJS class + :active fallback) */
+  #game .b_dpad.ejs_virtualGamepad_button_down .ejs_dpad_bar,
+  #game .b_dpad:active .ejs_dpad_bar {
+    background: #0f1011 !important;
   }
 
-  /* Hide the small EJS direction arrows on the d-pad bars for a cleaner look */
-  #game .ejs_dpad_horizontal::before,
-  #game .ejs_dpad_horizontal::after,
+  /* Arrow tips: CSS triangles at each arm tip */
   #game .ejs_dpad_vertical::before,
+  #game .ejs_dpad_vertical::after,
+  #game .ejs_dpad_horizontal::before,
+  #game .ejs_dpad_horizontal::after {
+    display: block !important;
+    content: '' !important;
+    position: absolute !important;
+    width: 0 !important;
+    height: 0 !important;
+    border: 5px solid transparent !important;
+  }
+
+  /* ↑ Up */
+  #game .ejs_dpad_vertical::before {
+    top: 5px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    border-bottom: 7px solid rgba(255,255,255,0.55) !important;
+    border-top-width: 0 !important;
+  }
+
+  /* ↓ Down */
   #game .ejs_dpad_vertical::after {
-    display: none !important;
+    bottom: 5px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    border-top: 7px solid rgba(255,255,255,0.55) !important;
+    border-bottom-width: 0 !important;
+  }
+
+  /* ← Left */
+  #game .ejs_dpad_horizontal::before {
+    left: 5px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    border-right: 7px solid rgba(255,255,255,0.55) !important;
+    border-left-width: 0 !important;
+  }
+
+  /* → Right */
+  #game .ejs_dpad_horizontal::after {
+    right: 5px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    border-left: 7px solid rgba(255,255,255,0.55) !important;
+    border-right-width: 0 !important;
   }
 
   /* Slightly larger touch targets in portrait */
