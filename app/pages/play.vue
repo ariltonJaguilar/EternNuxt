@@ -2844,6 +2844,334 @@ width: 160px !important;
 </style>
 
 <style>
+/* ════════════════════════════════════════════════════════════════════
+   LANDSCAPE MODE — Virtual gamepad layout
+   
+   Game screen centered with controls on left and right sides.
+   Based on the portrait layout but adapted for horizontal orientation.
+   ════════════════════════════════════════════════════════════════════ */
+@media (orientation: landscape) and (max-height: 900px) {
+
+  /* ── Two-tone surface on the host (#game IS .ejs_parent) ─────────── */
+  #game,
+  #game.ejs_parent {
+    background:
+      #343639;
+    --ejs-background-color: #2a2d31 !important;
+  }
+
+  /* ── Re-frame the canvas wrapper as a centered screen ──── */
+  #game>.ejs_canvas_parent,
+  #game .ejs_canvas_parent {
+    position: fixed !important;
+    left: 50% !important;
+    transform: translate(-50%) !important;
+    border: 10px solid black;
+
+    /* Size the game screen to fit in center with room for controls on sides */
+    width: auto !important;
+    height: 91vh !important;
+    aspect-ratio: 4 / 3 !important;
+    max-width: 55vw !important;
+    border-radius: 0px 0px 16px 16px !important;
+    overflow: hidden !important;
+    background: #000 !important;
+  }
+
+  /* Canvas keeps its upstream geometry (fills its wrapper, contain'd). */
+  #game .ejs_canvas {
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    background: #000 !important;
+    object-fit: contain !important;
+    image-rendering: pixelated;
+    -ms-interpolation-mode: nearest-neighbor;
+  }
+
+  /* ── Virtual gamepad container: transparent so #game gradient shows through ─── */
+  #game .ejs_virtualGamepad_parent {
+    background: transparent !important;
+    z-index: 2;
+  }
+
+  /* ── Virtual buttons: graphite ──────────────────────────────────── */
+  #game .ejs_virtualGamepad_button {
+    background-color: #222426 !important;
+    border: 1px solid rgba(0, 0, 0, 0.45) !important;
+    color: rgb(255 255 255 / 25%) !important;
+    font-weight: 700;
+    transition: transform 0.05s ease, background-color 0.08s ease;
+  }
+
+  #game .ejs_virtualGamepad_button_down,
+  #game .ejs_virtualGamepad_button:active {
+    background-color: #1a1b1d !important;
+    transform: translateY(1px);
+  }
+
+  /* ── Position control panels on sides ── */
+  #game .ejs_virtualGamepad_left {
+    position: fixed !important;
+    left: 2vw !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 160px !important;
+    height: 160px !important;
+    overflow: visible !important;
+  }
+
+  #game .ejs_virtualGamepad_right {
+    position: fixed !important;
+    right: 2vw !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 160px !important;
+    height: 160px !important;
+    overflow: visible !important;
+  }
+
+  /* ── D-pad: cross shape with rounded arms ── */
+  #game .ejs_dpad_main {
+    background: transparent !important;
+    filter:
+      drop-shadow(0px  1px 0px rgba(0,0,0,0.45))
+      drop-shadow(0px -1px 0px rgba(0,0,0,0.45))
+      drop-shadow( 1px 0px 0px rgba(0,0,0,0.45))
+      drop-shadow(-1px 0px 0px rgba(0,0,0,0.45)) !important;
+  }
+
+  #game .ejs_dpad_bar {
+    background: #222426 !important;
+    border-radius: 7px !important;
+  }
+
+  #game .b_dpad.ejs_virtualGamepad_button_down .ejs_dpad_bar,
+  #game .b_dpad:active .ejs_dpad_bar {
+    background: #0f1011 !important;
+  }
+
+  /* Arrow tips on D-pad */
+  #game .ejs_dpad_vertical::before,
+  #game .ejs_dpad_vertical::after,
+  #game .ejs_dpad_horizontal::before,
+  #game .ejs_dpad_horizontal::after {
+    display: block !important;
+    content: '' !important;
+    position: absolute !important;
+    width: 0 !important;
+    height: 0 !important;
+    border: 5px solid transparent !important;
+  }
+
+  /* ↑ Up */
+  #game .ejs_dpad_vertical::before {
+    top: 5px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    border-bottom: 7px solid rgba(255,255,255,0.55) !important;
+    border-top-width: 0 !important;
+  }
+
+  /* ↓ Down */
+  #game .ejs_dpad_vertical::after {
+    bottom: 5px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    border-top: 7px solid rgba(255,255,255,0.55) !important;
+    border-bottom-width: 0 !important;
+  }
+
+  /* ← Left */
+  #game .ejs_dpad_horizontal::before {
+    left: 5px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    border-right: 7px solid rgba(255,255,255,0.55) !important;
+    border-left-width: 0 !important;
+  }
+
+  /* → Right */
+  #game .ejs_dpad_horizontal::after {
+    right: 5px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    border-left: 7px solid rgba(255,255,255,0.55) !important;
+    border-right-width: 0 !important;
+  }
+
+  /* ── Shoulder buttons at top ── */
+  #game .ejs_virtualGamepad_top {
+    position: fixed !important;
+    top: 1vh !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: auto !important;
+    display: flex !important;
+    gap: 20px !important;
+  }
+
+  /* GBA-style shoulder buttons */
+  #game .b_l {
+    width: 180px !important;
+    height: 42px !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    border-radius: 0px 12px 50px 0px !important;
+    font-size: 28px !important;
+    line-height: 40px !important;
+  }
+
+  #game .b_r {
+    width: 180px !important;
+    height: 42px !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    border-radius: 12px 0px 0px 50px !important;
+    font-size: 28px !important;
+    line-height: 40px !important;
+  }
+
+  /* ── Bottom buttons (Select, Start, Speed) ── */
+  #game .ejs_virtualGamepad_bottom {
+    position: fixed !important;
+    bottom: 2vh !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    display: flex !important;
+    gap: 12px !important;
+  }
+
+  #game .ejs_virtualGamepad_bottom .ejs_virtualGamepad_button {
+    border-radius: 10px !important;
+    height: 24px !important;
+    line-height: 24px !important;
+    font-size: 0 !important;
+    width: 60px !important;
+    background-color: #1f2124 !important;
+  }
+
+  #game .ejs_virtualGamepad_bottom .ejs_virtualGamepad_button[data-label]::after {
+    content: attr(data-label);
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.35);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* ── N64 specific layout (landscape) ─────────────────────────────── */
+  .ejs_virtualGamepad_button.cs_n64.b_cr {
+    left: 95px !important;
+    top: -10px !important;
+  }
+  .ejs_virtualGamepad_button.cs_n64.b_cd {
+    left: 50px !important;
+    top: 40px !important;
+  }
+  .ejs_virtualGamepad_button.cs_n64.b_cu {
+    left: 50px !important;
+    top: -60px !important;
+  }
+  .ejs_virtualGamepad_button.cs_n64.b_cl {
+    left: 5px !important;
+    top: -10px !important;
+  }
+
+  .ejs_virtualGamepad_button.cs_n64.b_l {
+    width: 180px !important;
+    height: 45px !important;
+    border-radius: 0px 12px 35px 0px !important;
+  }
+  .ejs_virtualGamepad_button.cs_n64.b_r {
+    width: 180px !important;
+    height: 45px !important;
+    border-radius: 12px 0px 0px 35px !important;
+  }
+  .ejs_virtualGamepad_button.cs_n64.b_z {
+    width: 140px !important;
+    height: 45px !important;
+    border-radius: 0px 0px 35px 0px !important;
+    left: 0px !important;
+    top: -25px !important;
+  }
+
+  .cs_n64.b_dpad > div.ejs_dpad_main {
+    width: 85% !important;
+    height: 85% !important;
+    top: -65px !important;
+    left: 15px !important;
+  }
+
+  /* N64 joystick styling */
+  #nipple_0_0 > div.back {
+    background: #666666 !important;
+  }
+  #nipple_0_0 > div.front {
+    background: #000000 !important;
+  }
+
+  /* ── PS1 shoulder buttons (landscape) ─────────────────────────────── */
+  /* L2 / R2: top row (outer buttons) */
+  #game .b_l2 {
+    width: 180px !important;
+    height: 42px !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    border-radius: 0px 12px 50px 0px !important;
+    font-size: 16px !important;
+    line-height: 40px !important;
+  }
+
+  /* L1: second row (inner buttons) */
+  #game .b_l1 {
+    width: 160px !important;
+    height: 42px !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    border-radius: 0px 10px 35px 0px !important;
+    font-size: 16px !important;
+    line-height: 38px !important;
+  }
+
+  /* R1: mirror of L1 */
+  #game .b_r1 {
+    width: 160px !important;
+    height: 42px !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    border-radius: 10px 0px 0px 35px !important;
+    font-size: 16px !important;
+    line-height: 38px !important;
+  }
+
+  /* R2: mirror of L2 */
+  #game .b_r2 {
+    width: 180px !important;
+    height: 42px !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    border-radius: 12px 0px 0px 50px !important;
+    font-size: 16px !important;
+    line-height: 40px !important;
+  }
+
+  /* Hide custom overlays on landscape orientation */
+  [id="custom-game-overlay"] {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+</style>
+
+<style>
 @media (min-width: 744px) {
 
   /* Hide custom overlays on wider screens */
