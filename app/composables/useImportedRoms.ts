@@ -12,10 +12,27 @@
  * native <input type="file"> fallback on web.
  */
 
+import { ref, readonly }                                 from 'vue'
 import { FilePicker }                                    from '@capawesome/capacitor-file-picker'
 import { Filesystem as _capFilesystem, Directory as _capDirectory } from '@capacitor/filesystem'
 
 const MANIFEST_KEY = 'etern:imported-roms'
+
+// ── Module-level reactive manifest (shared across all composable instances) ───
+// Using a module-level ref means all components share the same reactive state.
+// Any call to writeManifest() updates this ref and triggers computed re-evaluation.
+const _manifestRef = ref<ImportedRomManifest>({})
+
+function _initManifest() {
+  if (typeof window !== 'undefined') {
+    try { _manifestRef.value = JSON.parse(localStorage.getItem(MANIFEST_KEY) ?? '{}') as ImportedRomManifest }
+    catch { _manifestRef.value = {} }
+  }
+}
+if (typeof window !== 'undefined') _initManifest()
+
+/** Reactive read-only view of the persisted manifest. Use as a computed dependency. */
+export const importedRomsManifest = readonly(_manifestRef)
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -48,6 +65,7 @@ function readManifest(): ImportedRomManifest {
 function writeManifest(data: ImportedRomManifest): void {
   if (typeof window === 'undefined') return
   localStorage.setItem(MANIFEST_KEY, JSON.stringify(data))
+  _manifestRef.value = { ...data }  // trigger Vue reactivity
 }
 
 // ── Base64 ↔ Blob helpers ─────────────────────────────────────────────────────

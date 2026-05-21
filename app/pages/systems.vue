@@ -3,7 +3,7 @@ import { useRouter }       from 'vue-router'
 import { useRomScanner }   from '~/composables/useRomScanner'
 import { useFavorites }    from '~/composables/useFavorites'
 import { useGameScraper }  from '~/composables/useGameScraper'
-import { useImportedRoms } from '~/composables/useImportedRoms'
+import { useImportedRoms, importedRomsManifest } from '~/composables/useImportedRoms'
 
 const router      = useRouter()
 const scanner     = useRomScanner()
@@ -18,9 +18,9 @@ const scannedResults = computed(() =>
 
 /** Merge scan results with imported ROM counts. */
 const results = computed(() => {
-  const manifest = Object.fromEntries(
-    Object.entries(JSON.parse(localStorage.getItem('etern:imported-roms') ?? '{}')),
-  ) as Record<string, string[]>
+  // importedRomsManifest is a reactive ref — Vue will re-run this computed
+  // whenever importFiles() writes new data, without manual localStorage reads.
+  const manifest = importedRomsManifest.value as Record<string, string[]>
 
   const merged = [...scannedResults.value]
   for (const [sysId, names] of Object.entries(manifest)) {
@@ -147,13 +147,8 @@ async function pickRomsForSystem(sys: { id: string; name: string; extensions: st
     if (count > 0) {
       // Invalidate the detail cache so the list refreshes on next expand
       delete detailMap.value[sys.id]
-      // Force results refresh
-      const manifest = JSON.parse(localStorage.getItem('etern:imported-roms') ?? '{}') as Record<string, string[]>
-      const existing = scannedResults.value.find(r => r.systemId === sys.id)
-      if (!existing) {
-        // Trigger reactivity: manifest is read inside computed, but we need a nudge.
-        // The composable result will update on next computed evaluation.
-      }
+      // importedRomsManifest reactive ref is updated inside importFiles(),
+      // so the results computed re-evaluates automatically — no extra nudge needed.
       closeAddModal()
     }
   } finally {
