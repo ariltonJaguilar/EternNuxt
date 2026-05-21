@@ -13,10 +13,11 @@
 <body>
   <p>Redirecting to app…</p>
   <script>
-    // Relay page: forwards Google OAuth callback to the Etern Android app.
+    // Relay page: forwards Google OAuth callback to the Etern Android & iOS app.
     // Hosted on any static HTTPS URL (Netlify, Vercel, GitHub Pages, etc.)
     // Google redirects here after auth; this page redirects to the custom
-    // scheme com.etern.app://auth/google which Android routes to the app.
+    // scheme com.etern.app://auth/google which Android (intent filter) and
+    // iOS (CFBundleURLTypes) route back to the app.
     var p = new URLSearchParams(window.location.search);
     var target = 'com.etern.app://auth/google?' + p.toString();
     window.location.replace(target);

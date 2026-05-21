@@ -1,0 +1,29 @@
+{
+    "system": {
+        "id": "all",
+        "name": "All Systems",
+        "short_name": "All",
+        "details": {
+            "manufacturer": "Internal",
+            "release_date": "2024-01-01",
+            "description": {
+                "enEN": "Collection of all traditional emulation games."
+            },
+            "generation": null,
+            "type": "collection"
+        },
+        "ids": {
+            "screenscraper": null,
+            "retroachievements": null
+        },
+        "folders": [
+            "all"
+        ],
+        "colors": [
+            "#FAFAFA",
+            "#B0BEC5"
+        ],
+        "extensions": []
+    },
+    "emulators": []
+}

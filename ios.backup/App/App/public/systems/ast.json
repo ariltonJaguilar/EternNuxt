@@ -1,0 +1,84 @@
+{
+    "system": {
+        "id": "ast",
+        "name": "Atari ST",
+        "short_name": "AST",
+        "details": {
+            "manufacturer": "Atari",
+            "release_date": "1985",
+            "description": {
+                "enEN": "Atari ST is a home computer released in 1985."
+            },
+            "generation": null,
+            "type": "computer"
+        },
+        "ids": {
+            "screenscraper": 42,
+            "retroachievements": null
+        },
+        "folders": [
+            "ast",
+            "atarist",
+            "Atari ST"
+        ],
+        "colors": [
+            "#BDBDBD",
+            "#546E7A"
+        ],
+        "extensions": [
+            "dim",
+            "ipf",
+            "m3u",
+            "msa",
+            "st",
+            "stx",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 hatari",
+            "unique_id": "ast.atarist.ra64.hatari",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO hatari  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 hatari",
+            "unique_id": "ast.atarist.ra32.hatari",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO hatari  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch hatari",
+            "default": true,
+            "unique_id": "ast.atarist.ra.hatari",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO hatari  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L hatari_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L hatari_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L hatari_libretro.dylib \"{file.path}\""
+                }
+            }
+        }
+    ]
+}

@@ -3,8 +3,7 @@
 	"appName": "Etern",
 	"webDir": ".output/public",
 	"server": {
-		"androidScheme": "https",
-		"iosScheme": "https"
+		"androidScheme": "https"
 	},
 	"plugins": {
 		"CapacitorHttp": {

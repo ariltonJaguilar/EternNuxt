@@ -1,0 +1,119 @@
+{
+    "system": {
+        "id": "ard",
+        "name": "Arduboy",
+        "short_name": "ARD",
+        "details": {
+            "manufacturer": "Kevin Bates",
+            "release_date": "2014-01-01",
+            "description": {
+                "enEN": "The Arduboy is a handheld game console based on the Arduino hardware platform."
+            },
+            "generation": null,
+            "type": "handheld"
+        },
+        "ids": {
+            "screenscraper": 263,
+            "retroachievements": 71
+        },
+        "folders": [
+            "ard",
+            "arduboy"
+        ],
+        "colors": [
+            "#424242",
+            "#FAFAFA"
+        ],
+        "extensions": [
+            "hex",
+            "arduboy"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch Arduous",
+            "unique_id": "ard.ra.arduous",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"arduous\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L arduous_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L arduous_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L arduous_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Ardens",
+            "default": true,
+            "unique_id": "ard.ra.ardens",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"ardens\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L ardens_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L ardens_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L ardens_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Arduous",
+            "unique_id": "ard.ra64.arduous",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"arduous\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Ardens",
+            "unique_id": "ard.ra64.ardens",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"ardens\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Arduous",
+            "unique_id": "ard.ra32.arduous",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"arduous\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Ardens",
+            "unique_id": "ard.ra32.ardens",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"ardens\""
+                }
+            }
+        }
+    ]
+}

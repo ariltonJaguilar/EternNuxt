@@ -1,0 +1,90 @@
+{
+    "system": {
+        "id": "naomigd",
+        "name": "Sega Naomi GD-ROM",
+        "short_name": "Naomi GD",
+        "details": {
+            "manufacturer": "Sega",
+            "release_date": "1998-01-01",
+            "description": {
+                "enEN": "The NAOMI GD-ROM is an arcade system board developed by Sega, based on the Dreamcast architecture."
+            },
+            "generation": 6,
+            "type": "arcade"
+        },
+        "ids": {
+            "screenscraper": 227,
+            "retroachievements": 27
+        },
+        "folders": [
+            "naomigd",
+            "Sega Naomi GD-ROM"
+        ],
+        "colors": [
+            "#78909C",
+            "#CFD8DC"
+        ],
+        "extensions": [
+            "zip",
+            "7z",
+            "lst",
+            "dat",
+            "chd"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "Standalone Flycast",
+            "unique_id": "naomigd.com.flycast.emulator",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.flycast.emulator/com.flycast.emulator.MainActivity -a android.intent.action.VIEW -d \"{file.uri}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Flycast",
+            "unique_id": "naomigd.ra64.flycast",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"flycast\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Flycast",
+            "unique_id": "naomigd.ra32.flycast",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"flycast\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Flycast",
+            "default": true,
+            "unique_id": "naomigd.ra.flycast",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"flycast\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L flycast_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L flycast_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L flycast_libretro.dylib \"{file.path}\""
+                }
+            }
+        }
+    ]
+}
