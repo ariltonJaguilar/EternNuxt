@@ -2675,36 +2675,36 @@ onBeforeUnmount(() => {
     border-right-width: 0 !important;
   }
   /* ── N64  ─────────────────────────────── */
-  #game .b_cr {
+  .ejs_virtualGamepad_button.cs_n64.b_cr {
     left: 85px!important;
     top: -5px!important;
   }
-  #game .b_cd {
+  .ejs_virtualGamepad_button.cs_n64.b_cd {
     left: 45px!important;
     top: 35px!important;
   }
-    #game .b_cd {
+    .ejs_virtualGamepad_button.cs_n64.b_cu {
     left: 45px!important;
     top: -45px!important;
   }
-      #game .b_cl {
+      .ejs_virtualGamepad_button.cs_n64.b_cl {
     left: 5px!important;
-    top: 5px!important;
+    top: -5px!important;
   }
 
-        #game .b_l {
+        .ejs_virtualGamepad_button.cs_n64.b_l {
 width: 160px !important;
     height: 40px !important;
     border-radius: 0px 10px 30px 0px !important;
     top: -60px !important;
   }
-        #game .b_r {
+        .ejs_virtualGamepad_button.cs_n64.b_r {
       width: 160px !important;
     height: 40px !important;
     border-radius: 10px 0px 0px 30px !important;
     top: -60px !important;
   }
-        #game .b_z {
+        .ejs_virtualGamepad_button.cs_n64.b_z {
    width: 120px !important;
     height: 40px !important;
     border-radius: 0px 0px 30px 0px !important;
@@ -2770,9 +2770,7 @@ width: 160px !important;
 
   /* L / R shoulder buttons (top group) — pill-shaped */
   #game .ejs_virtualGamepad_top .ejs_virtualGamepad_button {
-    border-radius: 14px !important;
-    width: 70px !important;
-    height: 32px !important;
+   
     line-height: 32px !important;
     font-size: 14px !important;
   }
