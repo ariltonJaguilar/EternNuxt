@@ -16,6 +16,20 @@ export default defineNuxtPlugin(async () => {
   } else if (window.matchMedia('(pointer: coarse)').matches) {
     document.documentElement.classList.add('cap-native')
   }
+  // On iOS, disable the HTML5 Fullscreen API entirely.
+  // When any element calls requestFullscreen(), WebKit shows a native banner:
+  // "capacitor://localhost is in fullscreen — swipe down to exit"
+  // Replacing the API with a no-op prevents this banner from ever appearing,
+  // since the app is already running fullscreen via the native Capacitor wrapper.
+  if (Capacitor.getPlatform() === 'ios') {
+    const noop = () => Promise.resolve()
+    try { Element.prototype.requestFullscreen = noop } catch { /* */ }
+    try { HTMLElement.prototype.requestFullscreen = noop } catch { /* */ }
+    try { document.exitFullscreen = noop } catch { /* */ }
+    try { Object.defineProperty(document, 'fullscreenEnabled', { get: () => false, configurable: true }) } catch { /* */ }
+    try { Object.defineProperty(document, 'fullscreenElement', { get: () => null, configurable: true }) } catch { /* */ }
+  }
+
   // Hide the OS status bar on both Android and iOS so the app runs fullscreen.
   if (Capacitor.isNativePlatform()) {
     try {
