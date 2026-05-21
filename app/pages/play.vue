@@ -1425,17 +1425,17 @@ onBeforeUnmount(() => {
 /* ── Floating menu button ─────────────────────────────────────────── */
 .play-menu-fab {
   position: fixed;
-  top: 14px;
-  right: 14px;
+  bottom: 10px;
+  left: 10px;
   z-index: 9500;
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(12, 12, 18, 0.72);
+  border: 1px solid r;
+  background: #222426;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.35);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -2485,7 +2485,7 @@ onBeforeUnmount(() => {
 
   /* D-pad bars — single graphite cross */
   #game .ejs_dpad_bar {
-    background: #2b2e31 !important;
+    background: #222426 !important;
   }
 
   #game .ejs_dpad_main {
