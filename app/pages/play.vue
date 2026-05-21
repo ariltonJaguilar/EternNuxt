@@ -785,27 +785,46 @@ async function startEmulator(s: PlaySession) {
     ]
   }
 
-  // Arcade / FBNeo / MAME — "arcade" and "mame" scheme keys have no dedicated
-  // virtual gamepad layout in EJS (falls to generic else which uses a zone, not
-  // a D-pad).  Provide a proper D-pad + 6-button arcade layout.
-  const arcadeCores = ['fbneo', 'fbalpha2012_cps1', 'fbalpha2012_cps2', 'mame2003_plus', 'mame2003']
-  if (arcadeCores.includes(s.core)) {
+  // Neo Geo — 4-button horizontal layout (A B C D) + 8-way joystick
+  if (s.systemId === 'neogeo') {
     w.EJS_VirtualGamepadSettings = [
-      // Right panel: 3-button top row (Y X Z) + 3-button bottom row (B A C)
-      { type: 'button', text: 'Y', id: 'y', location: 'right', left:  0, top:  0, bold: true, input_value: 9  },
-      { type: 'button', text: 'X', id: 'x', location: 'right', left: 40, top:  0, bold: true, input_value: 1  },
-      { type: 'button', text: 'Z', id: 'z', location: 'right', left: 81, top:  0, bold: true, input_value: 11 },
-      { type: 'button', text: 'B', id: 'b', location: 'right', left:  0, top: 70, bold: true, input_value: 0  },
-      { type: 'button', text: 'A', id: 'a', location: 'right', left: 40, top: 70, bold: true, input_value: 8  },
-      { type: 'button', text: 'C', id: 'c', location: 'right', left: 81, top: 70, bold: true, input_value: 10 },
-      // D-pad
-      { type: 'dpad', id: 'dpad', location: 'left', left: '50%', top: '50%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+      // Right panel: 4 buttons in horizontal line (A B C D)
+      { type: 'button', text: 'A', id: 'a', location: 'right', left:  0, top: 35, bold: true, input_value: 8  },
+      { type: 'button', text: 'B', id: 'b', location: 'right', left: 40, top: 35, bold: true, input_value: 0  },
+      { type: 'button', text: 'C', id: 'c', location: 'right', left: 81, top: 35, bold: true, input_value: 10 },
+      { type: 'button', text: 'D', id: 'd', location: 'right', left: 122, top: 35, bold: true, input_value: 1 },
+      // 8-way arcade joystick (digital, not analog — zone with joystickInput:false allows diagonals)
+      { type: 'zone', id: 'joystick', location: 'left', left: '50%', top: '50%', joystickInput: false, inputValues: [4, 5, 6, 7] },
       // Center: Coin (=Select), Start
       { type: 'button', text: 'Coin',  id: 'coin',  location: 'center', left:  -5, fontSize: 15, block: true, input_value: 2 },
       { type: 'button', text: 'Start', id: 'start', location: 'center', left:  60, fontSize: 15, block: true, input_value: 3 },
       { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 },
       { type: 'button', text: 'Slow', id: 'speed_slow', location: 'center', left:  95, top: 50, fontSize: 15, block: true, input_value: 29 },
     ]
+  }
+  // Arcade / FBNeo / MAME — "arcade" and "mame" scheme keys have no dedicated
+  // virtual gamepad layout in EJS (falls to generic else which uses a zone, not
+  // a D-pad).  Provide a proper D-pad + 6-button arcade layout (Street Fighter style).
+  else {
+    const arcadeCores = ['fbneo', 'fbalpha2012_cps1', 'fbalpha2012_cps2', 'mame2003_plus', 'mame2003']
+    if (arcadeCores.includes(s.core)) {
+      w.EJS_VirtualGamepadSettings = [
+        // Right panel: 3-button top row (Y X Z) + 3-button bottom row (B A C)
+        { type: 'button', text: 'Y', id: 'y', location: 'right', left:  0, top:  0, bold: true, input_value: 9  },
+        { type: 'button', text: 'X', id: 'x', location: 'right', left: 40, top:  0, bold: true, input_value: 1  },
+        { type: 'button', text: 'Z', id: 'z', location: 'right', left: 81, top:  0, bold: true, input_value: 11 },
+        { type: 'button', text: 'B', id: 'b', location: 'right', left:  0, top: 70, bold: true, input_value: 0  },
+        { type: 'button', text: 'A', id: 'a', location: 'right', left: 40, top: 70, bold: true, input_value: 8  },
+        { type: 'button', text: 'C', id: 'c', location: 'right', left: 81, top: 70, bold: true, input_value: 10 },
+        // D-pad
+        { type: 'dpad', id: 'dpad', location: 'left', left: '50%', top: '50%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+        // Center: Coin (=Select), Start
+        { type: 'button', text: 'Coin',  id: 'coin',  location: 'center', left:  -5, fontSize: 15, block: true, input_value: 2 },
+        { type: 'button', text: 'Start', id: 'start', location: 'center', left:  60, fontSize: 15, block: true, input_value: 3 },
+        { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 },
+        { type: 'button', text: 'Slow', id: 'speed_slow', location: 'center', left:  95, top: 50, fontSize: 15, block: true, input_value: 29 },
+      ]
+    }
   }
 
   // EJS detects mobile via `navigator.maxTouchPoints > 0` and `'ontouchstart' in window`.
@@ -3144,6 +3163,39 @@ left: -120px!important;
     top: 5px!important;
   }
 
+  /* ── NES (landscape) ─────────────────────────────── */
+
+  .ejs_virtualGamepad_button.cs_nes.b_start{
+    top:-50px!important;
+  }
+   .ejs_virtualGamepad_button.cs_nes.b_select{
+    top:-50px!important;
+  }
+  /* ── SNES (landscape) ─────────────────────────────── */
+
+  .ejs_virtualGamepad_button.cs_snes.b_speed_fast{
+        left: -200px!important;
+    top: 5px!important;
+  }
+    .ejs_virtualGamepad_button.cs_snes.b_speed_slow{
+      left: -130px!important;
+    top: 5px!important;
+  }
+
+    /* ── Genesis (landscape) ─────────────────────────────── */
+
+  .ejs_virtualGamepad_button.cs_segaMD.b_speed_fast{
+        left: -200px!important;
+    top: 5px!important;
+  }
+    .ejs_virtualGamepad_button.cs_segaMD.b_speed_slow{
+      left: -130px!important;
+    top: 5px!important;
+    
+  }
+  .ejs_virtualGamepad_right:has(.cs_segaMD) {
+   margin-right: -15px !important;
+}
   /* ── PS1 shoulder buttons (landscape) ─────────────────────────────── */
   /* L2 / R2: top row (outer buttons) */
   #game .b_l2 {
@@ -3210,18 +3262,16 @@ left: -120px!important;
 </style>
 
 <style>
-@media (min-width: 744px) {
-
-  /* Hide custom overlays on wider screens */
+@media (hover: hover) and (pointer: fine) {
+  /* Hide custom overlays on desktop (mouse devices) */
   #custom-game-overlay,
   #custom-game-overlay-logo {
     display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;
   }
-}
-
-@media (hover: hover) and (pointer: fine) {
+  
+  /* Desktop: canvas fills the #game container naturally */
   /* Desktop: canvas fills the #game container naturally */
   #game>.ejs_canvas_parent,
   #game .ejs_canvas_parent {
