@@ -1,0 +1,138 @@
+{
+    "system": {
+        "id": "cpc",
+        "name": "Amstrad CPC",
+        "short_name": "CPC",
+        "details": {
+            "manufacturer": "Amstrad",
+            "release_date": "1984-06-21",
+            "description": {
+                "enEN": "The Amstrad CPC is a series of 8-bit home computers produced by Amstrad between 1984 and 1990."
+            },
+            "generation": null,
+            "type": "computer"
+        },
+        "ids": {
+            "screenscraper": 65,
+            "retroachievements": 37
+        },
+        "folders": [
+            "cpc",
+            "amstradcpc",
+            "Amstrad CPC"
+        ],
+        "colors": [
+            "#42A5F5",
+            "#FFF176"
+        ],
+        "extensions": [
+            "dsk",
+            "kcr",
+            "sna",
+            "cdt",
+            "cpr",
+            "m3u",
+            "tap",
+            "voc",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 CrocoDS",
+            "unique_id": "cpc.ra64.crocods",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"crocods\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Caprice32",
+            "unique_id": "cpc.ra64.cap32",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"cap32\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 CrocoDS",
+            "unique_id": "cpc.ra32.crocods",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"crocods\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Caprice32",
+            "unique_id": "cpc.ra32.cap32",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"cap32\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch CrocoDS",
+            "unique_id": "cpc.ra.crocods",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"crocods\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L crocods_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L crocods_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L crocods_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Caprice32",
+            "default": true,
+            "unique_id": "cpc.ra.cap32",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"cap32\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L cap32_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L cap32_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L cap32_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "cpc.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

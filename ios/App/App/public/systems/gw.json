@@ -1,0 +1,111 @@
+{
+    "system": {
+        "id": "gw",
+        "name": "Game & Watch",
+        "short_name": "G&W",
+        "details": {
+            "manufacturer": "Nintendo",
+            "release_date": "1980-04-28",
+            "description": {
+                "enEN": "The Game & Watch is a series of handheld electronic games developed and manufactured by Nintendo from 1980 to 1991. Each game features a single LCD screen with a simple graphic overlay, and the device is played by pressing buttons to control the character on the screen."
+            },
+            "generation": 4,
+            "type": "handheld"
+        },
+        "ids": {
+            "screenscraper": 52,
+            "retroachievements": null
+        },
+        "folders": [
+            "gw",
+            "gameandwatch",
+            "Game & Watch"
+        ],
+        "colors": [
+            "#BDBDBD",
+            "#757575"
+        ],
+        "extensions": [
+            "mgw",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 GW",
+            "unique_id": "gw.ra64.gw",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO gw  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 MAME/MESS",
+            "unique_id": "gw.ra64.mamemess",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mamemess  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 GW",
+            "unique_id": "gw.ra32.gw",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO gw  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch GW",
+            "default": true,
+            "unique_id": "gw.ra.gw",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO gw  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L gw_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L gw_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L gw_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch MAME/MESS",
+            "unique_id": "gw.ra.mamemess",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mamemess  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mamemess_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mamemess_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L mamemess_libretro.dylib \"{file.path}\""
+                }
+            }
+        }
+    ]
+}

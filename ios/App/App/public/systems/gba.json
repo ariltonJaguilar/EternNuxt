@@ -1,0 +1,397 @@
+{
+    "system": {
+        "id": "gba",
+        "name": "Game Boy Advance",
+        "short_name": "GBA",
+        "details": {
+            "manufacturer": "Nintendo",
+            "release_date": "2001-03-21",
+            "description": {
+                "enEN": "The Game Boy Advance (GBA) is a 32-bit handheld game console developed, manufactured and marketed by Nintendo as the successor to the Game Boy Color."
+            },
+            "generation": 6,
+            "type": "handheld"
+        },
+        "ids": {
+            "screenscraper": 12,
+            "retroachievements": 5
+        },
+        "folders": [
+            "gba",
+            "Game Boy Advance",
+            "Nintendo Game Boy Advance"
+        ],
+        "colors": [
+            "#5e35b1",
+            "#9ccc65"
+        ],
+        "extensions": [
+            "agb",
+            "bin",
+            "cgb",
+            "dmg",
+            "gb",
+            "gba",
+            "gbc",
+            "gbz",
+            "sgb",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "Standalone Pizza Boy GBA Basic",
+            "unique_id": "gba.it.dbtecno.pizzaboygba",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n it.dbtecno.pizzaboygba/it.dbtecno.pizzaboygba.MainActivity -e rom_uri {file.path} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone Pizza Boy GBA Pro",
+            "unique_id": "gba.it.dbtecno.pizzaboygbapro",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n it.dbtecno.pizzaboygbapro/it.dbtecno.pizzaboygbapro.MainActivity -e rom_uri {file.uri} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone SkyEmu",
+            "unique_id": "gba.com.sky.SkyEmu",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.sky.SkyEmu/.EnhancedNativeActivity -a android.intent.action.VIEW -d {file.uri} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone GBA.emu",
+            "unique_id": "gba.com.explusalpha.GbaEmu",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.explusalpha.GbaEmu/com.imagine.BaseActivity -a android.intent.action.VIEW -d {file.uri} -t application/zip --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone GBA Emulator",
+            "unique_id": "gba.com.fastemulator.gbafree",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.fastemulator.gbafree/com.fastemulator.gba.EmulatorActivity -a android.intent.action.VIEW -d {file.path} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone GBA Emulator (Paid)",
+            "unique_id": "gba.com.fastemulator.gba",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.fastemulator.gba/.EmulatorActivity -a android.intent.action.VIEW -d {file.uri} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone Linkboy",
+            "unique_id": "gba.com.pixelrespawn.linkboy",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.pixelrespawn.linkboy/.EmulatorActivity -a android.intent.action.VIEW -d {file.uri} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 VBA Next",
+            "unique_id": "gba.ra64.vba_next",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"vba_next\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 VBA-M",
+            "unique_id": "gba.ra64.vbam",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"vbam\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 mGBA",
+            "unique_id": "gba.ra64.mgba",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mgba\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Beetle GBA",
+            "unique_id": "gba.ra64.mednafen_gba",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_gba\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Meteor",
+            "unique_id": "gba.ra64.meteor",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"meteor\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 gpSP",
+            "unique_id": "gba.ra64.gpsp",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"gpsp\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 VBA Next",
+            "unique_id": "gba.ra32.vba_next",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"vba_next\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 VBA-M",
+            "unique_id": "gba.ra32.vbam",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"vbam\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 mGBA",
+            "unique_id": "gba.ra32.mgba",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mgba\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Beetle GBA",
+            "unique_id": "gba.ra32.mednafen_gba",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_gba\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Meteor",
+            "unique_id": "gba.ra32.meteor",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"meteor\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 gpSP",
+            "unique_id": "gba.ra32.gpsp",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"gpsp\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch VBA Next",
+            "unique_id": "gba.ra.vba_next",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"vba_next\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L vba_next_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L vba_next_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L vba_next_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch VBA-M",
+            "unique_id": "gba.ra.vbam",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"vbam\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L vbam_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L vbam_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L vbam_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch mGBA",
+            "default": true,
+            "unique_id": "gba.ra.mgba",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mgba\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mgba_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mgba_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L mgba_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Beetle GBA",
+            "unique_id": "gba.ra.mednafen_gba",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_gba\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mednafen_gba_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mednafen_gba_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L mednafen_gba_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch gpsp",
+            "unique_id": "gba.ra.gpsp",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"gpsp\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L gpsp_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L gpsp_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L gpsp_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Meteor",
+            "unique_id": "gba.ra.meteor",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"meteor\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L meteor_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L meteor_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L meteor_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "gba.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        },
+        {
+            "name": "Delta",
+            "unique_id": "gba.ios.delta",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        },
+        {
+            "name": "Provenance",
+            "unique_id": "gba.ios.provenance",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

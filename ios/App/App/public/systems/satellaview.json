@@ -1,0 +1,436 @@
+{
+    "system": {
+        "id": "satellaview",
+        "name": "Nintendo Satellaview",
+        "short_name": "SV",
+        "details": {
+            "manufacturer": "Nintendo",
+            "release_date": "1995-07-01",
+            "description": {
+                "enEN": "The Nintendo Satellaview (\u30b5\u30c6\u30e9\u30d3\u30e5\u30fc, Satellaby\u016b) is a satellite data broadcasting peripheral for the Super Famicom video game console, developed jointly by Nintendo and St.GIGA. It was released in Japan on July 1, 1995."
+            },
+            "generation": 4,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 107,
+            "retroachievements": null
+        },
+        "folders": [
+            "satellaview",
+            "Nintendo Satellaview"
+        ],
+        "colors": [
+            "#90CAF9",
+            "#E1F5FE"
+        ],
+        "extensions": [
+            "bml",
+            "bs",
+            "bsx",
+            "dx2",
+            "fig",
+            "gb",
+            "gbc",
+            "gd3",
+            "gd7",
+            "rom",
+            "sfc",
+            "smc",
+            "st",
+            "swc",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "Standalone Snes9xPlus",
+            "unique_id": "satellaview.com.explusalpha.Snes9xPlus",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.explusalpha.Snes9xPlus/com.imagine.BaseActivity   -a android.intent.action.VIEW   -d {file.uri}   -t application/zip"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 snes9x",
+            "unique_id": "satellaview.ra64.snes9x",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Beetle Supafaust",
+            "unique_id": "satellaview.ra64.mednafen_supafaust",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mednafen_supafaust  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Beetle SNES",
+            "unique_id": "satellaview.ra64.mednafen_snes",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mednafen_snes  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Snes9x 2002",
+            "unique_id": "satellaview.ra64.snes9x2002",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x2002  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Snes9x 2005 Plus",
+            "unique_id": "satellaview.ra64.snes9x2005_plus",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x2005_plus  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Snes9x 2005",
+            "unique_id": "satellaview.ra64.snes9x2005",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x2005  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Snes9x 2010",
+            "unique_id": "satellaview.ra64.snes9x2010",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x2010  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Bsnes",
+            "unique_id": "satellaview.ra64.bsnes",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO bsnes  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Mesen-S",
+            "unique_id": "satellaview.ra64.mesen-s",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mesen-s  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Snes9x",
+            "unique_id": "satellaview.ra32.snes9x",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Beetle Supepafaust",
+            "unique_id": "satellaview.ra32.mednafen_supafaust",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mednafen_supafaust  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Beetle SNES",
+            "unique_id": "satellaview.ra32.mednafen_snes",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mednafen_snes  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Snes9x 2002",
+            "unique_id": "satellaview.ra32.snes9x2002",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x2002  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Snes9x 2005 Plus",
+            "unique_id": "satellaview.ra32.snes9x2005_plus",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x2005_plus  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Snes9x 2005",
+            "unique_id": "satellaview.ra32.snes9x2005",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x2005  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Snes9x 2010",
+            "unique_id": "satellaview.ra32.snes9x2010",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x2010  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Bsnes",
+            "unique_id": "satellaview.ra32.bsnes",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO bsnes  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Mesen-S",
+            "unique_id": "satellaview.ra32.mesen-s",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mesen-s  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch Snes9x",
+            "unique_id": "satellaview.ra.snes9x",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L snes9x_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L snes9x_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L snes9x_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Beetle Supafaust",
+            "unique_id": "satellaview.ra.mednafen_supafaust",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mednafen_supafaust  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mednafen_supafaust_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mednafen_supafaust_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mednafen_supafaust_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Beetle SNES",
+            "unique_id": "satellaview.ra.mednafen_snes",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mednafen_snes  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mednafen_snes_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mednafen_snes_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mednafen_snes_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Snes9x 2002",
+            "unique_id": "satellaview.ra.snes9x2002",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x2002  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L snes9x2002_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L snes9x2002_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L snes9x2002_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Snes9x 2005 Plus",
+            "unique_id": "satellaview.ra.snes9x2005_plus",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x2005_plus  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L snes9x2005_plus_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L snes9x2005_plus_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L snes9x2005_plus_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Snes9x 2005",
+            "unique_id": "satellaview.ra.snes9x2005",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x2005  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L snes9x2005_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L snes9x2005_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L snes9x2005_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Snes9x 2010",
+            "unique_id": "satellaview.ra.snes9x2010",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO snes9x2010  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L snes9x2010_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L snes9x2010_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L snes9x2010_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Bsnes",
+            "unique_id": "satellaview.ra.bsnes",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO bsnes  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L bsnes_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L bsnes_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L bsnes_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Mesen-S",
+            "unique_id": "satellaview.ra.mesen-s",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mesen-s  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mesen-s_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mesen-s_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mesen-s_libretro.dylib \"{file.path}\""
+                }
+            }
+        }
+    ]
+}

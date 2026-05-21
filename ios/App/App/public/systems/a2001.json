@@ -1,0 +1,101 @@
+{
+    "system": {
+        "id": "a2001",
+        "name": "Emerson Arcadia 2001",
+        "short_name": "A2001",
+        "details": {
+            "manufacturer": "Emerson Radio Corp.",
+            "release_date": "1982-01-01",
+            "description": {
+                "enEN": "The Emerson Arcadia 2001 is a second-generation 8-bit home video game console released by Emerson Radio in 1982. It was technically superior to the Atari 2600 but was discontinued shortly after the launch of the ColecoVision and Atari 5200."
+            },
+            "generation": 2,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 94,
+            "retroachievements": 73
+        },
+        "folders": [
+            "a2001",
+            "arcadia",
+            "Emerson Arcadia 2001",
+            "Arcadia 2001"
+        ],
+        "colors": [
+            "#BDBDBD",
+            "#90A4AE"
+        ],
+        "extensions": [
+            "bin",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch MAME/MESS",
+            "default": true,
+            "unique_id": "a2001.ra.mess",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mamemess\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mamemess_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mamemess_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L mamemess_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 MAME/MESS",
+            "unique_id": "a2001.ra64.mess",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mamemess\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 MAME/MESS",
+            "unique_id": "a2001.ra32.mess",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mamemess\""
+                }
+            }
+        },
+        {
+            "name": "Standalone DroidArcadia",
+            "unique_id": "a2001.droidarcadia",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.amigan.droidarcadia/.MainActivity -a android.intent.action.VIEW -d \"{file.uri}\" -t application/zip --activity-clear-task --activity-clear-top"
+                }
+            }
+        },
+        {
+            "name": "StandaloneWinArcadia",
+            "unique_id": "a2001.winarcadia",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "windows": {
+                    "executable": "WinArcadia.exe",
+                    "args": "\"{file.path}\""
+                }
+            }
+        }
+    ]
+}

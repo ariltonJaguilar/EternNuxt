@@ -1,0 +1,89 @@
+{
+    "system": {
+        "id": "pcfx",
+        "name": "NEC PC-FX",
+        "short_name": "PC-FX",
+        "details": {
+            "manufacturer": "NEC",
+            "release_date": "1994-12-23",
+            "description": {
+                "enEN": "The PC-FX is a home video game console released in Japan by NEC Home Electronics."
+            },
+            "generation": 5,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 72,
+            "retroachievements": null
+        },
+        "folders": [
+            "pcfx",
+            "NEC PC-FX"
+        ],
+        "colors": [
+            "#F5F5F5",
+            "#42A5F5"
+        ],
+        "extensions": [
+            "cue",
+            "ccd",
+            "toc",
+            "chd"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 Beetle PC-FX",
+            "unique_id": "pcfx.ra64.mednafen_pcfx",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_pcfx\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Beetle PC-FX",
+            "unique_id": "pcfx.ra32.mednafen_pcfx",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_pcfx\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Beetle PC-FX",
+            "default": true,
+            "unique_id": "pcfx.ra.mednafen_pcfx",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_pcfx\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mednafen_pcfx_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mednafen_pcfx_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L mednafen_pcfx_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "pcfx.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

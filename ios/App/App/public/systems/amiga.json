@@ -1,0 +1,148 @@
+{
+    "system": {
+        "id": "amiga",
+        "name": "Commodore Amiga",
+        "short_name": "Amiga",
+        "details": {
+            "manufacturer": "Commodore",
+            "release_date": "1985",
+            "description": {
+                "enEN": "Commodore Amiga is a home computer released in 1985."
+            },
+            "generation": null,
+            "type": "computer"
+        },
+        "ids": {
+            "screenscraper": 64,
+            "retroachievements": null
+        },
+        "folders": [
+            "amiga",
+            "Commodore Amiga"
+        ],
+        "colors": [
+            "#E57373",
+            "#64B5F6"
+        ],
+        "extensions": [
+            "7z",
+            "adf",
+            "adz",
+            "ccd",
+            "chd",
+            "cue",
+            "dms",
+            "fdi",
+            "hdf",
+            "hdz",
+            "info",
+            "ipf",
+            "iso",
+            "lha",
+            "m3u",
+            "mds",
+            "nrg",
+            "rp9",
+            "slave",
+            "uae",
+            "zip"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 puae",
+            "unique_id": "amiga.ra64.puae",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO puae  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 puae2021",
+            "unique_id": "amiga.ra64.puae2021",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO puae2021  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 puae",
+            "unique_id": "amiga.ra32.puae",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO puae  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 puae2021",
+            "unique_id": "amiga.ra32.puae2021",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO puae2021  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch puae",
+            "default": true,
+            "unique_id": "amiga.ra.puae",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO puae  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L puae_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L puae_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L puae_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch puae2021",
+            "unique_id": "amiga.ra.puae2021",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO puae2021  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L puae2021_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L puae2021_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L puae2021_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "amiga.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

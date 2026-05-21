@@ -102,8 +102,14 @@ npm run android:open    # opens Android Studio
 npm run build
 npx cap add ios
 
-npm run ios:build       # builds web + syncs
-npm run ios:open        # opens Xcode
+# After making changes to web code, update the native iOS project:
+npx cap sync ios      # copies web assets, updates plugins and runs Pod install
+# (faster when only web assets changed)
+npx cap copy ios      # copy web assets only
+
+# Open the native project in Xcode:
+npx cap open ios
+# Then build/run from Xcode (simulator or device)
 ```
 
 ### Desktop (Windows EXE / macOS APP / Linux package)

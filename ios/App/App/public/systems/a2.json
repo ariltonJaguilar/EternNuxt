@@ -1,0 +1,126 @@
+{
+    "system": {
+        "id": "a2",
+        "name": "Apple II",
+        "short_name": "A2",
+        "details": {
+            "manufacturer": "Apple Computer, Inc.",
+            "release_date": "1977-04-01",
+            "description": {
+                "enEN": "Influential home computer that helped establish the personal computer market with color graphics and expansion slots."
+            },
+            "generation": null,
+            "type": "computer"
+        },
+        "ids": {
+            "screenscraper": 86,
+            "retroachievements": 38
+        },
+        "folders": [
+            "a2",
+            "apple2",
+            "appleii",
+            "Apple II"
+        ],
+        "colors": [
+            "#F5F5F5",
+            "#EF5350"
+        ],
+        "extensions": [
+            "dsk",
+            "do",
+            "po",
+            "woz",
+            "nib",
+            "2mg",
+            "2img",
+            "iie",
+            "hdv",
+            "yaml",
+            "m3u",
+            "cmd",
+            "bin",
+            "zip",
+            "apl",
+            "gz"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch AppleWin",
+            "default": true,
+            "unique_id": "a2.ra.applewin",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"applewin\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L applewin_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L applewin_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L applewin_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch MAME/MESS",
+            "unique_id": "a2.ra.mess",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mamemess\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mamemess_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mamemess_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L mamemess_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 MAME/MESS",
+            "unique_id": "a2.ra64.mess",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mamemess\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 MAME/MESS",
+            "unique_id": "a2.ra32.mess",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mamemess\""
+                }
+            }
+        },
+        {
+            "name": "Standalone RAppleWin",
+            "unique_id": "a2.rapplewin",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "windows": {
+                    "executable": "RAppleWin.exe",
+                    "args": "\"{file.path}\""
+                }
+            }
+        }
+    ]
+}

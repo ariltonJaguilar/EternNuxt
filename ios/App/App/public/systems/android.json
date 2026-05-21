@@ -1,0 +1,29 @@
+{
+    "system": {
+        "id": "android",
+        "name": "Android",
+        "short_name": "Android",
+        "details": {
+            "manufacturer": "Google",
+            "release_date": "2008-09-23",
+            "description": {
+                "enEN": "Android is a mobile operating system based on a modified version of the Linux kernel and other open source software, designed primarily for touchscreen mobile devices such as smartphones and tablets."
+            },
+            "generation": null,
+            "type": "computer"
+        },
+        "ids": {
+            "screenscraper": null,
+            "retroachievements": null
+        },
+        "folders": [
+            "android"
+        ],
+        "colors": [
+            "#C5E1A5",
+            "#455A64"
+        ],
+        "extensions": []
+    },
+    "emulators": []
+}

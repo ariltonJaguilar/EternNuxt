@@ -1,0 +1,81 @@
+{
+    "system": {
+        "id": "chf",
+        "name": "Fairchild Channel F",
+        "short_name": "CHF",
+        "details": {
+            "manufacturer": "Fairchild Semiconductor",
+            "release_date": "1976-11-01",
+            "description": {
+                "enEN": "The Fairchild Channel F is the first programmable ROM cartridge-based video game console, and the first console to use a microprocessor."
+            },
+            "generation": 2,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 80,
+            "retroachievements": 57
+        },
+        "folders": [
+            "chf",
+            "channelf",
+            "FAIRCHILD",
+            "Fairchild Channel F"
+        ],
+        "colors": [
+            "#F5F5F5",
+            "#EF5350"
+        ],
+        "extensions": [
+            "chf",
+            "bin",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 FreeChaF",
+            "unique_id": "chf.ra64.freechaf",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"freechaf\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 FreeChaF",
+            "unique_id": "chf.ra32.freechaf",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"freechaf\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch FreeChaF",
+            "default": true,
+            "unique_id": "chf.ra.freechaf",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"freechaf\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L freechaf_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L freechaf_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L freechaf_libretro.dylib \"{file.path}\""
+                }
+            }
+        }
+    ]
+}
