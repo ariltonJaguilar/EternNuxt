@@ -2408,7 +2408,7 @@ onBeforeUnmount(() => {
 
   /* CONTROLES PERSONALIZADOS GBA. */
 
-.ejs_virtualGamepad_button.cs_gba.b_l {
+.b_l {
   width: 160px !important;
   height: 40px !important;
   left: -10px !important;
@@ -2420,7 +2420,7 @@ onBeforeUnmount(() => {
   line-height: 31px !important;
 }
 
-.ejs_virtualGamepad_button.cs_gba.b_r {
+.b_r {
   width: 160px !important;
   height: 40px !important;
   right: -10px !important;
