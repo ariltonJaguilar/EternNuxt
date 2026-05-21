@@ -16,10 +16,8 @@ export default defineNuxtPlugin(async () => {
   } else if (window.matchMedia('(pointer: coarse)').matches) {
     document.documentElement.classList.add('cap-native')
   }
-  // Status bar hiding is handled natively in MainActivity.java via
-  // onWindowFocusChanged + WindowInsetsControllerCompat, which correctly
-  // re-hides the bar after the notification shade is dismissed.
-  if (Capacitor.getPlatform() === 'android') {
+  // Hide the OS status bar on both Android and iOS so the app runs fullscreen.
+  if (Capacitor.isNativePlatform()) {
     try {
       const { StatusBar } = await import('@capacitor/status-bar')
       await StatusBar.hide()

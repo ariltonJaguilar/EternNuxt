@@ -6,6 +6,18 @@ export default defineNuxtConfig({
   // SPA mode — no SSR, works with Capacitor file:// and Tauri custom protocol
   ssr: false,
 
+  // Disable pinch-to-zoom on mobile (Capacitor Android/iOS)
+  app: {
+    head: {
+      meta: [
+        {
+          name: 'viewport',
+          content: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no',
+        },
+      ],
+    },
+  },
+
   // Required to allow ssr:false + nuxt dev to work correctly with Nuxt 4.4.x
   // (vite-builder resolveServerEntry needs the Environment API config populated)
   experimental: {

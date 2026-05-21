@@ -154,7 +154,25 @@ export async function restoreHandle(key: string): Promise<FileSystemDirectoryHan
  */
 export async function pickFolder(): Promise<PickedFolder | null> {
   if (typeof window === 'undefined') return null
-  if (isIOS()) return null
+
+  // ── iOS Capacitor: native document/folder picker via Files app ─────────────
+  // showDirectoryPicker is not supported on iOS Safari/WebView.
+  // @capawesome/capacitor-file-picker wraps UIDocumentPickerViewController
+  // and supports pickDirectory() on iOS.
+  if (isIOS() && isCapacitor()) {
+    try {
+      const result = await FilePicker.pickDirectory()
+      if (!result?.path) return null
+      const uri  = result.path
+      const name = uri.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? 'ROMs'
+      return { path: uri, name, platform: 'capacitor' }
+    } catch (e) {
+      if ((e as { message?: string }).message?.includes('cancel') ||
+          (e as Error).name === 'AbortError') return null
+      console.error('[useFilePicker] iOS pickDirectory error:', e)
+      return null
+    }
+  }
 
   // ── Tauri desktop: real OS dialog → real absolute path ─────────────────────
   if (isTauri()) {    try {
