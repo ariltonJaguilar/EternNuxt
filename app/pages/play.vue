@@ -2447,7 +2447,7 @@ onBeforeUnmount(() => {
 }
 
 /* ── Portrait mobile: hide toolbar button text, keep icons only ──── */
-@media (orientation: portrait) and (max-width: 600px) {
+@media (orientation: portrait) and (max-width: 600px) and (hover: none) and (pointer: coarse) {
   .gm-toolbar .gm-btn span {
     display: none;
   }
@@ -2507,7 +2507,7 @@ onBeforeUnmount(() => {
      Does NOT touch the in-game overlay (.gm-*).
      ════════════════════════════════════════════════════════════════════ -->
 <style>
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 900px) and (hover: none) and (pointer: coarse) {
 
   /* ── Two-tone surface on the host (#game IS .ejs_parent) ─────────── */
   #game,
@@ -2857,7 +2857,7 @@ width: 160px !important;
    Game screen centered with controls on left and right sides.
    Based on the portrait layout but adapted for horizontal orientation.
    ════════════════════════════════════════════════════════════════════ */
-@media (orientation: landscape) and (max-height: 900px) {
+@media (orientation: landscape) and (max-height: 900px) and (hover: none) and (pointer: coarse) {
 
   /* ── Two-tone surface on the host (#game IS .ejs_parent) ─────────── */
   #game,
@@ -3215,7 +3215,40 @@ left: -120px!important;
   /* Hide custom overlays on wider screens */
   #custom-game-overlay,
   #custom-game-overlay-logo {
-    
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Desktop: canvas fills the #game container naturally */
+  #game>.ejs_canvas_parent,
+  #game .ejs_canvas_parent {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    aspect-ratio: unset !important;
+    max-width: unset !important;
+    max-height: unset !important;
+    border-radius: 0 !important;
+    border: none !important;
+    transform: none !important;
+    left: unset !important;
+    top: unset !important;
+    bottom: unset !important;
+    overflow: hidden !important;
+    background: #000 !important;
+  }
+
+  #game .ejs_canvas {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    background: #000 !important;
   }
 }
 </style>
