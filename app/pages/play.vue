@@ -2447,7 +2447,7 @@ onBeforeUnmount(() => {
   width: 160px !important;
   height: 40px !important;
   left: -10px !important;
-  top: -53px !important;
+  top: -11.3vh !important;
   font-weight: bold !important;
   text-align: center !important;
   border-radius: 0px 10px 50px 0px !important;
@@ -2459,7 +2459,7 @@ onBeforeUnmount(() => {
   width: 160px !important;
   height: 40px !important;
   right: -10px !important;
-  top: -53px !important;
+  top: -11.3vh !important;
   font-weight: bold !important;
   text-align: center !important;
   border-radius: 10px 0px 0px 50px !important;
