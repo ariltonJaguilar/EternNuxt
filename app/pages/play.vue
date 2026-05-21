@@ -2466,7 +2466,8 @@ onBeforeUnmount(() => {
 }
 
 /* ── Portrait mobile: hide toolbar button text, keep icons only ──── */
-@media (orientation: portrait) and (max-width: 600px) and (hover: none) and (pointer: coarse) {
+:root.cap-native {
+@media (orientation: portrait) and (max-width: 600px) {
   .gm-toolbar .gm-btn span {
     display: none;
   }
@@ -2491,6 +2492,7 @@ onBeforeUnmount(() => {
     z-index: 2;
   }
 }
+} /* end :root.cap-native */
 </style>
 
 <!-- ════════════════════════════════════════════════════════════════════
@@ -2526,7 +2528,8 @@ onBeforeUnmount(() => {
      Does NOT touch the in-game overlay (.gm-*).
      ════════════════════════════════════════════════════════════════════ -->
 <style>
-@media (orientation: portrait) and (max-width: 900px) and (hover: none) and (pointer: coarse) {
+:root.cap-native {
+@media (orientation: portrait) and (max-width: 900px) {
 
   /* ── Two-tone surface on the host (#game IS .ejs_parent) ─────────── */
   #game,
@@ -2867,6 +2870,7 @@ width: 160px !important;
     pointer-events: none;
   }
 }
+} /* end :root.cap-native */
 </style>
 
 <style>
@@ -2876,7 +2880,8 @@ width: 160px !important;
    Game screen centered with controls on left and right sides.
    Based on the portrait layout but adapted for horizontal orientation.
    ════════════════════════════════════════════════════════════════════ */
-@media (orientation: landscape) and (max-height: 900px) and (hover: none) and (pointer: coarse) {
+:root.cap-native {
+@media (orientation: landscape) and (max-height: 900px) {
 
   /* ── Two-tone surface on the host (#game IS .ejs_parent) ─────────── */
   #game,
@@ -3259,6 +3264,7 @@ left: -120px!important;
     pointer-events: none !important;
   }
 }
+} /* end :root.cap-native */
 </style>
 
 <style>

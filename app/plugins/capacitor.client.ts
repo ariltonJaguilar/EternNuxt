@@ -7,6 +7,15 @@ import { defineNuxtPlugin } from '#app'
 import { Capacitor } from '@capacitor/core'
 
 export default defineNuxtPlugin(async () => {
+  // Stamp platform on <html> so CSS can reliably target native vs web.
+  // • Real native (Android/iOS): Capacitor.isNativePlatform() is 100% accurate.
+  // • Chrome DevTools mobile simulator: matchMedia('pointer: coarse') is true.
+  // Both cases get cap-native so the same CSS rules apply in both environments.
+  if (Capacitor.isNativePlatform()) {
+    document.documentElement.classList.add('cap-native', `cap-${Capacitor.getPlatform()}`)
+  } else if (window.matchMedia('(pointer: coarse)').matches) {
+    document.documentElement.classList.add('cap-native')
+  }
   // Status bar hiding is handled natively in MainActivity.java via
   // onWindowFocusChanged + WindowInsetsControllerCompat, which correctly
   // re-hides the bar after the notification shade is dismissed.
