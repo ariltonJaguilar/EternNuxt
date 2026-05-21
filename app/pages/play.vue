@@ -1144,24 +1144,9 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="play-page">
-      <div id="custom-game-overlay" style="
-    position: fixed;
-    top: 55vh;
-    left: 0;
-    width: 100%;
-    height: 2px;
-    background-color: #000;
-    z-index: 10;
-  "></div>
+      <div id="custom-game-overlay" class="custom-overlay-bar"></div>
 
-  <img id="custom-game-overlay" src="/etern-logotype.png" alt="logo" style="
-    position: fixed;
-    left: 50%;
-    top: 51.5vh;
-    height: 16px;
-    transform: translateX(-50%);
-    z-index: 10;
-  " />
+  <img id="custom-game-overlay-logo" src="/etern-logotype.png" alt="logo" class="custom-overlay-logo" />
     <!-- EmulatorJS attaches its UI here. -->
 <div id="game" class="play-host">
 
@@ -1912,6 +1897,7 @@ onBeforeUnmount(() => {
   max-height: 88px;
   overflow: hidden;
   display: -webkit-box;
+  line-clamp: 4;
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   text-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
@@ -2416,6 +2402,7 @@ onBeforeUnmount(() => {
   color: rgba(255, 255, 255, 0.52);
   line-height: 1.4;
   display: -webkit-box;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
@@ -2530,6 +2517,26 @@ onBeforeUnmount(() => {
         #141517 0% 55%,
         #343639 55% 100%) !important;
     --ejs-background-color: #2a2d31 !important;
+  }
+
+  /* Custom overlay (logo + bar) for mobile portrait */
+  #custom-game-overlay {
+    position: fixed !important;
+    top: 55vh !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 2px !important;
+    background-color: #000 !important;
+    z-index: 10 !important;
+  }
+
+  #custom-game-overlay-logo {
+    position: fixed !important;
+    left: 50% !important;
+    top: 51.5vh !important;
+    height: 16px !important;
+    transform: translateX(-50%) !important;
+    z-index: 10 !important;
   }
 
   /* ── Re-frame the canvas wrapper as a rounded screen at the top ──── */
@@ -3014,21 +3021,23 @@ width: 160px !important;
 
   /* GBA-style shoulder buttons */
   #game .b_l {
+    left: -18px!important;
     width: 180px !important;
     height: 42px !important;
     font-weight: bold !important;
     text-align: center !important;
-    border-radius: 0px 12px 50px 0px !important;
+    border-radius: 0px 50px 50px 0px !important;
     font-size: 28px !important;
     line-height: 40px !important;
   }
 
   #game .b_r {
+  right: -18px!important;
     width: 180px !important;
     height: 42px !important;
     font-weight: bold !important;
     text-align: center !important;
-    border-radius: 12px 0px 0px 50px !important;
+    border-radius: 50px 0px 0px 50px !important;
     font-size: 28px !important;
     line-height: 40px !important;
   }
@@ -3036,9 +3045,9 @@ width: 160px !important;
   /* ── Bottom buttons (Select, Start, Speed) ── */
   #game .ejs_virtualGamepad_bottom {
     position: fixed !important;
-    bottom: 2vh !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
+    bottom: 20vh !important;
+    left: auto !important;
+    right: 35px!important;
     display: flex !important;
     gap: 12px !important;
   }
@@ -3064,6 +3073,13 @@ width: 160px !important;
     color: rgba(255, 255, 255, 0.35);
     white-space: nowrap;
     pointer-events: none;
+  }
+
+  .ejs_virtualGamepad_button.cs_gba.b_speed_fast{
+left: -6px!important;
+  }
+    .ejs_virtualGamepad_button.cs_gba.b_speed_slow{
+left: 59px!important;
   }
 
   /* ── N64 specific layout (landscape) ─────────────────────────────── */
@@ -3162,10 +3178,21 @@ width: 160px !important;
     line-height: 40px !important;
   }
 
-  /* Hide custom overlays on landscape orientation */
-  [id="custom-game-overlay"] {
+  /* Custom overlay: show logo at bottom in mobile landscape; hide bar */
+  #custom-game-overlay {
     display: none !important;
     visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  #custom-game-overlay-logo {
+    position: fixed !important;
+    bottom: 2vh !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    height: 18px !important;
+    z-index: 10 !important;
+    display: block !important;
+    visibility: visible !important;
     pointer-events: none !important;
   }
 }
@@ -3175,13 +3202,14 @@ width: 160px !important;
 @media (min-width: 744px) {
 
   /* Hide custom overlays on wider screens */
-  [id="custom-game-overlay"] {
-    display: none !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
+  #custom-game-overlay,
+  #custom-game-overlay-logo {
+    
   }
 }
+</style>
 
+<style>
 /* ── PS1 face buttons: brighter symbols, readable in both orientations ── */
 #game .b_triangle { color: rgba(180, 230, 210, 0.80) !important; font-size: 22px !important; }
 #game .b_square   { color: rgba(210, 190, 230, 0.80) !important; font-size: 22px !important; }
