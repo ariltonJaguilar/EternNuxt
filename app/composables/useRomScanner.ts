@@ -15,6 +15,7 @@
  */
 
 import { loadHandle, restoreHandle, contentUriToFilePath } from './useFilePicker'
+import { useImportedRoms } from './useImportedRoms'
 import { useGoogleDrive } from './useGoogleDrive'
 import { useUserSettings } from './useUserSettings'
 import { useAppToast } from './useAppToast'
@@ -919,11 +920,22 @@ export function useRomScanner() {
 
       // Deduplicate by name
       const seen = new Set<string>()
-      return out.filter(o => {
+      const deduped = out.filter(o => {
         if (seen.has(o.name)) return false
         seen.add(o.name)
         return true
       })
+
+      // Add individually imported ROMs (from Documents/ROMs/<systemId>/)
+      const importedRoms = useImportedRoms()
+      for (const name of importedRoms.getRoms(systemId)) {
+        if (!seen.has(name)) {
+          deduped.push({ name, source: 'local' })
+          seen.add(name)
+        }
+      }
+
+      return deduped
     },
   }
 }

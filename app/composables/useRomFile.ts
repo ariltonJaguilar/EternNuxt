@@ -20,6 +20,7 @@ import { readFile as _tauriReadFile, exists as _tauriExists } from '@tauri-apps/
 import { Filesystem as _capFilesystem, Directory as _capDirectory } from '@capacitor/filesystem'
 import { contentUriToFilePath } from './useFilePicker'
 import { storageReadFile, storageListDirectory } from './useStoragePlugin'
+import { readImportedRomBlob, importedRomExists } from './useImportedRoms'
 
 export interface RomLoadProgress {
   loaded: number
@@ -146,6 +147,10 @@ export function useRomFile() {
   ): Promise<Blob | null> {
     const folder = settings.romsFolder.value
 
+    // 0. Check imported ROMs (files copied into Documents/ROMs/<systemId>/).
+    const importedBlob = await readImportedRomBlob(systemId, romName)
+    if (importedBlob) return importedBlob
+
     // 1. Try local source (Tauri readFile or FSA handle).
     let blob: Blob | null = null
     if (folder?.platform === 'tauri') {
@@ -172,6 +177,9 @@ export function useRomFile() {
    * available, and the file is definitively absent.
    */
   async function checkRomExists(systemId: string, romName: string): Promise<boolean> {
+    // Imported ROMs are always considered present (stored in app sandbox)
+    if (await importedRomExists(systemId, romName)) return true
+
     const folder = settings.romsFolder.value
     if (!folder || folder.platform === 'drive') return true   // Drive or unconfigured → assume present
 

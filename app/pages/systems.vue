@@ -1,18 +1,46 @@
 <script setup lang="ts">
-import { useRouter }     from 'vue-router'
-import { useRomScanner } from '~/composables/useRomScanner'
-import { useFavorites }  from '~/composables/useFavorites'
-import { useGameScraper } from '~/composables/useGameScraper'
+import { useRouter }       from 'vue-router'
+import { useRomScanner }   from '~/composables/useRomScanner'
+import { useFavorites }    from '~/composables/useFavorites'
+import { useGameScraper }  from '~/composables/useGameScraper'
+import { useImportedRoms } from '~/composables/useImportedRoms'
 
-const router  = useRouter()
-const scanner = useRomScanner()
-const scraper = useGameScraper()
+const router      = useRouter()
+const scanner     = useRomScanner()
+const scraper     = useGameScraper()
+const importedRoms = useImportedRoms()
 
-// Use live results if a scan happened this session, otherwise load from cache
+// ── Scan results merged with imported ROMs ────────────────────────────────────
 const cached  = scanner.loadCached()
-const results = computed(() =>
+const scannedResults = computed(() =>
   scanner.results.value.length > 0 ? scanner.results.value : (cached?.results ?? []),
 )
+
+/** Merge scan results with imported ROM counts. */
+const results = computed(() => {
+  const manifest = Object.fromEntries(
+    Object.entries(JSON.parse(localStorage.getItem('etern:imported-roms') ?? '{}')),
+  ) as Record<string, string[]>
+
+  const merged = [...scannedResults.value]
+  for (const [sysId, names] of Object.entries(manifest)) {
+    if (!names.length) continue
+    const existing = merged.find(r => r.systemId === sysId)
+    if (existing) {
+      // already present from scan — do not double-count, imported are included in getSystemGames
+    } else {
+      // system only known via imports — add a virtual entry
+      merged.push({
+        systemId:   sysId,
+        systemName: sysId.toUpperCase(),
+        romCount:   names.length,
+        source:     'local',
+      })
+    }
+  }
+  return merged
+})
+
 const scannedAt = computed(() =>
   scanner.results.value.length > 0
     ? null
@@ -57,6 +85,82 @@ function openDetail(systemId: string, systemName: string, romName: string) {
 async function scrapeGame(systemId: string, romName: string) {
   await scraper.scrapeGame(systemId, romName)
 }
+
+// ── Add ROMs modal ────────────────────────────────────────────────────────────
+
+const showAddModal   = ref(false)
+const systemSearch   = ref('')
+const systemsList    = ref<Array<{ id: string; name: string; extensions: string[] }>>([])
+const isLoadingSys   = ref(false)
+const isImporting    = ref(false)
+const importingId    = ref<string | null>(null)
+
+/** Load system list from /systems/index.json + individual defs. */
+async function loadSystemsList() {
+  if (systemsList.value.length > 0) return
+  isLoadingSys.value = true
+  try {
+    const res = await fetch('/systems/index.json')
+    if (!res.ok) return
+    const ids = await res.json() as string[]
+    const defs = await Promise.all(
+      ids.map(async id => {
+        try {
+          const r = await fetch(`/systems/${id}.json`)
+          if (!r.ok) return null
+          const d = await r.json() as { system: { id: string; name: string; extensions: string[] } }
+          return { id: d.system.id, name: d.system.name, extensions: d.system.extensions ?? [] }
+        } catch { return null }
+      }),
+    )
+    systemsList.value = defs.filter((d): d is { id: string; name: string; extensions: string[] } => d !== null)
+      .sort((a, b) => a.name.localeCompare(b.name))
+  } finally {
+    isLoadingSys.value = false
+  }
+}
+
+const filteredSystems = computed(() => {
+  const q = systemSearch.value.trim().toLowerCase()
+  if (!q) return systemsList.value
+  return systemsList.value.filter(s =>
+    s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q),
+  )
+})
+
+function openAddModal() {
+  showAddModal.value = true
+  void loadSystemsList()
+}
+
+function closeAddModal() {
+  showAddModal.value = false
+  systemSearch.value = ''
+}
+
+async function pickRomsForSystem(sys: { id: string; name: string; extensions: string[] }) {
+  if (isImporting.value) return
+  isImporting.value = true
+  importingId.value = sys.id
+  try {
+    const count = await importedRoms.importFiles(sys.id, sys.extensions)
+    if (count > 0) {
+      // Invalidate the detail cache so the list refreshes on next expand
+      delete detailMap.value[sys.id]
+      // Force results refresh
+      const manifest = JSON.parse(localStorage.getItem('etern:imported-roms') ?? '{}') as Record<string, string[]>
+      const existing = scannedResults.value.find(r => r.systemId === sys.id)
+      if (!existing) {
+        // Trigger reactivity: manifest is read inside computed, but we need a nudge.
+        // The composable result will update on next computed evaluation.
+      }
+      closeAddModal()
+    }
+  } finally {
+    isImporting.value = false
+    importingId.value = null
+  }
+}
 </script>
 
 <template>
@@ -65,7 +169,14 @@ async function scrapeGame(systemId: string, romName: string) {
 
       <!-- Header -->
       <div class="systems-header">
-        <h1 class="app-page-title">{{ $t('systems.title') }}</h1>
+        <div class="systems-header-row">
+          <h1 class="app-page-title">{{ $t('systems.title') }}</h1>
+          <button class="systems-add-btn" @click="openAddModal" :aria-label="$t('systems.addRoms')">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
         <div v-if="totalSystems > 0" class="systems-stats">
           <span class="systems-stat-badge">{{ totalSystems }} {{ $t('systems.systemLabel', totalSystems) }}</span>
           <span class="systems-stat-badge">{{ totalRoms }} {{ $t('systems.gameLabel', totalRoms) }}</span>
@@ -85,6 +196,12 @@ async function scrapeGame(systemId: string, romName: string) {
         </svg>
         <p class="systems-empty-text">{{ $t('systems.emptyTitle') }}</p>
         <p class="systems-empty-sub">{{ $t('systems.emptySub') }}</p>
+        <button class="systems-add-cta" @click="openAddModal">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          {{ $t('systems.addRoms') }}
+        </button>
       </div>
 
       <!-- Scanning placeholder -->
@@ -165,5 +282,69 @@ async function scrapeGame(systemId: string, romName: string) {
     </div>
   </main>
 
+  <!-- Add ROMs modal -->
+  <Teleport to="body">
+    <div v-if="showAddModal" class="addrom-overlay" @click.self="closeAddModal">
+      <div class="addrom-drawer">
+        <!-- Handle -->
+        <div class="addrom-handle" />
 
+        <!-- Header -->
+        <div class="addrom-header">
+          <h2 class="addrom-title">{{ $t('systems.addRoms') }}</h2>
+          <button class="addrom-close" @click="closeAddModal" :aria-label="$t('systems.close')">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+              <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <p class="addrom-sub">{{ $t('systems.addRomsSub') }}</p>
+
+        <!-- Search -->
+        <div class="addrom-search-wrap">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" class="addrom-search-icon" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
+            <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <input
+            v-model="systemSearch"
+            class="addrom-search"
+            type="text"
+            :placeholder="$t('systems.searchSystems')"
+            autocomplete="off"
+          />
+        </div>
+
+        <!-- Loading spinner -->
+        <div v-if="isLoadingSys" class="addrom-loading">
+          <div class="addrom-spinner" />
+        </div>
+
+        <!-- Systems list -->
+        <ul v-else class="addrom-systems-list">
+          <li
+            v-for="sys in filteredSystems"
+            :key="sys.id"
+            class="addrom-system-item"
+            :class="{ 'addrom-system-item--loading': importingId === sys.id }"
+            @click="pickRomsForSystem(sys)"
+          >
+            <div class="addrom-system-info">
+              <span class="addrom-system-name">{{ sys.name }}</span>
+              <span class="addrom-system-id">{{ sys.id }}</span>
+            </div>
+            <div v-if="importingId === sys.id" class="addrom-item-spinner" />
+            <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" class="addrom-arrow">
+              <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </li>
+          <li v-if="filteredSystems.length === 0" class="addrom-empty">
+            {{ $t('systems.noSystemsFound') }}
+          </li>
+        </ul>
+      </div>
+    </div>
+  </Teleport>
 </template>
+

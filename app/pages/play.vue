@@ -174,6 +174,9 @@ function toggleMute() {
   getEjs()?.setVolume?.(isMuted.value ? 0 : volumeLevel.value / 100)
 }
 function doFullscreen() {
+  // On iOS (Capacitor), calling requestFullscreen triggers the iOS 16+ system
+  // fullscreen indicator banner — skip it since the app is already fullscreen.
+  if (document.documentElement.classList.contains('cap-ios')) return
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => { })
   } else {

@@ -286,7 +286,12 @@
     "emptyTitle": "No games found yet.",
     "emptySub": "Complete the onboarding and set your ROM folder to start a scan.",
     "scanning": "Scanning\u2026",
-    "scrapeTooltip": "Fetch from Screenscraper"
+    "scrapeTooltip": "Fetch from Screenscraper",
+    "addRoms": "Add ROMs",
+    "addRomsSub": "Select a system, then pick ROM files from your device.",
+    "searchSystems": "Search systems\u2026",
+    "noSystemsFound": "No systems found.",
+    "close": "Close"
   },
   "profile": {
     "viewProfile": "View profile",
