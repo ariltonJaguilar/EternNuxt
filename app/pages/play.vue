@@ -659,6 +659,10 @@ async function startEmulator(s: PlaySession) {
   w.EJS_gameUrl = _romBlobUrl
   w.EJS_core = s.core
   w.EJS_pathtodata = EJS_CDN_BASE
+  // Reset per-system overrides so a previous session's settings don't bleed
+  // into the next game when the page is not reloaded (SPA navigation).
+  delete w.EJS_controlScheme
+  delete w.EJS_VirtualGamepadSettings
   w.EJS_startOnLoaded = true
   w.EJS_gameName = s.romName.replace(/\.[^.]+$/, '')
   w.EJS_paths = paths
@@ -672,6 +676,107 @@ async function startEmulator(s: PlaySession) {
     settings: true, gamepad: true, cheat: true, cacheManager: true,
   }
   w.EJS_DEBUG_XX = false
+
+  // ── Explicit EJS control-scheme overrides ─────────────────────────────────
+  // EJS getCore(true) searches getCores() in insertion order and returns the
+  // FIRST scheme key whose array contains the core name.  When a single core
+  // (e.g. genesis_plus_gx) serves multiple systems that have DIFFERENT button
+  // layouts (SMS vs MD vs GG vs SCD) the first-match is always "segaMS" —
+  // only 2 buttons.  Setting EJS_controlScheme before the loader runs makes
+  // getControlScheme() return the override string instead of calling getCore().
+  const SCHEME_OVERRIDE: Record<string, string> = {
+    // Sega Mega Drive / Genesis — needs 6-button layout (A B C X Y Z + Start)
+    md:       'segaMD',
+    genesis:  'segaMD',
+    // Sega CD — same 6-button pad as MD
+    scd:      'segaCD',
+    // Sega 32X — same 6-button pad as MD
+    '32x':    'sega32x',
+    // Sega Game Gear — 2 buttons + Start (slightly different from segaMS)
+    gg:       'segaGG',
+    // These already map correctly but be explicit for safety
+    sms:      'segaMS',
+    sg1k:     'segaMS',
+    sat:      'segaSaturn',
+  }
+  const schemeOverride = SCHEME_OVERRIDE[s.systemId]
+  if (schemeOverride) {
+    w.EJS_controlScheme = schemeOverride
+  }
+
+  // ── Per-system virtual gamepad overrides ──────────────────────────────────
+  // EJS falls through to a generic (SNES-like) layout for any core whose name
+  // doesn't match a built-in scheme. PS1 cores get a full DualShock layout here.
+  const psxCores = ['mednafen_psx_hw', 'pcsx_rearmed']
+  if (psxCores.includes(s.core)) {
+    w.EJS_VirtualGamepadSettings = [
+      // ── Face buttons (right panel, upper diamond) ─────────────────────────
+      { type: 'button', text: '△', id: 'triangle', location: 'right', left: 40, top:  0,  bold: true, input_value: 9 },
+      { type: 'button', text: '□', id: 'square',   location: 'right', left:  0, top: 40,  bold: true, input_value: 1 },
+      { type: 'button', text: '○', id: 'circle',   location: 'right', left: 81, top: 40,  bold: true, input_value: 8 },
+      { type: 'button', text: '✕', id: 'cross',    location: 'right', left: 40, top: 80,  bold: true, input_value: 0 },
+      // ── D-pad (left panel, upper area) ───────────────────────────────────
+      { type: 'dpad', id: 'dpad', location: 'left', left: '50%', top: '28%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+      // ── Left analog stick (left panel, lower area) ────────────────────────
+      { type: 'zone', id: 'lstick', location: 'left', left: '50%', top: '72%', joystickInput: true, inputValues: [16, 17, 18, 19] },
+      // ── Right analog stick (right panel, lower area) ──────────────────────
+      { type: 'zone', id: 'rstick', location: 'right', left: '50%', top: '72%', joystickInput: true, inputValues: [20, 21, 22, 23] },
+      // ── Shoulder buttons ─────────────────────────────────────────────────
+      { type: 'button', text: 'L1', id: 'l1', location: 'left',  left: 3,  top: -55,  bold: true, block: true, input_value: 10 },
+      { type: 'button', text: 'L2', id: 'l2', location: 'left',  left: 3,  top: -100, bold: true, block: true, input_value: 12 },
+      { type: 'button', text: 'R1', id: 'r1', location: 'right', right: 3, top: -55,  bold: true, block: true, input_value: 11 },
+      { type: 'button', text: 'R2', id: 'r2', location: 'right', right: 3, top: -100, bold: true, block: true, input_value: 13 },
+      // ── L3 / R3 — below the analog zones, in their respective panels ──────
+      { type: 'button', text: 'L3', id: 'l3', location: 'left',  left: 3,  top: 148,  fontSize: 13, input_value: 14 },
+      { type: 'button', text: 'R3', id: 'r3', location: 'right', right: 3, top: 148,  fontSize: 13, input_value: 15 },
+      // ── Start / Select ───────────────────────────────────────────────────
+      { type: 'button', text: 'Start',  id: 'start',  location: 'center', left:  60, fontSize: 15, block: true, input_value: 3 },
+      { type: 'button', text: 'Select', id: 'select', location: 'center', left:  -5, fontSize: 15, block: true, input_value: 2 },
+      // ── Speed controls ───────────────────────────────────────────────────
+      { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 },
+      { type: 'button', text: 'Slow', id: 'speed_slow', location: 'center', left:  95, top: 50, fontSize: 15, block: true, input_value: 29 },
+    ]
+  }
+
+  // Atari 5200 — "atari5200" is not a scheme EJS recognises in setVirtualGamepad,
+  // so it falls to the generic SNES-like else block.  Override with a simple
+  // joystick + fire layout that matches the real 5200 controller.
+  if (s.core === 'a5200') {
+    w.EJS_VirtualGamepadSettings = [
+      // Two fire buttons (left side = Button 2, right side = Button 1/Fire)
+      { type: 'button', text: 'Fire',   id: 'fire',  location: 'right', left:  0, top: 40, bold: true, input_value: 0 },
+      { type: 'button', text: 'Fire 2', id: 'fire2', location: 'right', left: 81, top: 40, bold: true, input_value: 8 },
+      { type: 'zone',   id: 'stick', location: 'left', left: '50%', top: '50%', joystickInput: true, inputValues: [16, 17, 18, 19] },
+      { type: 'button', text: 'Start',  id: 'start',  location: 'center', left:  60, fontSize: 15, block: true, input_value: 3 },
+      { type: 'button', text: 'Pause',  id: 'pause',  location: 'center', left:  -5, fontSize: 15, block: true, input_value: 2 },
+      { type: 'button', text: 'Reset',  id: 'reset',  location: 'center', left:  -35, top: 50, fontSize: 15, block: true, input_value: 9 },
+      { type: 'button', text: 'Fast',   id: 'speed_fast', location: 'center', left: 95, top: 50, fontSize: 15, block: true, input_value: 27 },
+    ]
+  }
+
+  // Arcade / FBNeo / MAME — "arcade" and "mame" scheme keys have no dedicated
+  // virtual gamepad layout in EJS (falls to generic else which uses a zone, not
+  // a D-pad).  Provide a proper D-pad + 6-button arcade layout.
+  const arcadeCores = ['fbneo', 'fbalpha2012_cps1', 'fbalpha2012_cps2', 'mame2003_plus', 'mame2003']
+  if (arcadeCores.includes(s.core)) {
+    w.EJS_VirtualGamepadSettings = [
+      // Right panel: 3-button top row (Y X Z) + 3-button bottom row (B A C)
+      { type: 'button', text: 'Y', id: 'y', location: 'right', left:  0, top:  0, bold: true, input_value: 9  },
+      { type: 'button', text: 'X', id: 'x', location: 'right', left: 40, top:  0, bold: true, input_value: 1  },
+      { type: 'button', text: 'Z', id: 'z', location: 'right', left: 81, top:  0, bold: true, input_value: 11 },
+      { type: 'button', text: 'B', id: 'b', location: 'right', left:  0, top: 70, bold: true, input_value: 0  },
+      { type: 'button', text: 'A', id: 'a', location: 'right', left: 40, top: 70, bold: true, input_value: 8  },
+      { type: 'button', text: 'C', id: 'c', location: 'right', left: 81, top: 70, bold: true, input_value: 10 },
+      // D-pad
+      { type: 'dpad', id: 'dpad', location: 'left', left: '50%', top: '50%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+      // Center: Coin (=Select), Start
+      { type: 'button', text: 'Coin',  id: 'coin',  location: 'center', left:  -5, fontSize: 15, block: true, input_value: 2 },
+      { type: 'button', text: 'Start', id: 'start', location: 'center', left:  60, fontSize: 15, block: true, input_value: 3 },
+      { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 },
+      { type: 'button', text: 'Slow', id: 'speed_slow', location: 'center', left:  95, top: 50, fontSize: 15, block: true, input_value: 29 },
+    ]
+  }
+
   // EJS detects mobile via `navigator.maxTouchPoints > 0` and `'ontouchstart' in window`.
   // On Tauri desktop both are false so the virtual gamepad is never created.
   // Faking touch detection BEFORE the loader script runs makes EJS build the
@@ -2483,17 +2588,30 @@ onBeforeUnmount(() => {
     transform: translateY(1px);
   }
 
+  /* ── Overflow: allow shoulder buttons to appear outside side panels ── */
+  #game .ejs_virtualGamepad_left,
+  #game .ejs_virtualGamepad_right,
+  #game .b_dpad {
+    overflow: visible !important;
+  }
+
   /* D-pad: cross shape, rounded arm tips, dark outline, active state */
   #game .ejs_dpad_main {
-    /* Cross polygon — clips child shadows so they can't leak across arms */
-   
+    /* Cross polygon — clips bar shadows to the cross shape */
+    clip-path: polygon(
+      33.3% 0%,   66.7% 0%,
+      66.7% 33.3%, 100% 33.3%, 100% 66.7%,
+      66.7% 66.7%, 66.7% 100%, 33.3% 100%,
+      33.3% 66.7%, 0%   66.7%, 0%   33.3%,
+      33.3% 33.3%
+    ) !important;
     background: transparent !important;
-    /* Solid ~2px outline applied AFTER clip (traces cross edge) */
+    /* 1 px outline that traces the clipped cross edge */
     filter:
-  drop-shadow(0px 0.5px 0px rgba(0, 0, 0, 0.9))
-  drop-shadow(0px -0.5px 0px rgba(0, 0, 0, 0.9))
-  drop-shadow(0.5px 0px 0px rgba(0, 0, 0, 0.9))
-  drop-shadow(-0.5px 0px 0px rgba(0, 0, 0, 0.9)) !important;
+      drop-shadow(0px  1px 0px rgba(0,0,0,0.45))
+      drop-shadow(0px -1px 0px rgba(0,0,0,0.45))
+      drop-shadow( 1px 0px 0px rgba(0,0,0,0.45))
+      drop-shadow(-1px 0px 0px rgba(0,0,0,0.45)) !important;
   }
 
   /* Bars: fill the cross arms with rounded tips */
@@ -2557,6 +2675,56 @@ onBeforeUnmount(() => {
     border-right-width: 0 !important;
   }
 
+  /* ── PS1 shoulder buttons (portrait) ─────────────────────────────── */
+  /* L2 / R2: top row (highest, furthest from screen edge) */
+  #game .b_l2 {
+    width: 160px !important;
+    height: 50px !important;
+    left: -10px !important;
+    top: -11.3vh !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    border-radius: 0px 10px 50px 0px !important;
+    font-size: 15px !important;
+    line-height: 36px !important;
+  }
+  /* L1: second row (closer to panel) */
+  #game .b_l1 {
+    width: 160px !important;
+    height: 40px !important;
+    left: -10px !important;
+    top: -6.5vh !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    border-radius: 0px 8px 30px 0px !important;
+    font-size: 15px !important;
+    line-height: 34px !important;
+  }
+  /* R1: mirror of L1 */
+  #game .b_r1 {
+    width: 160px !important;
+    height: 40px !important;
+    right: -10px !important;
+    top: -6.5vh !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    border-radius: 8px 0px 0px 30px !important;
+    font-size: 15px !important;
+    line-height: 34px !important;
+  }
+  /* R2: mirror of L2 */
+  #game .b_r2 {
+    width: 160px !important;
+    height: 50px !important;
+    right: -10px !important;
+    top: -11.3vh !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    border-radius: 10px 0px 0px 50px !important;
+    font-size: 15px !important;
+    line-height: 36px !important;
+  }
+
   /* Slightly larger touch targets in portrait */
   #game .ejs_virtualGamepad_left,
   #game .ejs_virtualGamepad_right {
@@ -2610,4 +2778,10 @@ onBeforeUnmount(() => {
     pointer-events: none !important;
   }
 }
+
+/* ── PS1 face buttons: brighter symbols, readable in both orientations ── */
+#game .b_triangle { color: rgba(180, 230, 210, 0.80) !important; font-size: 22px !important; }
+#game .b_square   { color: rgba(210, 190, 230, 0.80) !important; font-size: 22px !important; }
+#game .b_circle   { color: rgba(240, 160, 160, 0.80) !important; font-size: 22px !important; }
+#game .b_cross    { color: rgba(140, 180, 240, 0.80) !important; font-size: 22px !important; }
 </style>
