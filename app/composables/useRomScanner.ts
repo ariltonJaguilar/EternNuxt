@@ -161,6 +161,30 @@ async function scanLocalFSA(
     if (!matched) console.log(`  – ${sys.name}: no matching folder found locally`)
   }
 
+  // ── Flat-folder fallback ─────────────────────────────────────────────────
+  // If no system subfolders matched, scan the root of the selected folder directly
+  // (mirrors the Tauri / Capacitor flat-folder logic so all platforms behave the same).
+  if (found.length === 0) {
+    onTick('Trying flat-folder scan…')
+    const extMap = new Map<string, SystemDef>()
+    for (const sys of systems) for (const ext of sys.extensions) if (!extMap.has(ext)) extMap.set(ext, sys)
+    const counts = new Map<string, number>()
+    try {
+      for await (const [name, entry] of romsHandle as unknown as AsyncIterable<[string, FileSystemHandle]>) {
+        if (entry.kind === 'file') {
+          const ext = name.split('.').pop()?.toLowerCase() ?? ''
+          const sys = extMap.get(ext)
+          if (sys) counts.set(sys.id, (counts.get(sys.id) ?? 0) + 1)
+        }
+      }
+    } catch { /* access denied */ }
+    for (const [sysId, count] of counts) {
+      const sys = systems.find(s => s.id === sysId)!
+      found.push({ systemId: sys.id, systemName: sys.name, romCount: count, source: 'local' })
+      console.log(`  ✓ [flat] ${sys.name}: ${count} ROM(s)`)
+    }
+  }
+
   console.groupEnd()
   return found
 }

@@ -126,11 +126,19 @@ export async function loadHandle(key: string): Promise<FileSystemDirectoryHandle
 /**
  * Tries to restore a previously-saved handle and re-request permission.
  * Returns null if not found or if the user denies.
+ *
+ * Uses queryPermission first (no user gesture needed) to avoid triggering
+ * the permission prompt when permission was already granted in the same
+ * session. Only falls back to requestPermission when the status is 'prompt'.
  */
 export async function restoreHandle(key: string): Promise<FileSystemDirectoryHandle | null> {
   try {
     const handle = await loadHandle(key)
     if (!handle) return null
+    // Check existing permission without requiring a user gesture.
+    const current = await handle.queryPermission({ mode: 'readwrite' })
+    if (current === 'granted') return handle
+    // Status is 'prompt' — need user gesture to call requestPermission.
     const perm = await handle.requestPermission({ mode: 'readwrite' })
     return perm === 'granted' ? handle : null
   } catch {

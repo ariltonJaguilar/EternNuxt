@@ -672,9 +672,15 @@ async function startEmulator(s: PlaySession) {
     settings: true, gamepad: true, cheat: true, cacheManager: true,
   }
   w.EJS_DEBUG_XX      = false
-  // Force virtual gamepad on all platforms (needed for desktop/Tauri testing in portrait).
-  // Remove this line when deploying to production if mobile-only gamepad is desired.
-  w.EJS_VirtualGamepad = true
+  // EJS detects mobile via `navigator.maxTouchPoints > 0` and `'ontouchstart' in window`.
+  // On Tauri desktop both are false so the virtual gamepad is never created.
+  // Faking touch detection BEFORE the loader script runs makes EJS build the
+  // virtual gamepad DOM. On real Android/iOS touch is already present, so this
+  // is a no-op there. On Tauri desktop it enables the gamepad — acceptable because
+  // the primary Tauri use-case is portrait/touch-screen devices.
+  if (!('ontouchstart' in window)) {
+    ;(w as Record<string, unknown>).ontouchstart = null   // property existence triggers EJS mobile mode
+  }
   // Hide EJS native toolbar (we provide our own UI) while keeping button handlers alive.
   w.EJS_onGameStart   = () => {
     const style = document.createElement('style')
@@ -968,7 +974,25 @@ onBeforeUnmount(() => {
 <template>
   <main class="play-page">
     <!-- EmulatorJS attaches its UI here. -->
-    <div id="game" class="play-host" />
+    <div id="game" class="play-host" >
+        <div id="custom-game-overlay" style="
+    width: 100%;
+    height: 2px;
+    background-color: #000000;
+    margin-top: calc(100vh * 0.55);
+    position: fixed;
+"></div>
+<div id="custom-game-overlay"  style="
+    display: flex;
+    width: 100%;
+    height: 100%;
+    justify-content: center;
+"><img src="/etern-logotype.png" alt="Descrição da imagem" style="
+    position: fixed;
+    height: 16px;
+    margin-top: calc(51.5vh);
+"></div>
+</div>
 
     <!-- Frostglass loading card — visible until EJS fires game-start -->
     <div
@@ -1975,8 +1999,8 @@ margin-left: auto;
     background:
       linear-gradient(
         to bottom,
-        #141517 0% 50%,
-        #343639 50% 100%
+        #141517 0% 55%,
+        #343639 55% 100%
       ) !important;
     --ejs-background-color: #2a2d31 !important;
   }
@@ -1987,14 +2011,17 @@ margin-left: auto;
      We turn it into a smaller, absolutely-positioned framed area. */
   #game > .ejs_canvas_parent,
   #game .ejs_canvas_parent {
-    position: absolute !important;
-    top: max(env(safe-area-inset-top, 0px), 24px) !important;
+    border-radius: 20px !important;
+    position: fixed !important;
     left: 50% !important;
-    transform: translateX(-50%) !important;
+    bottom: 50vh;
+    transform: translateX(-50%) translateY(-100%) !important;
+    top: calc(50vh) !important;
+    
     /* Width drives the size; aspect-ratio keeps the frame proportional.
        4/3 covers NES/SNES/N64/GBA/etc. The canvas inside uses object-fit:contain
        so even non-4:3 games (e.g. GBA 3:2) are letter-boxed correctly. */
-    width: 92% !important;
+    width: 95% !important;
     height: auto !important;
     aspect-ratio: 4 / 3 !important;
     max-height: 48vh !important;
