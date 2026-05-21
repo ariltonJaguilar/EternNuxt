@@ -3011,10 +3011,8 @@ width: 160px !important;
   /* ── Shoulder buttons at top ── */
   #game .ejs_virtualGamepad_top {
     position: fixed !important;
-    top: 1vh !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-    width: auto !important;
+    top: 50px !important;
+    width: 100% !important;
     display: flex !important;
     gap: 20px !important;
   }
@@ -3045,7 +3043,7 @@ width: 160px !important;
   /* ── Bottom buttons (Select, Start, Speed) ── */
   #game .ejs_virtualGamepad_bottom {
     position: fixed !important;
-    bottom: 20vh !important;
+    bottom: 5px !important;
     left: auto !important;
     right: 35px!important;
     display: flex !important;
@@ -3082,6 +3080,7 @@ left: -6px!important;
 left: 59px!important;
   }
 
+
   /* ── N64 specific layout (landscape) ─────────────────────────────── */
   .ejs_virtualGamepad_button.cs_n64.b_cr {
     left: 95px !important;
@@ -3115,22 +3114,34 @@ left: 59px!important;
     height: 45px !important;
     border-radius: 0px 0px 35px 0px !important;
     left: 0px !important;
-    top: -25px !important;
+    top: 1px !important;
   }
 
   .cs_n64.b_dpad > div.ejs_dpad_main {
     width: 85% !important;
     height: 85% !important;
-    top: -65px !important;
+    top: -15px !important;
     left: 15px !important;
   }
-
+.cs_n64.b_stick > div.nipple.collection_0{
+  top:auto!important; 
+  bottom: -30px!important;
+  left: 85px!important;
+}
   /* N64 joystick styling */
   #nipple_0_0 > div.back {
     background: #666666 !important;
   }
   #nipple_0_0 > div.front {
     background: #000000 !important;
+  }
+    .ejs_virtualGamepad_button.cs_n64.b_speed_fast{
+    left: -195px!important;
+    top: 5px!important;
+  }
+    .ejs_virtualGamepad_button.cs_n64.b_speed_slow{
+left: -120px!important;
+    top: 5px!important;
   }
 
   /* ── PS1 shoulder buttons (landscape) ─────────────────────────────── */
