@@ -707,6 +707,37 @@ async function startEmulator(s: PlaySession) {
   // ── Per-system virtual gamepad overrides ──────────────────────────────────
   // EJS falls through to a generic (SNES-like) layout for any core whose name
   // doesn't match a built-in scheme. PS1 cores get a full DualShock layout here.
+
+  // N64 — EJS built-in scheme uses type:"zone" for BOTH the analog stick and
+  // the D-pad, so both look like circular joystick UIs on screen. Override to
+  // replace the D-pad zone with a proper cross-shaped type:"dpad". All positions
+  // are kept identical to the EJS built-in layout.
+  // Fast/Slow must be listed explicitly because EJS only auto-appends them for
+  // its own scheme branches, not when VirtualGamepadSettings is provided.
+  const n64Cores = ['mupen64plus_next', 'parallel_n64']
+  if (n64Cores.includes(s.core)) {
+    w.EJS_VirtualGamepadSettings = [
+      { type: 'button', text: 'B', id: 'b', location: 'right', left: -10, top:  95, bold: true, input_value: 1 },
+      { type: 'button', text: 'A', id: 'a', location: 'right', left:  40, top: 150, bold: true, input_value: 0 },
+      // Left panel: analog stick at bottom, D-pad cross at top
+      { type: 'zone', id: 'stick', location: 'left', left: '50%', top: '100%', joystickInput: true,  inputValues: [16, 17, 18, 19] },
+      { type: 'dpad', id: 'dpad',  location: 'left', left: '50%', top:   '0%', joystickInput: false, inputValues: [4, 5, 6, 7] },
+      // Center / top bar
+      { type: 'button', text: 'Start', id: 'start', location: 'center', left: 30, top: -10, fontSize: 15, block: true, input_value: 3 },
+      { type: 'button', text: 'L', id: 'l', location: 'top', left:  10, top: -40, bold: true, block: true, input_value: 10 },
+      { type: 'button', text: 'R', id: 'r', location: 'top', right: 10, top: -40, bold: true, block: true, input_value: 11 },
+      { type: 'button', text: 'Z', id: 'z', location: 'top', left:  10,           bold: true, block: true, input_value: 12 },
+      // C-buttons (right panel)
+      { fontSize: 20, type: 'button', text: 'CU', id: 'cu', location: 'right', left:  25, top: -65, input_value: 23 },
+      { fontSize: 20, type: 'button', text: 'CD', id: 'cd', location: 'right', left:  25, top:  15, input_value: 22 },
+      { fontSize: 20, type: 'button', text: 'CL', id: 'cl', location: 'right', left: -15, top: -25, input_value: 21 },
+      { fontSize: 20, type: 'button', text: 'CR', id: 'cr', location: 'right', left:  65, top: -25, input_value: 20 },
+      // Speed controls
+      { type: 'button', text: 'Fast', id: 'speed_fast', location: 'center', left: -35, top: 50, fontSize: 15, block: true, input_value: 27 },
+      { type: 'button', text: 'Slow', id: 'speed_slow', location: 'center', left:  95, top: 50, fontSize: 15, block: true, input_value: 29 },
+    ]
+  }
+
   const psxCores = ['mednafen_psx_hw', 'pcsx_rearmed']
   if (psxCores.includes(s.core)) {
     w.EJS_VirtualGamepadSettings = [
@@ -2597,14 +2628,7 @@ onBeforeUnmount(() => {
 
   /* D-pad: cross shape, rounded arm tips, dark outline, active state */
   #game .ejs_dpad_main {
-    /* Cross polygon — clips bar shadows to the cross shape */
-    clip-path: polygon(
-      33.3% 0%,   66.7% 0%,
-      66.7% 33.3%, 100% 33.3%, 100% 66.7%,
-      66.7% 66.7%, 66.7% 100%, 33.3% 100%,
-      33.3% 66.7%, 0%   66.7%, 0%   33.3%,
-      33.3% 33.3%
-    ) !important;
+
     background: transparent !important;
     /* 1 px outline that traces the clipped cross edge */
     filter:
@@ -2711,6 +2735,20 @@ width: 160px !important;
     left: 0px!important;
     top: -20px !important;
   }
+
+  .cs_n64.b_dpad > div.ejs_dpad_main{
+    width: 90%!important;
+    height: 90%!important;
+    top: -55px!important;
+    left: 10px!important;
+  }
+  #nipple_0_0 > div.back{
+    background: #666666!important;
+  }
+   #nipple_0_0 > div.front{
+    background: #000000!important;
+  }
+
   /* ── PS1 shoulder buttons (portrait) ─────────────────────────────── */
   /* L2 / R2: top row (highest, furthest from screen edge) */
   #game .b_l2 {
@@ -2773,6 +2811,9 @@ width: 160px !important;
    
     line-height: 32px !important;
     font-size: 14px !important;
+  }
+  .ejs_virtualGamepad_top{
+    bottom: 290px!important;
   }
 
   /* Select / Start / speed buttons (bottom group) — small dark pills */
