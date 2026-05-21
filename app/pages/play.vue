@@ -878,30 +878,38 @@ async function startEmulator(s: PlaySession) {
       }
     `
     document.head.appendChild(style)
-    // Force all `.b_l` buttons to show 'L'. Use an observer fallback
-    // because EJS may create the virtual gamepad async.
-    ;(function ensureBLBR() {
-      function setAll() {
-        const els = document.querySelectorAll<HTMLElement>('.b_l, .b_r')
+    // Override L/R shoulder labels and set data-label on all bottom bar buttons.
+    // Labels are rendered via CSS ::after so they stay resize-proof.
+    ;(function ensureGamepadLabels() {
+      const labelMap: Record<string, string> = {
+        b_l:           'L',
+        b_r:           'R',
+        b_start:       'Start',
+        b_select:      'Select',
+        b_speed_fast:  '+',
+        b_speed_slow:  '−',
+      }
+      function applyAll() {
+        const host = document.getElementById('game')
+        if (!host) return false
         let ok = false
-        els.forEach(el => {
-          if (!el) return
-          if (el.classList.contains('b_l')) {
-            el.innerText = 'L'
+        for (const [cls, label] of Object.entries(labelMap)) {
+          host.querySelectorAll<HTMLElement>(`.${cls}`).forEach(el => {
+            // L and R are shown as innerText on the pill itself
+            if (cls === 'b_l' || cls === 'b_r') {
+              el.innerText = label
+            } else {
+              // All others: hide the pill text (font-size:0) and show via ::after
+              el.dataset.label = label
+            }
             ok = true
-            return
-          }
-          if (el.classList.contains('b_r')) {
-            el.innerText = 'R'
-            ok = true
-            return
-          }
-        })
+          })
+        }
         return ok
       }
-      if (setAll()) return
+      if (applyAll()) return
       const host = document.getElementById('game') || document.body
-      const obs = new MutationObserver(() => { if (setAll()) obs.disconnect() })
+      const obs = new MutationObserver(() => { if (applyAll()) obs.disconnect() })
       obs.observe(host, { childList: true, subtree: true })
       setTimeout(() => obs.disconnect(), 2500)
     })()
@@ -2508,14 +2516,29 @@ onBeforeUnmount(() => {
     font-size: 14px !important;
   }
 
-  /* Select / Start (bottom group) — small dark pills (labels hidden) */
+  /* Select / Start / speed buttons (bottom group) — small dark pills */
   #game .ejs_virtualGamepad_bottom .ejs_virtualGamepad_button {
     border-radius: 10px !important;
     height: 18px !important;
     line-height: 18px !important;
-    font-size: 0 !important;
+    font-size: 0 !important;      /* hide original text */
     width: 44px !important;
     background-color: #1f2124 !important;
+  }
+
+  /* Render the label set via JS (data-label attribute) centred inside each pill */
+  #game .ejs_virtualGamepad_bottom .ejs_virtualGamepad_button[data-label]::after {
+    content: attr(data-label);
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.35);
+    white-space: nowrap;
+    pointer-events: none;
   }
 }
 </style>
