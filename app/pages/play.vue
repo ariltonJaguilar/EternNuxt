@@ -2674,14 +2674,50 @@ onBeforeUnmount(() => {
     border-left: 7px solid rgba(255,255,255,0.55) !important;
     border-right-width: 0 !important;
   }
+  /* ── N64  ─────────────────────────────── */
+  #game .b_cr {
+    left: 85px!important;
+    top: -5px!important;
+  }
+  #game .b_cd {
+    left: 45px!important;
+    top: 35px!important;
+  }
+    #game .b_cd {
+    left: 45px!important;
+    top: -45px!important;
+  }
+      #game .b_cl {
+    left: 5px!important;
+    top: 5px!important;
+  }
 
+        #game .b_l {
+width: 160px !important;
+    height: 40px !important;
+    border-radius: 0px 10px 30px 0px !important;
+    top: -60px !important;
+  }
+        #game .b_r {
+      width: 160px !important;
+    height: 40px !important;
+    border-radius: 10px 0px 0px 30px !important;
+    top: -60px !important;
+  }
+        #game .b_z {
+   width: 120px !important;
+    height: 40px !important;
+    border-radius: 0px 0px 30px 0px !important;
+    left: 0px!important;
+    top: -20px !important;
+  }
   /* ── PS1 shoulder buttons (portrait) ─────────────────────────────── */
   /* L2 / R2: top row (highest, furthest from screen edge) */
   #game .b_l2 {
     width: 160px !important;
     height: 40px !important;
     left: -10px !important;
-    top: -11.3vh !important;
+    top: -12.3vh !important;
     font-weight: bold !important;
     text-align: center !important;
     border-radius: 0px 10px 50px 0px !important;
@@ -2716,8 +2752,8 @@ onBeforeUnmount(() => {
   #game .b_r2 {
     width: 160px !important;
     height: 40px !important;
-    right: -10px !important;
-    top: -11.3vh !important;
+    right: 0px !important;
+    top: -12.3vh !important;
     font-weight: bold !important;
     text-align: center !important;
     border-radius: 10px 0px 0px 50px !important;
@@ -2784,4 +2820,32 @@ onBeforeUnmount(() => {
 #game .b_square   { color: rgba(210, 190, 230, 0.80) !important; font-size: 22px !important; }
 #game .b_circle   { color: rgba(240, 160, 160, 0.80) !important; font-size: 22px !important; }
 #game .b_cross    { color: rgba(140, 180, 240, 0.80) !important; font-size: 22px !important; }
+
+/* Force-correct shoulder labels when EJS or localisation injects unexpected text */
+/* Force-correct shoulder labels when EJS or localisation injects unexpected text.
+   Hide the element's native text and draw a well-styled pseudo-element on top
+   so we avoid duplicate labels and ensure consistent color/weight. */
+#game .b_l2,
+#game .b_r2 {
+  position: relative !important;
+  /* hide the raw text injected by EJS/locales while keeping layout */
+  color: transparent !important;
+}
+#game .b_l2::after,
+#game .b_r2::after {
+  content: "L2" !important; /* overridden for the right side below */
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-weight: 700 !important;
+  /* explicit colour to match other gamepad labels */
+  color: rgba(255,255,255,0.92) !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+  pointer-events: none !important;
+  white-space: nowrap !important;
+}
+#game .b_r2::after { content: "R2" !important; }
 </style>
