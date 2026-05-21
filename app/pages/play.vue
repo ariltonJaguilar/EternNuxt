@@ -878,6 +878,33 @@ async function startEmulator(s: PlaySession) {
       }
     `
     document.head.appendChild(style)
+    // Force all `.b_l` buttons to show 'L'. Use an observer fallback
+    // because EJS may create the virtual gamepad async.
+    ;(function ensureBLBR() {
+      function setAll() {
+        const els = document.querySelectorAll<HTMLElement>('.b_l, .b_r')
+        let ok = false
+        els.forEach(el => {
+          if (!el) return
+          if (el.classList.contains('b_l')) {
+            el.innerText = 'L'
+            ok = true
+            return
+          }
+          if (el.classList.contains('b_r')) {
+            el.innerText = 'R'
+            ok = true
+            return
+          }
+        })
+        return ok
+      }
+      if (setAll()) return
+      const host = document.getElementById('game') || document.body
+      const obs = new MutationObserver(() => { if (setAll()) obs.disconnect() })
+      obs.observe(host, { childList: true, subtree: true })
+      setTimeout(() => obs.disconnect(), 2500)
+    })()
     status.value = 'running'
     _playtimeTimer && clearInterval(_playtimeTimer)
     _playtimeTimer = setInterval(() => { playtimeMs.value += 1000 }, 1000)
@@ -2414,10 +2441,10 @@ onBeforeUnmount(() => {
   left: -10px !important;
   top: -53px !important;
   font-weight: bold !important;
-  font-size: 30px !important;
   text-align: center !important;
   border-radius: 0px 10px 50px 0px !important;
-  line-height: 31px !important;
+      font-size: 28px!important;
+    line-height: 38px!important;
 }
 
 .b_r {
@@ -2426,19 +2453,20 @@ onBeforeUnmount(() => {
   right: -10px !important;
   top: -53px !important;
   font-weight: bold !important;
-  font-size: 30px !important;
   text-align: center !important;
   border-radius: 10px 0px 0px 50px !important;
-  line-height: 31px !important;
+       font-size: 28px!important;
+    line-height: 38px!important;
 }
 
   /* ── Virtual buttons: graphite ──────────────────────────────────── */
   #game .ejs_virtualGamepad_button {
     background-color: #222426 !important;
     border: 1px solid rgba(0, 0, 0, 0.45) !important;
-    color: rgba(255, 255, 255, 0.65) !important;
+    color: rgb(255 255 255 / 25%) !important;
     font-weight: 700;
     transition: transform 0.05s ease, background-color 0.08s ease;
+
   }
 
   #game .ejs_virtualGamepad_button_down,
