@@ -2679,7 +2679,7 @@ onBeforeUnmount(() => {
   /* L2 / R2: top row (highest, furthest from screen edge) */
   #game .b_l2 {
     width: 160px !important;
-    height: 50px !important;
+    height: 40px !important;
     left: -10px !important;
     top: -11.3vh !important;
     font-weight: bold !important;
@@ -2690,7 +2690,7 @@ onBeforeUnmount(() => {
   }
   /* L1: second row (closer to panel) */
   #game .b_l1 {
-    width: 160px !important;
+    width: 140px !important;
     height: 40px !important;
     left: -10px !important;
     top: -6.5vh !important;
@@ -2702,7 +2702,7 @@ onBeforeUnmount(() => {
   }
   /* R1: mirror of L1 */
   #game .b_r1 {
-    width: 160px !important;
+    width: 140px !important;
     height: 40px !important;
     right: -10px !important;
     top: -6.5vh !important;
@@ -2715,7 +2715,7 @@ onBeforeUnmount(() => {
   /* R2: mirror of L2 */
   #game .b_r2 {
     width: 160px !important;
-    height: 50px !important;
+    height: 40px !important;
     right: -10px !important;
     top: -11.3vh !important;
     font-weight: bold !important;
