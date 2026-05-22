@@ -18,7 +18,10 @@ import {
   getSelectedEmulatorId,
   setSelectedEmulatorId,
   resolveEmulator,
+  getEmulatorExecutablePath,
+  setEmulatorExecutablePath,
 } from '~/composables/useEmulatorSettings'
+import { pickExecutable } from '~/composables/useFilePicker'
 import { useEmulatorJs } from '~/composables/useEmulatorJs'
 import { useGoogleDrive, type GDriveFolder } from '~/composables/useGoogleDrive'
 
@@ -249,6 +252,65 @@ watch(activeNav, (nav) => {
   if (nav === 'emulators') void loadEmulators()
 })
 
+// ── Emulator executable paths (Tauri desktop only) ───────────────────────
+
+/** uniqueId → stored absolute path (empty string = not set) */
+const emuExePaths = ref<Record<string, string>>({})
+
+/** Returns the stored exe path for the currently selected emulator of a system. */
+function currentExePath(systemId: string): string {
+  const id = emuSelectedIds.value[systemId]
+  if (!id) return ''
+  return emuExePaths.value[id] ?? ''
+}
+
+/** True when the current emulator for a system is NOT EmulatorJS (needs a real binary). */
+function currentEmuIsNative(systemId: string): boolean {
+  const sys = emuSystems.value.find(s => s.systemId === systemId)
+  if (!sys) return false
+  const id  = emuSelectedIds.value[systemId]
+  const emu = sys.emulators.find(e => e.uniqueId === id)
+  return !!emu && !emu.isEmulatorJs
+}
+
+/** Returns just the file/app name from a path for compact display. */
+function exeDisplayName(path: string): string {
+  if (!path) return ''
+  return path.replace(/\\/g, '/').split('/').filter(Boolean).pop() ?? path
+}
+
+async function browseExecutable(systemId: string) {
+  const id = emuSelectedIds.value[systemId]
+  if (!id) return
+  const picked = await pickExecutable()
+  if (!picked) return
+  setEmulatorExecutablePath(id, picked)
+  emuExePaths.value = { ...emuExePaths.value, [id]: picked }
+}
+
+function clearExecutable(systemId: string) {
+  const id = emuSelectedIds.value[systemId]
+  if (!id) return
+  setEmulatorExecutablePath(id, null)
+  const copy = { ...emuExePaths.value }
+  delete copy[id]
+  emuExePaths.value = copy
+}
+
+// Reload stored paths whenever the emulator selection changes or systems load.
+watch([emuSelectedIds, emuSystems], () => {
+  const paths: Record<string, string> = {}
+  for (const sys of emuSystems.value) {
+    const id = emuSelectedIds.value[sys.systemId]
+    if (!id) continue
+    const stored = getEmulatorExecutablePath(id)
+    if (stored) paths[id] = stored
+  }
+  emuExePaths.value = paths
+}, { immediate: true })
+
+
+
 // ── EmulatorJS cores ─────────────────────────────────────────────────────
 const ejs = useEmulatorJs()
 
@@ -287,26 +349,30 @@ watch(emuSystems, async (systems) => {
  * Each system contributes 1 row (picker) + optionally 1 row (EJS download)
  * when EmulatorJS is currently selected for that system.
  */
-interface EmuFocusEntry { systemId: string; rowType: 'picker' | 'download' }
+interface EmuFocusEntry { systemId: string; rowType: 'picker' | 'download' | 'exe' }
 const emuFocusMap = computed((): EmuFocusEntry[] => {
   if (activeNav.value !== 'emulators') return []
   const entries: EmuFocusEntry[] = []
   for (const sys of emuSystems.value) {
     entries.push({ systemId: sys.systemId, rowType: 'picker' })
     if (currentEjs(sys.systemId)) entries.push({ systemId: sys.systemId, rowType: 'download' })
+    if (platform.isTauri.value && currentEmuIsNative(sys.systemId))
+      entries.push({ systemId: sys.systemId, rowType: 'exe' })
   }
   return entries
 })
 
-/** Lookup maps: systemId → contentFocusIdx for picker and download rows. */
+/** Lookup maps: systemId → contentFocusIdx for picker, download, and exe rows. */
 const emuRowIdx = computed(() => {
   const picker: Record<string, number> = {}
   const download: Record<string, number> = {}
+  const exe: Record<string, number> = {}
   emuFocusMap.value.forEach((entry, i) => {
-    if (entry.rowType === 'picker') picker[entry.systemId] = i
-    else download[entry.systemId] = i
+    if (entry.rowType === 'picker')   picker[entry.systemId]   = i
+    else if (entry.rowType === 'download') download[entry.systemId] = i
+    else                               exe[entry.systemId]     = i
   })
-  return { picker, download }
+  return { picker, download, exe }
 })
 
 // ── General: Region preference ─────────────────────────────────────────────
@@ -1915,6 +1981,37 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                 >
                   {{ $t('settings.emulators.removeCore') }}
                 </button>
+              </div>
+
+              <!-- Executable path row — Tauri desktop only, native emulators only -->
+              <div
+                v-if="platform.isTauri.value && currentEmuIsNative(sys.systemId)"
+                class="st-setting-row st-emu-exe-row"
+                :class="{ 'st-item--focused': focusZone === 'content' && contentFocusIdx === emuRowIdx.exe[sys.systemId] }"
+              >
+                <div class="st-emu-exe-info">
+                  <span class="st-setting-sublabel">{{ $t('settings.emulators.executableLabel') }}</span>
+                  <span class="st-emu-exe-path" :class="{ 'st-emu-exe-path--empty': !currentExePath(sys.systemId) }">
+                    {{ currentExePath(sys.systemId)
+                        ? exeDisplayName(currentExePath(sys.systemId))
+                        : $t('settings.emulators.executableDefault') }}
+                  </span>
+                </div>
+                <div class="st-emu-exe-actions">
+                  <button
+                    v-if="currentExePath(sys.systemId)"
+                    class="st-emu-exe-btn st-emu-exe-btn--ghost"
+                    type="button"
+                    :title="$t('settings.emulators.executableClear')"
+                    :aria-label="$t('settings.emulators.executableClear')"
+                    @click.stop="clearExecutable(sys.systemId)"
+                  >✕</button>
+                  <button
+                    class="st-emu-exe-btn"
+                    type="button"
+                    @click.stop="browseExecutable(sys.systemId)"
+                  >{{ $t('settings.emulators.executableBrowse') }}</button>
+                </div>
               </div>
             </template>
           </section>

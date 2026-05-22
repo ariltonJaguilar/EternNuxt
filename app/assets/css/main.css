@@ -2416,6 +2416,55 @@ body::before {
 .st-emu-ejs-btn:disabled { opacity: 0.6; cursor: default; }
 .st-emu-ejs-btn--ghost { background: transparent; }
 
+/* ── Executable path row (Tauri desktop only) ─────────────── */
+.st-emu-exe-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px 12px;
+  margin-top: -4px;
+}
+.st-emu-exe-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.st-emu-exe-path {
+  font-size: 12px;
+  color: rgba(255,255,255,0.85);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+.st-emu-exe-path--empty {
+  color: rgba(255,255,255,0.38);
+  font-style: italic;
+}
+.st-emu-exe-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.st-emu-exe-btn {
+  appearance: none;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.st-emu-exe-btn:hover { background: rgba(255,255,255,0.14); }
+.st-emu-exe-btn--ghost { background: transparent; font-size: 11px; padding: 6px 8px; }
+
 .st-emu-system {
   display: flex;
   align-items: center;

@@ -181,6 +181,27 @@
       "apiKeyConnected": "API Key connected",
       "apiKeyConnectError": "Invalid or expired API Key"
     },
+    "emulators": {
+      "title": "System Emulators",
+      "desc": "Choose which emulator to use for each system on this device.",
+      "loading": "Loading systems…",
+      "noEmulators": "No emulators available for this platform.",
+      "raCompatible": "RetroAchievements compatible",
+      "prevEmulator": "Previous emulator",
+      "nextEmulator": "Next emulator",
+      "coreLabel": "Core",
+      "downloadCore": "Download core",
+      "coreDownloaded": "Core downloaded",
+      "downloading": "Downloading…",
+      "downloadError": "Download failed",
+      "removeCore": "Remove core",
+      "coreRequired": "EmulatorJS core required to play",
+      "emulatorjs": "EmulatorJS",
+      "executableLabel": "Executable",
+      "executableDefault": "Default (auto-detected)",
+      "executableBrowse": "Browse…",
+      "executableClear": "Reset to default"
+    },
     "help": {
       "retroachievements": {
         "title": "RetroAchievements",

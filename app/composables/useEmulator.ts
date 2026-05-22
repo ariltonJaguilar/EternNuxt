@@ -22,6 +22,7 @@ import {
   loadEmulatorsForSystem,
   getSelectedEmulatorId,
   resolveEmulator,
+  getEmulatorExecutablePath,
   type EmulatorInfo,
 } from './useEmulatorSettings'
 import { resolveRomPath } from './useRomFile'
@@ -188,13 +189,16 @@ export const useEmulator = () => {
   async function launchDesktop(
     cfg: Record<string, unknown>,
     rom: { kind: 'absolute'; path: string } | { kind: 'content'; uri: string } | null,
+    emulatorUniqueId?: string,
   ): Promise<LaunchResult> {
     if (!rom || rom.kind !== 'absolute') {
       return fail('Caminho da ROM não encontrado. Verifique a pasta de ROMs em Configurações.')
     }
-    const executable = String(cfg.executable ?? '').trim()
+    // User-configured path takes priority over the JSON default.
+    const customExe  = emulatorUniqueId ? getEmulatorExecutablePath(emulatorUniqueId) : null
+    const executable = (customExe || String(cfg.executable ?? '')).trim()
     const rawArgs    = String(cfg.args ?? cfg.launch_arguments ?? '').trim()
-    if (!executable) return fail('Executável não configurado para este emulador.')
+    if (!executable) return fail('Executável não configurado. Defina o caminho do emulador em Configurações → Emuladores.')
 
     // Steam-style URIs go through the OS shell.
     if (isSteamUri(executable)) {
@@ -284,7 +288,7 @@ export const useEmulator = () => {
       // 4. Dispatch
       if (platformKey === 'android') return await launchAndroid(platformCfg, rom)
       if (platformKey === 'ios')     return await launchIos(rom)
-      return await launchDesktop(platformCfg, rom)
+      return await launchDesktop(platformCfg, rom, chosen.uniqueId)
 
     } catch (err) {
       return fail(err instanceof Error ? err.message : String(err))

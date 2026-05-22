@@ -209,7 +209,11 @@
       "downloadError": "Download failed",
       "removeCore": "Remove core",
       "coreRequired": "EmulatorJS core required to play",
-      "emulatorjs": "EmulatorJS"
+      "emulatorjs": "EmulatorJS",
+      "executableLabel": "Executable",
+      "executableDefault": "Default (auto-detected)",
+      "executableBrowse": "Browse…",
+      "executableClear": "Reset to default"
     },
     "help": {
       "retroachievements": {

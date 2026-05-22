@@ -264,3 +264,35 @@ export async function pickFolder(): Promise<PickedFolder | null> {
     input.click()
   })
 }
+
+/**
+ * Opens a native file picker restricted to executables (Tauri desktop only).
+ * Returns the absolute path string, or null if the user cancels.
+ *
+ * Filters:
+ *  - macOS  → .app bundles + all files
+ *  - Windows → .exe + all files
+ *  - Linux  → all files
+ */
+export async function pickExecutable(): Promise<string | null> {
+  if (!isTauri()) return null
+  try {
+    const { open } = await import('@tauri-apps/plugin-dialog')
+    const ua = navigator.userAgent.toLowerCase()
+    const isWin = ua.includes('windows nt')
+    const isMac = ua.includes('mac os x') || ua.includes('macintosh')
+
+    const filters = isWin
+      ? [{ name: 'Executable', extensions: ['exe'] }, { name: 'All files', extensions: ['*'] }]
+      : isMac
+        ? [{ name: 'Applications', extensions: ['app'] }, { name: 'All files', extensions: ['*'] }]
+        : [{ name: 'All files', extensions: ['*'] }]
+
+    const result = await open({ directory: false, multiple: false, filters })
+    if (!result) return null
+    return typeof result === 'string' ? result : (result as string[])[0] ?? null
+  } catch (e) {
+    console.error('[useFilePicker] pickExecutable error:', e)
+    return null
+  }
+}

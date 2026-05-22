@@ -43,6 +43,25 @@ export function setSelectedEmulatorId(systemId: string, uniqueId: string): void 
   try { localStorage.setItem(`${EMU_PREFIX}${systemId}`, uniqueId) } catch {}
 }
 
+const EXE_PREFIX = 'etern:emulator:exe:'
+
+/**
+ * Get the user-configured absolute path for a specific emulator (by its
+ * uniqueId). Returns null when the user hasn't picked a path yet — the
+ * launch code will then fall back to the executable name from the system JSON.
+ */
+export function getEmulatorExecutablePath(uniqueId: string): string | null {
+  try { return localStorage.getItem(`${EXE_PREFIX}${uniqueId}`) } catch { return null }
+}
+
+/** Persist (or clear, when path === null) the executable path for an emulator. */
+export function setEmulatorExecutablePath(uniqueId: string, path: string | null): void {
+  try {
+    if (path === null) localStorage.removeItem(`${EXE_PREFIX}${uniqueId}`)
+    else               localStorage.setItem(`${EXE_PREFIX}${uniqueId}`, path)
+  } catch {}
+}
+
 // ── Loader ────────────────────────────────────────────────────────────────────
 
 /**
