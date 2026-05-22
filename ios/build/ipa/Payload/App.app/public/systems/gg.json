@@ -1,0 +1,356 @@
+{
+    "system": {
+        "id": "gg",
+        "name": "Sega Game Gear",
+        "short_name": "GG",
+        "details": {
+            "manufacturer": "Sega",
+            "release_date": "1990-10-06",
+            "description": {
+                "enEN": "The Game Gear is an 8-bit handheld game console released by Sega in Japan in 1990."
+            },
+            "generation": 4,
+            "type": "handheld"
+        },
+        "ids": {
+            "screenscraper": 21,
+            "retroachievements": 15
+        },
+        "folders": [
+            "gg",
+            "gamegear",
+            "Sega Game Gear"
+        ],
+        "colors": [
+            "#37474F",
+            "#78909C"
+        ],
+        "extensions": [
+            "68k",
+            "bin",
+            "bms",
+            "chd",
+            "col",
+            "cue",
+            "gen",
+            "gg",
+            "iso",
+            "m3u",
+            "md",
+            "mdx",
+            "pco",
+            "rom",
+            "sg",
+            "sgd",
+            "smd",
+            "sms",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "Standalone GG Emulator",
+            "unique_id": "gg.com.androidemu.gg",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.androidemu.gg/.EmulatorActivity -a android.intent.action.VIEW -d {file.path} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone MasterGear",
+            "unique_id": "gg.com.fms.mg",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.fms.mg/com.fms.emulib.MainActivity -a android.intent.action.VIEW -d {file.uri} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone Pizza Boy SC Pro",
+            "unique_id": "gg.it.dbtecno.pizzaboyscpro",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n it.dbtecno.pizzaboyscpro/.MainActivity -e rom_uri {file.path} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Genesis Plus GX",
+            "unique_id": "gg.ra64.genesis_plus_gx",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"genesis_plus_gx\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Genesis Plus GX Wide",
+            "unique_id": "gg.ra64.genesis_plus_gx_wide",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"genesis_plus_gx_wide\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 SMS Plus",
+            "unique_id": "gg.ra64.smsplus",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"smsplus\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 PicoDrive",
+            "unique_id": "gg.ra64.picodrive",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"picodrive\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Gearsystem",
+            "unique_id": "gg.ra64.gearsystem",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"gearsystem\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Genesis Plus GX",
+            "unique_id": "gg.ra32.genesis_plus_gx",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"genesis_plus_gx\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Genesis Plus GX Wide",
+            "unique_id": "gg.ra32.genesis_plus_gx_wide",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"genesis_plus_gx_wide\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 SMS Plus",
+            "unique_id": "gg.ra32.smsplus",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"smsplus\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 PicoDrive",
+            "unique_id": "gg.ra32.picodrive",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"picodrive\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Gearsystem",
+            "unique_id": "gg.ra32.gearsystem",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"gearsystem\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Genesis Plus GX",
+            "default": true,
+            "unique_id": "gg.ra.genesis_plus_gx",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"genesis_plus_gx\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L genesis_plus_gx_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L genesis_plus_gx_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L genesis_plus_gx_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Genesis Plus GX Wide",
+            "unique_id": "gg.ra.genesis_plus_gx_wide",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"genesis_plus_gx_wide\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L genesis_plus_gx_wide_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L genesis_plus_gx_wide_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L genesis_plus_gx_wide_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch SMS Plus",
+            "unique_id": "gg.ra.smsplus",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"smsplus\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L smsplus_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L smsplus_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L smsplus_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch PicoDrive",
+            "unique_id": "gg.ra.picodrive",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"picodrive\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L picodrive_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L picodrive_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L picodrive_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Gearsystem",
+            "unique_id": "gg.ra.gearsystem",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"gearsystem\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L gearsystem_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L gearsystem_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L gearsystem_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch FBNeo",
+            "unique_id": "gg.ra.fbneo",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"fbneo\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L fbneo_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L fbneo_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L fbneo_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 FBNeo",
+            "unique_id": "gg.ra64.fbneo",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"fbneo\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 FBNeo",
+            "unique_id": "gg.ra32.fbneo",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"fbneo\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "gg.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        },
+        {
+            "name": "Provenance",
+            "unique_id": "gg.ios.provenance",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

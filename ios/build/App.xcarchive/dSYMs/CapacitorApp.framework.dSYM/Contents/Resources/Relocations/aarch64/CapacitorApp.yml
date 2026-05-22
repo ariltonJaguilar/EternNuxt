@@ -1,0 +1,63 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/ariltonaguilar/Library/Developer/Xcode/DerivedData/App-anxlbbhfycxglvfntigljynkgwjq/Build/Intermediates.noindex/ArchiveIntermediates/App/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/CapacitorApp.framework/CapacitorApp'
+relocations:
+  - { offset: 0x536C9, size: 0x8, addend: 0x0, symName: _CapacitorAppVersionString, symObjAddr: 0x0, symBinAddr: 0x9550, symSize: 0x0 }
+  - { offset: 0x53700, size: 0x8, addend: 0x0, symName: _CapacitorAppVersionNumber, symObjAddr: 0x30, symBinAddr: 0x9580, symSize: 0x0 }
+  - { offset: 0x5375A, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC10identifierSSvpfi', symObjAddr: 0x0, symBinAddr: 0x4000, symSize: 0x1C }
+  - { offset: 0x53A39, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC6jsNameSSvpfi', symObjAddr: 0x60, symBinAddr: 0x4060, symSize: 0x10 }
+  - { offset: 0x53A72, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC13pluginMethodsSaySo15CAPPluginMethodCGvpfi', symObjAddr: 0xFC, symBinAddr: 0x40FC, symSize: 0x2F4 }
+  - { offset: 0x53BF2, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC9observers33_ED32B0654111F2B472BA212349C8AF7BLLSaySo8NSObject_pGvpfi', symObjAddr: 0x460, symBinAddr: 0x4460, symSize: 0xC }
+  - { offset: 0x53C62, size: 0x8, addend: 0x0, symName: '_$s10Foundation12NotificationVIeghn_So14NSNotificationCIeyBhy_TR', symObjAddr: 0xA40, symBinAddr: 0x4A40, symSize: 0xA4 }
+  - { offset: 0x53D14, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginCfETo', symObjAddr: 0xC88, symBinAddr: 0x4C88, symSize: 0x60 }
+  - { offset: 0x53DBC, size: 0x8, addend: 0x0, symName: '_$sIeg_IeyB_TR', symObjAddr: 0x1190, symBinAddr: 0x5190, symSize: 0x2C }
+  - { offset: 0x53DDF, size: 0x8, addend: 0x0, symName: '_$ss29getContiguousArrayStorageType3fors01_bcD0CyxGmxm_tlFSo15CAPPluginMethodC_Ttg5', symObjAddr: 0x1ACC, symBinAddr: 0x5ACC, symSize: 0x6C }
+  - { offset: 0x53E0C, size: 0x8, addend: 0x0, symName: _block_copy_helper, symObjAddr: 0x1B64, symBinAddr: 0x5B64, symSize: 0x14 }
+  - { offset: 0x53E20, size: 0x8, addend: 0x0, symName: _block_destroy_helper, symObjAddr: 0x1B78, symBinAddr: 0x5B78, symSize: 0x8 }
+  - { offset: 0x53E34, size: 0x8, addend: 0x0, symName: '_$ss29getContiguousArrayStorageType3fors01_bcD0CyxGmxm_tlFSo8NSObject_p_Ttg5', symObjAddr: 0x1B80, symBinAddr: 0x5B80, symSize: 0x14 }
+  - { offset: 0x53E62, size: 0x8, addend: 0x0, symName: '_$sSa034_makeUniqueAndReserveCapacityIfNotB0yyFSo8NSObject_p_Tg5', symObjAddr: 0x1B94, symBinAddr: 0x5B94, symSize: 0x70 }
+  - { offset: 0x53F29, size: 0x8, addend: 0x0, symName: '_$ss12_ArrayBufferV20_consumeAndCreateNew14bufferIsUnique15minimumCapacity13growForAppendAByxGSb_SiSbtFSo8NSObject_p_Tg5', symObjAddr: 0x1E14, symBinAddr: 0x5E14, symSize: 0x128 }
+  - { offset: 0x5404B, size: 0x8, addend: 0x0, symName: '_$ss22_ContiguousArrayBufferV19_uninitializedCount15minimumCapacityAByxGSi_SitcfCSo8NSObject_p_Tt1g5', symObjAddr: 0x1F3C, symBinAddr: 0x5F3C, symSize: 0x80 }
+  - { offset: 0x540C3, size: 0x8, addend: 0x0, symName: '_$ss12_ArrayBufferV13_copyContents8subRange12initializingSpyxGSnySiG_AFtFSo8NSObject_p_Tg5', symObjAddr: 0x1FBC, symBinAddr: 0x5FBC, symSize: 0x124 }
+  - { offset: 0x541AE, size: 0x8, addend: 0x0, symName: '_$ss22__RawDictionaryStorageC4findys10_HashTableV6BucketV6bucket_Sb5foundtxSHRzlFSS_Tg5', symObjAddr: 0x20E0, symBinAddr: 0x60E0, symSize: 0x64 }
+  - { offset: 0x541FC, size: 0x8, addend: 0x0, symName: '_$ss22__RawDictionaryStorageC4find_9hashValues10_HashTableV6BucketV6bucket_Sb5foundtx_SitSHRzlFSS_Tg5', symObjAddr: 0x2144, symBinAddr: 0x6144, symSize: 0xAC }
+  - { offset: 0x5425E, size: 0x8, addend: 0x0, symName: '_$ss12_ArrayBufferV19_getElementSlowPathyyXlSiFSo8NSObject_p_Tg5', symObjAddr: 0x21F0, symBinAddr: 0x61F0, symSize: 0x1A4 }
+  - { offset: 0x542DF, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginCMa', symObjAddr: 0x2394, symBinAddr: 0x6394, symSize: 0x20 }
+  - { offset: 0x542F3, size: 0x8, addend: 0x0, symName: ___swift_instantiateConcreteTypeFromMangledNameV2, symObjAddr: 0x23B4, symBinAddr: 0x63B4, symSize: 0x50 }
+  - { offset: 0x54451, size: 0x8, addend: 0x0, symName: '_$s9Capacitor7JSValue_pWOc', symObjAddr: 0x2D10, symBinAddr: 0x6D10, symSize: 0x44 }
+  - { offset: 0x54465, size: 0x8, addend: 0x0, symName: '_$s9Capacitor7JSValue_pWOb', symObjAddr: 0x2D54, symBinAddr: 0x6D54, symSize: 0x18 }
+  - { offset: 0x54479, size: 0x8, addend: 0x0, symName: '_$sypWOb', symObjAddr: 0x2D6C, symBinAddr: 0x6D6C, symSize: 0x10 }
+  - { offset: 0x5448D, size: 0x8, addend: 0x0, symName: ___swift_destroy_boxed_opaque_existential_0, symObjAddr: 0x2D7C, symBinAddr: 0x6D7C, symSize: 0x20 }
+  - { offset: 0x544EE, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC8getStateyySo13CAPPluginCallCFyyScMYccfU_TA', symObjAddr: 0x367C, symBinAddr: 0x767C, symSize: 0x134 }
+  - { offset: 0x545EF, size: 0x8, addend: 0x0, symName: '_$s8Dispatch0A13WorkItemFlagsVACs10SetAlgebraAAWl', symObjAddr: 0x37B0, symBinAddr: 0x77B0, symSize: 0x44 }
+  - { offset: 0x54603, size: 0x8, addend: 0x0, symName: '_$sSay8Dispatch0A13WorkItemFlagsVGSayxGSTsWl', symObjAddr: 0x37F4, symBinAddr: 0x77F4, symSize: 0x50 }
+  - { offset: 0x54617, size: 0x8, addend: 0x0, symName: ___swift_instantiateConcreteTypeFromMangledNameAbstractV2, symObjAddr: 0x3844, symBinAddr: 0x7844, symSize: 0x54 }
+  - { offset: 0x5462B, size: 0x8, addend: 0x0, symName: '_$sypWOc', symObjAddr: 0x3920, symBinAddr: 0x7920, symSize: 0x3C }
+  - { offset: 0x54799, size: 0x8, addend: 0x0, symName: '_$ss17_dictionaryUpCastySDyq0_q1_GSDyxq_GSHRzSHR0_r2_lFSS_9Capacitor7JSValue_pSSypTg5', symObjAddr: 0xCEC, symBinAddr: 0x4CEC, symSize: 0x260 }
+  - { offset: 0x54AC9, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC10identifierSSvg', symObjAddr: 0x28, symBinAddr: 0x4028, symSize: 0x38 }
+  - { offset: 0x54AEE, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC6jsNameSSvg', symObjAddr: 0xC4, symBinAddr: 0x40C4, symSize: 0x38 }
+  - { offset: 0x54C92, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC13pluginMethodsSaySo15CAPPluginMethodCGvgTo', symObjAddr: 0x3F0, symBinAddr: 0x43F0, symSize: 0x60 }
+  - { offset: 0x54CC5, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC13pluginMethodsSaySo15CAPPluginMethodCGvg', symObjAddr: 0x450, symBinAddr: 0x4450, symSize: 0x10 }
+  - { offset: 0x54D1F, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC4loadyyF', symObjAddr: 0x46C, symBinAddr: 0x446C, symSize: 0x5D4 }
+  - { offset: 0x55070, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC4loadyyFTo', symObjAddr: 0xAE4, symBinAddr: 0x4AE4, symSize: 0x28 }
+  - { offset: 0x55092, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginCfD', symObjAddr: 0xB0C, symBinAddr: 0x4B0C, symSize: 0x158 }
+  - { offset: 0x551F0, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginCfDTo', symObjAddr: 0xC64, symBinAddr: 0x4C64, symSize: 0x24 }
+  - { offset: 0x5520B, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC15handleUrlOpened12notificationySo14NSNotificationC_tFTo', symObjAddr: 0xF4C, symBinAddr: 0x4F4C, symSize: 0x50 }
+  - { offset: 0x55238, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC04exitB0yySo13CAPPluginCallCFTo', symObjAddr: 0x10F8, symBinAddr: 0x50F8, symSize: 0x8 }
+  - { offset: 0x55272, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC7getInfoyySo13CAPPluginCallCFTo', symObjAddr: 0x1100, symBinAddr: 0x5100, symSize: 0x48 }
+  - { offset: 0x552A3, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC12getLaunchUrlyySo13CAPPluginCallCFTo', symObjAddr: 0x1148, symBinAddr: 0x5148, symSize: 0x48 }
+  - { offset: 0x552D4, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC8getStateyySo13CAPPluginCallCFTo', symObjAddr: 0x11BC, symBinAddr: 0x51BC, symSize: 0x48 }
+  - { offset: 0x55324, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC6bridge8pluginId0E4NameAC0A017CAPBridgeProtocol_p_S2StcfC', symObjAddr: 0x1204, symBinAddr: 0x5204, symSize: 0xAC }
+  - { offset: 0x55338, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC6bridge8pluginId0E4NameAC0A017CAPBridgeProtocol_p_S2Stcfc', symObjAddr: 0x12B0, symBinAddr: 0x52B0, symSize: 0x3F4 }
+  - { offset: 0x554EF, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC6bridge8pluginId0E4NameAC0A017CAPBridgeProtocol_p_S2StcfcTo', symObjAddr: 0x16A4, symBinAddr: 0x56A4, symSize: 0x74 }
+  - { offset: 0x55503, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginCACycfC', symObjAddr: 0x1718, symBinAddr: 0x5718, symSize: 0x18 }
+  - { offset: 0x55517, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginCACycfc', symObjAddr: 0x1730, symBinAddr: 0x5730, symSize: 0x37C }
+  - { offset: 0x556A4, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginCACycfcTo', symObjAddr: 0x1AAC, symBinAddr: 0x5AAC, symSize: 0x20 }
+  - { offset: 0x556D8, size: 0x8, addend: 0x0, symName: '_$sSD17dictionaryLiteralSDyxq_Gx_q_td_tcfCSS_ypTt0g5Tf4g_n', symObjAddr: 0x2404, symBinAddr: 0x6404, symSize: 0x12C }
+  - { offset: 0x557E8, size: 0x8, addend: 0x0, symName: '_$sSD17dictionaryLiteralSDyxq_Gx_q_td_tcfCSS_ypSgTt0g5Tf4g_n', symObjAddr: 0x2530, symBinAddr: 0x6530, symSize: 0x12C }
+  - { offset: 0x558F8, size: 0x8, addend: 0x0, symName: '_$sSD17dictionaryLiteralSDyxq_Gx_q_td_tcfCSS_9Capacitor7JSValue_pTt0g5Tf4g_n', symObjAddr: 0x265C, symBinAddr: 0x665C, symSize: 0x130 }
+  - { offset: 0x55A65, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC17makeUrlOpenObjectySDySS0A07JSValue_pGSDySSypSgGFTf4nd_n', symObjAddr: 0x278C, symBinAddr: 0x678C, symSize: 0x584 }
+  - { offset: 0x55C81, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC7getInfoyySo13CAPPluginCallCFTf4nd_n', symObjAddr: 0x2D9C, symBinAddr: 0x6D9C, symSize: 0x4B4 }
+  - { offset: 0x55E29, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC12getLaunchUrlyySo13CAPPluginCallCFTf4nd_n', symObjAddr: 0x3250, symBinAddr: 0x7250, symSize: 0x220 }
+  - { offset: 0x55F8A, size: 0x8, addend: 0x0, symName: '_$s12CapacitorApp0B6PluginC8getStateyySo13CAPPluginCallCFTf4nd_n', symObjAddr: 0x3470, symBinAddr: 0x7470, symSize: 0x1E8 }
+...

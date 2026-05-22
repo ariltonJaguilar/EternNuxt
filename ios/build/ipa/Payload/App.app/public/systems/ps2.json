@@ -1,0 +1,257 @@
+{
+    "system": {
+        "id": "ps2",
+        "name": "Sony PlayStation 2",
+        "short_name": "PS2",
+        "details": {
+            "manufacturer": "Sony",
+            "release_date": "2000-03-04",
+            "description": {
+                "enEN": "The PlayStation 2 (PS2) is a home video game console developed and marketed by Sony Computer Entertainment. It is the best-selling video game console of all time, having sold over 155 million units worldwide."
+            },
+            "generation": 6,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 58,
+            "retroachievements": 21
+        },
+        "folders": [
+            "ps2",
+            "PlayStation 2",
+            "Sony PlayStation 2"
+        ],
+        "colors": [
+            "#212121",
+            "#0277bd"
+        ],
+        "extensions": [
+            "iso",
+            "chd",
+            "gz",
+            "mdf",
+            "bin",
+            "ciso",
+            "img",
+            "cso",
+            "elf",
+            "isz"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch Play!",
+            "unique_id": "ps2.ra.play",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"play\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Play!",
+            "unique_id": "ps2.ra64.play",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"play\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Play!",
+            "unique_id": "ps2.ra32.play",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"play\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch PCSX2",
+            "unique_id": "ps2.ra.pcsx2",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L pcsx2_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L pcsx2_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L pcsx2_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 PCSX2",
+            "unique_id": "ps2.ra64.pcsx2",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L pcsx2_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L pcsx2_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L pcsx2_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 PCSX2",
+            "unique_id": "ps2.ra32.pcsx2",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L pcsx2_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L pcsx2_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L pcsx2_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch LRPS2",
+            "unique_id": "ps2.ra.lrps2",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L pcsx2_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L pcsx2_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L pcsx2_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 LRPS2",
+            "unique_id": "ps2.ra64.lrps2",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L pcsx2_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L pcsx2_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L pcsx2_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 LRPS2",
+            "unique_id": "ps2.ra32.lrps2",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L pcsx2_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L pcsx2_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L pcsx2_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "Standalone NetherSX2/AetherSX2",
+            "default": true,
+            "unique_id": "ps2.xyz.aethersx2.android",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n xyz.aethersx2.android/.EmulationActivity -a android.intent.action.MAIN -e bootPath \"{file.path}\" --activity-clear-task --activity-clear-top"
+                }
+            }
+        },
+        {
+            "name": "Standalone Aethersx2 Turnip",
+            "unique_id": "ps2.xyz.aethersx2.custom",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n xyz.aethersx2.custom/.EmulationActivity -a android.intent.action.MAIN -e bootPath \"{file.path}\" --activity-clear-task --activity-clear-top"
+                }
+            }
+        },
+        {
+            "name": "Standalone ARMSX2",
+            "unique_id": "ps2.come.nanodata.armsx2",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n come.nanodata.armsx2/kr.co.iefriends.pcsx2.MainActivity -a android.intent.action.VIEW -d \"{file.path}\" --activity-clear-task --activity-clear-top"
+                }
+            }
+        },
+        {
+            "name": "Standalone ARMSX2 (Nightly)",
+            "unique_id": "ps2.com.nanodata.armsx2.debug",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n come.nanodata.armsx2.debug/kr.co.iefriends.pcsx2.activities.MainActivity -a android.intent.action.VIEW -d \"{file.path}\" --activity-clear-task --activity-clear-top"
+                }
+            }
+        },
+        {
+            "name": "Standalone PCSX2",
+            "unique_id": "ps2.net.pcsx2.android",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "windows": {
+                    "executable": "pcsx2.exe",
+                    "args": "{file.path}"
+                },
+                "linux": {
+                    "executable": "pcsx2",
+                    "args": "{file.path}"
+                },
+                "macos": {
+                    "executable": "pcsx2",
+                    "args": "{file.path}"
+                }
+            }
+        },
+        {
+            "name": "Play!",
+            "unique_id": "ps2.ios.play",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

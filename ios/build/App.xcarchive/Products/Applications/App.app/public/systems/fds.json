@@ -1,0 +1,219 @@
+{
+    "system": {
+        "id": "fds",
+        "name": "Famicom Disk System",
+        "short_name": "FDS",
+        "details": {
+            "manufacturer": "Nintendo",
+            "release_date": "1986-02-21",
+            "description": {
+                "enEN": "The Famicom Disk System (FDS) is a peripheral for Nintendo's Family Computer (Famicom) video game console. It was released in Japan in 1986 and was not released in North America or Europe."
+            },
+            "generation": 3,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 106,
+            "retroachievements": 7
+        },
+        "folders": [
+            "fds",
+            "Famicom Disk System",
+            "Disk System"
+        ],
+        "colors": [
+            "#EF5350",
+            "#FFF176"
+        ],
+        "extensions": [
+            "bin",
+            "fds",
+            "nes",
+            "nsf",
+            "qd",
+            "rom",
+            "unf",
+            "unif",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "NesEmu",
+            "unique_id": "fds.com.explusalpha.NesEmu",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.explusalpha.NesEmu/com.imagine.BaseActivity   -a android.intent.action.VIEW   -d {file.uri}"
+                }
+            }
+        },
+        {
+            "name": "NES",
+            "unique_id": "fds.com.androidemu.nes",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.androidemu.nes/.EmulatorActivity   -a android.intent.action.VIEW   -d {file.path}"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Nestopia",
+            "unique_id": "fds.ra64.nestopia",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO nestopia  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 FCEUmm",
+            "unique_id": "fds.ra64.fceumm",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO fceumm  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Mesen",
+            "unique_id": "fds.ra64.mesen",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mesen  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Nestopia",
+            "unique_id": "fds.ra32.nestopia",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO nestopia  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 FCEUmm",
+            "unique_id": "fds.ra32.fceumm",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO fceumm  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Mesen",
+            "unique_id": "fds.ra32.mesen",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mesen  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch Nestopia",
+            "unique_id": "fds.ra.nestopia",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO nestopia  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L nestopia_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L nestopia_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L nestopia_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch FCEUmm",
+            "unique_id": "fds.ra.fceumm",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO fceumm  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L fceumm_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L fceumm_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L fceumm_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Mesen",
+            "unique_id": "fds.ra.mesen",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO mesen  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mesen_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mesen_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mesen_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "fds.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        },
+        {
+            "name": "Delta",
+            "unique_id": "fds.ios.delta",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        },
+        {
+            "name": "Provenance",
+            "unique_id": "fds.ios.provenance",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

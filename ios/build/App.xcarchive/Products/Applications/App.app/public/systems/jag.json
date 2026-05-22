@@ -1,0 +1,131 @@
+{
+    "system": {
+        "id": "jag",
+        "name": "Atari Jaguar",
+        "short_name": "Jaguar",
+        "details": {
+            "manufacturer": "Atari",
+            "release_date": "1993-11-23",
+            "description": {
+                "enEN": "The Atari Jaguar is a home video game console that was developed by Atari Corporation."
+            },
+            "generation": 5,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 27,
+            "retroachievements": 17
+        },
+        "folders": [
+            "jag",
+            "jaguar",
+            "atarijaguar",
+            "Atari Jaguar"
+        ],
+        "colors": [
+            "#212121",
+            "#BDBDBD"
+        ],
+        "extensions": [
+            "abs",
+            "bin",
+            "cof",
+            "j64",
+            "jag",
+            "prg",
+            "rom",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "Standalone IrataJaguar",
+            "unique_id": "jag.ru.vastness.altmer.iratajaguar",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n ru.vastness.altmer.iratajaguar/ru.vastness.altmer.iratajaguar.MainActivity -e rom {file.path} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone BigPEmu",
+            "unique_id": "jag.jaguar.bigpe.bigpemu",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "windows": {
+                    "executable": "bigpemu.exe",
+                    "args": "\"{file.path}\""
+                },
+                "linux": {
+                    "executable": "bigpemu",
+                    "args": "\"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Virtual Jaguar",
+            "unique_id": "jag.ra64.virtualjaguar",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"virtualjaguar\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Virtual Jaguar",
+            "unique_id": "jag.ra32.virtualjaguar",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"virtualjaguar\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Virtual Jaguar",
+            "default": true,
+            "unique_id": "jag.ra.virtualjaguar",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"virtualjaguar\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L virtualjaguar_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L virtualjaguar_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L virtualjaguar_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "jag.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        },
+        {
+            "name": "Provenance",
+            "unique_id": "jag.ios.provenance",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

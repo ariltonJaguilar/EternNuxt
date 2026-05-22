@@ -1,0 +1,113 @@
+{
+    "system": {
+        "id": "32x",
+        "name": "Sega 32X",
+        "short_name": "32X",
+        "details": {
+            "manufacturer": "Sega",
+            "release_date": "1994-11-21",
+            "description": {
+                "enEN": "The Genesis/Mega Drive''s 32-bit add-on that enhanced graphics capabilities with polygon rendering."
+            },
+            "generation": 4,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 19,
+            "retroachievements": 10
+        },
+        "folders": [
+            "32x",
+            "sega32x",
+            "Sega 32X",
+            "THIRTYTWOX"
+        ],
+        "colors": [
+            "#212121",
+            "#f44336"
+        ],
+        "extensions": [
+            "32x",
+            "68k",
+            "bin",
+            "chd",
+            "cue",
+            "gen",
+            "gg",
+            "iso",
+            "m3u",
+            "md",
+            "pco",
+            "sgd",
+            "smd",
+            "sms",
+            "7z",
+            "zip"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch PicoDrive",
+            "default": true,
+            "unique_id": "32x.ra.picodrive",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"picodrive\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L picodrive_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L picodrive_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L picodrive_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 PicoDrive",
+            "unique_id": "32x.ra64.picodrive",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"picodrive\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 PicoDrive",
+            "unique_id": "32x.ra32.picodrive",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"picodrive\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "32x.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        },
+        {
+            "name": "Provenance",
+            "unique_id": "32x.ios.provenance",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

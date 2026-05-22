@@ -1,0 +1,76 @@
+{
+    "system": {
+        "id": "tic80",
+        "name": "TIC-80",
+        "short_name": "TIC-80",
+        "details": {
+            "manufacturer": "Vadim Grigoruk",
+            "release_date": "2016-01-01",
+            "description": {
+                "enEN": "TIC-80 is a free, open-source fantasy console for creating and playing 8-bit games. It features a built-in code editor, sprite editor, and music editor, as well as support for multiple programming languages."
+            },
+            "generation": null,
+            "type": "fantasy"
+        },
+        "ids": {
+            "screenscraper": 222,
+            "retroachievements": null
+        },
+        "folders": [
+            "tic80",
+            "TIC",
+            "TIC-80"
+        ],
+        "colors": [
+            "#FFEE58",
+            "#1A1A1A"
+        ],
+        "extensions": [
+            "tic"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 TIC80",
+            "unique_id": "tic80.ra64.tic80",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO tic80  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 TIC80",
+            "unique_id": "tic80.ra32.tic80",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO tic80  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg"
+                }
+            }
+        },
+        {
+            "name": "RetroArch TIC80",
+            "unique_id": "tic80.ra.tic80",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture  -e ROM {file.path}  -e LIBRETRO tic80  -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L tic80_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L tic80_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L tic80_libretro.dylib \"{file.path}\""
+                }
+            }
+        }
+    ]
+}

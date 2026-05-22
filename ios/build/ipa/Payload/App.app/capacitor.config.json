@@ -1,0 +1,21 @@
+{
+	"appId": "com.etern.app",
+	"appName": "Etern",
+	"webDir": ".output/public",
+	"server": {
+		"androidScheme": "https"
+	},
+	"plugins": {
+		"CapacitorHttp": {
+			"enabled": true
+		}
+	},
+	"packageClassList": [
+		"AppPlugin",
+		"CAPBrowserPlugin",
+		"DevicePlugin",
+		"FilesystemPlugin",
+		"StatusBarPlugin",
+		"FilePickerPlugin"
+	]
+}

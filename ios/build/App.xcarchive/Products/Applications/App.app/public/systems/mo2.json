@@ -1,0 +1,80 @@
+{
+    "system": {
+        "id": "mo2",
+        "name": "Magnavox Odyssey 2",
+        "short_name": "MO2",
+        "details": {
+            "manufacturer": "Magnavox",
+            "release_date": "1978-01-01",
+            "description": {
+                "enEN": "The Magnavox Odyssey 2, also known as Philips Videopac G7000, is a home video game console played on a standard television."
+            },
+            "generation": 2,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 104,
+            "retroachievements": 23
+        },
+        "folders": [
+            "mo2",
+            "odyssey2",
+            "videopac",
+            "Magnavox Odyssey 2"
+        ],
+        "colors": [
+            "#212121",
+            "#F5F5F5"
+        ],
+        "extensions": [
+            "bin",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 O2EM",
+            "unique_id": "mo2.ra64.o2em",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"o2em\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 O2EM",
+            "unique_id": "mo2.ra32.o2em",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"o2em\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch O2EM",
+            "default": true,
+            "unique_id": "mo2.ra.o2em",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"o2em\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L o2em_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L o2em_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L o2em_libretro.dylib \"{file.path}\""
+                }
+            }
+        }
+    ]
+}

@@ -1,0 +1,91 @@
+{
+    "system": {
+        "id": "intv",
+        "name": "Intellivision",
+        "short_name": "INTV",
+        "details": {
+            "manufacturer": "Mattel Electronics",
+            "release_date": "1979-01-01",
+            "description": {
+                "enEN": "The Intellivision is a home video game console released by Mattel Electronics in 1979."
+            },
+            "generation": 2,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 115,
+            "retroachievements": 45
+        },
+        "folders": [
+            "intv",
+            "intellivision",
+            "Mattel Intellivision"
+        ],
+        "colors": [
+            "#8D6E63",
+            "#D7CCC8"
+        ],
+        "extensions": [
+            "bin",
+            "int",
+            "rom",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch64 FreeIntv",
+            "unique_id": "intellivision.ra64.freeintv",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"freeintv\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 FreeIntv",
+            "unique_id": "intellivision.ra32.freeintv",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"freeintv\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch FreeIntv",
+            "default": true,
+            "unique_id": "intellivision.ra.freeintv",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"freeintv\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L freeintv_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L freeintv_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L freeintv_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "intv.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

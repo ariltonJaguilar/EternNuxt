@@ -112,6 +112,36 @@ npx cap open ios
 # Then build/run from Xcode (simulator or device)
 ```
 
+### Gerando o IPA (sem Apple Developer Program)
+
+> **Pré-requisito único (primeira vez):** abra o projeto no Xcode, selecione o target **App** → aba **Signing & Capabilities** → marque **Automatically manage signing** → escolha seu **Personal Team**. Isso cria o certificado de desenvolvimento localmente. Só precisa fazer isso uma vez.
+
+```bash
+# 1. Build dos assets web
+npm run build
+
+# 2. Sincronizar com o projeto iOS
+npx cap sync ios
+
+# 3. Gerar o archive (.xcarchive)
+xcodebuild \
+  -workspace ios/App/App.xcworkspace \
+  -scheme App \
+  -configuration Release \
+  -archivePath ios/build/App.xcarchive \
+  archive
+
+# 4. Empacotar o .app como .ipa (sem precisar de conta Apple)
+rm -rf ios/build/ipa
+mkdir -p ios/build/ipa/Payload
+cp -r ios/build/App.xcarchive/Products/Applications/App.app ios/build/ipa/Payload/
+cd ios/build/ipa && zip -r App.ipa Payload/
+```
+
+O IPA estará em `ios/build/ipa/App.ipa`.
+
+> Para instalar via **AltStore**: envie o `App.ipa` para o amigo → ele abre o AltStore → `+` → seleciona o arquivo → instala. O AltStore re-assina o app automaticamente com o Apple ID dele.
+
 ### Desktop (Windows EXE / macOS APP / Linux package)
 ```bash
 npm run tauri:build

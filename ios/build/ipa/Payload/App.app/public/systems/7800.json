@@ -1,0 +1,102 @@
+{
+    "system": {
+        "id": "7800",
+        "name": "Atari 7800",
+        "short_name": "A7800",
+        "details": {
+            "manufacturer": "Atari",
+            "release_date": "1986-05-01",
+            "description": {
+                "enEN": "Atari's backward-compatible console featuring enhanced graphics and improved sound over the 2600."
+            },
+            "generation": 3,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 41,
+            "retroachievements": 51
+        },
+        "folders": [
+            "7800",
+            "a7800",
+            "atari7800",
+            "Atari 7800",
+            "SEVENTYEIGHTHUNDRED"
+        ],
+        "colors": [
+            "#37474F",
+            "#B0BEC5"
+        ],
+        "extensions": [
+            "7z",
+            "a78",
+            "bin",
+            "zip"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "RetroArch ProSystem",
+            "default": true,
+            "unique_id": "7800.ra.prosystem",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"prosystem\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L prosystem_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L prosystem_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L prosystem_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 ProSystem",
+            "unique_id": "7800.ra64.prosystem",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"prosystem\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 ProSystem",
+            "unique_id": "7800.ra32.prosystem",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"prosystem\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "7800.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        },
+        {
+            "name": "Provenance",
+            "unique_id": "7800.ios.provenance",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

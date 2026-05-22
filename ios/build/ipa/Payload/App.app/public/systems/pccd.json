@@ -1,0 +1,138 @@
+{
+    "system": {
+        "id": "pccd",
+        "name": "PC Engine-CD",
+        "short_name": "PCCD",
+        "details": {
+            "manufacturer": "NEC",
+            "release_date": "1988-12-04",
+            "description": {
+                "enEN": "The PC Engine-CD (PC Engine CD-ROM\u00b2) is an add-on interface for the PC Engine console."
+            },
+            "generation": 4,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 114,
+            "retroachievements": 76
+        },
+        "folders": [
+            "pccd",
+            "PCEngine CD",
+            "NEC PC Engine CD",
+            "PCECD"
+        ],
+        "colors": [
+            "#F5F5F5",
+            "#FF7043"
+        ],
+        "extensions": [
+            "ccd",
+            "chd",
+            "cue",
+            "m3u",
+            "pce",
+            "sgx",
+            "toc",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "Standalone PCE.emu",
+            "unique_id": "pccd.com.PceEmu",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.PceEmu/com.imagine.BaseActivity -a android.intent.action.VIEW -d {file.uri} -t application/zip --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Beetle PCE Fast",
+            "unique_id": "pccd.ra64.mednafen_pce_fast",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_pce_fast\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Beetle PCE",
+            "unique_id": "pccd.ra64.mednafen_pce",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_pce\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Beetle PCE Fast",
+            "unique_id": "pccd.ra32.mednafen_pce_fast",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_pce_fast\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Beetle PCE",
+            "unique_id": "pccd.ra32.mednafen_pce",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_pce\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Beetle PCE Fast",
+            "unique_id": "pccd.ra.mednafen_pce_fast",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_pce_fast\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mednafen_pce_fast_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mednafen_pce_fast_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L mednafen_pce_fast_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Beetle PCE",
+            "default": true,
+            "unique_id": "pccd.ra.mednafen_pce",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_pce\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mednafen_pce_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mednafen_pce_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L mednafen_pce_libretro.dylib \"{file.path}\""
+                }
+            }
+        }
+    ]
+}

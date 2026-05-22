@@ -1,0 +1,112 @@
+{
+    "system": {
+        "id": "vb",
+        "name": "Virtual Boy",
+        "short_name": "VB",
+        "details": {
+            "manufacturer": "Nintendo",
+            "release_date": "1995-07-21",
+            "description": {
+                "enEN": "The Virtual Boy is a 32-bit table-top video game console developed and manufactured by Nintendo."
+            },
+            "generation": 5,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 11,
+            "retroachievements": 28
+        },
+        "folders": [
+            "vb",
+            "virtualboy",
+            "Virtual Boy",
+            "Nintendo Virtual Boy"
+        ],
+        "colors": [
+            "#D32F2F",
+            "#000000"
+        ],
+        "extensions": [
+            "bin",
+            "vb",
+            "vboy",
+            "zip",
+            "7z"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "Standalone VVS",
+            "unique_id": "vb.com.simongellis.vvb",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.simongellis.vvb/com.simongellis.vvb.MainActivity -a android.intent.action.VIEW -d {file.uri}"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Beetle VB",
+            "unique_id": "vb.ra64.mednafen_vb",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_vb\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Beetle VB",
+            "unique_id": "vb.ra32.mednafen_vb",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_vb\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Beetle VB",
+            "default": true,
+            "unique_id": "vb.ra.mednafen_vb",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_vb\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mednafen_vb_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mednafen_vb_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L mednafen_vb_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "vb.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        },
+        {
+            "name": "Provenance",
+            "unique_id": "vb.ios.provenance",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}

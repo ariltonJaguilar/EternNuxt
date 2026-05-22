@@ -1,0 +1,229 @@
+{
+    "system": {
+        "id": "sat",
+        "name": "Sega Saturn",
+        "short_name": "Saturn",
+        "details": {
+            "manufacturer": "Sega",
+            "release_date": "1994-11-22",
+            "description": {
+                "enEN": "The Sega Saturn is a 32-bit home video game console developed by Sega."
+            },
+            "generation": 5,
+            "type": "console"
+        },
+        "ids": {
+            "screenscraper": 22,
+            "retroachievements": 39
+        },
+        "folders": [
+            "sat",
+            "saturn",
+            "Sega Saturn"
+        ],
+        "colors": [
+            "#CFD8DC",
+            "#212121"
+        ],
+        "extensions": [
+            "bin",
+            "ccd",
+            "chd",
+            "cue",
+            "iso",
+            "m3u",
+            "mds",
+            "toc",
+            "zip"
+        ]
+    },
+    "emulators": [
+        {
+            "name": "Standalone YabaSanshiro 2 Pro",
+            "unique_id": "sat.org.devmiyax.yabasanshioro2.pro",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n org.devmiyax.yabasanshioro2.pro/org.uoyabause.android.Yabause -a android.intent.action.MAIN -e org.uoyabause.android.FileNameUri {file.uri} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone YabaSanshiro 2",
+            "unique_id": "sat.org.devmiyax.yabasanshioro2",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n org.devmiyax.yabasanshioro2/org.uoyabause.android.Yabause -a android.intent.action.VIEW -e org.uoyabause.android.FileNameUri {file.path} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone YabaSanshiro Pro",
+            "unique_id": "sat.org.uoyabause.android.pro",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n org.uoyabause.android.pro/org.uoyabause.android.Yabause -a android.intent.action.VIEW -e org.uoyabause.android.FileNameEx {file.path} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone YabaSanshiro",
+            "unique_id": "sat.org.uoyabause.android",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n org.uoyabause.android/org.uoyabause.android.Yabause -a android.intent.action.VIEW -e org.uoyabause.android.FileNameEx {file.path} --activity-clear-task --activity-clear-top --activity-no-history"
+                }
+            }
+        },
+        {
+            "name": "Standalone Saturn.EMU",
+            "unique_id": "sat.com.explusalpha.SaturnEmu",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.explusalpha.SaturnEmu/com.imagine.BaseActivity -d {file.path}"
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Beetle Saturn",
+            "unique_id": "sat.ra64.mednafen_saturn",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_saturn\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 YabaSanshiro",
+            "unique_id": "sat.ra64.yabasanshiro",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"yabasanshiro\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch64 Yabause",
+            "unique_id": "sat.ra64.yabause",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"yabause\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Beetle Saturn",
+            "unique_id": "sat.ra32.mednafen_saturn",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_saturn\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 YabaSanshiro",
+            "unique_id": "sat.ra32.yabasanshiro",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"yabasanshiro\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch32 Yabause",
+            "unique_id": "sat.ra32.yabause",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"yabause\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Beetle Saturn",
+            "default": true,
+            "unique_id": "sat.ra.mednafen_saturn",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"mednafen_saturn\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L mednafen_saturn_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L mednafen_saturn_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L mednafen_saturn_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch YabaSanshiro",
+            "unique_id": "sat.ra.yabasanshiro",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"yabasanshiro\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L yabasanshiro_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L yabasanshiro_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L yabasanshiro_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch Yabause",
+            "unique_id": "sat.ra.yabause",
+            "is_retroachievements_compatible": false,
+            "platforms": {
+                "android": {
+                    "launch_arguments": "-n com.retroarch/com.retroarch.browser.retroactivity.RetroActivityFuture --es ROM \"{file.path}\" --es LIBRETRO \"yabause\""
+                },
+                "windows": {
+                    "executable": "retroarch.exe",
+                    "args": "--fullscreen -L yabause_libretro.dll \"{file.path}\""
+                },
+                "linux": {
+                    "executable": "retroarch",
+                    "args": "--fullscreen -L yabause_libretro.so \"{file.path}\""
+                },
+                "macos": {
+                    "executable": "RetroArch.App",
+                    "args": "--fullscreen -L yabause_libretro.dylib \"{file.path}\""
+                }
+            }
+        },
+        {
+            "name": "RetroArch iOS",
+            "unique_id": "sat.ios.retroarch",
+            "is_retroachievements_compatible": true,
+            "platforms": {
+                "ios": {
+                    "share_sheet": true
+                }
+            }
+        }
+    ]
+}
