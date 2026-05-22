@@ -15,6 +15,7 @@
 		"CAPBrowserPlugin",
 		"DevicePlugin",
 		"FilesystemPlugin",
+		"SharePlugin",
 		"StatusBarPlugin",
 		"FilePickerPlugin"
 	]

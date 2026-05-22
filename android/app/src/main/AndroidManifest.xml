@@ -48,4 +48,68 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <!-- Manage all files — lets the app browse arbitrary paths on Android 11+ -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+
+    <!-- Package visibility for emulator launching on Android 11+ (API 30+). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION" />
+        </intent>
+        <!-- RetroArch -->
+        <package android:name="com.retroarch" />
+        <package android:name="com.retroarch.aarch64" />
+        <package android:name="com.retroarch.ra32" />
+        <!-- Atari -->
+        <package android:name="com.androidemu.atari" />
+        <package android:name="com.stella.emulator" />
+        <package android:name="com.amigan.droidarcadia" />
+        <package android:name="com.explusalpha.A2600Emu" />
+        <!-- Sega -->
+        <package android:name="com.androidemu.gens" />
+        <package android:name="com.androidemu.gg" />
+        <package android:name="com.explusalpha.MdEmu" />
+        <package android:name="com.explusalpha.SaturnEmu" />
+        <package android:name="com.flycast.emulator" />
+        <package android:name="com.reicast.emulator" />
+        <!-- Nintendo NES / SNES / GBA / GB / GBC -->
+        <package android:name="com.androidemu.nes" />
+        <package android:name="com.explusalpha.NesEmu" />
+        <package android:name="com.explusalpha.Snes9xPlus" />
+        <package android:name="com.explusalpha.GbaEmu" />
+        <package android:name="com.fastemulator.gba" />
+        <package android:name="com.fastemulator.gbafree" />
+        <package android:name="com.explusalpha.GbcEmu" />
+        <package android:name="com.fastemulator.gbc" />
+        <package android:name="com.fastemulator.gbcfree" />
+        <!-- Nintendo DS / 3DS -->
+        <package android:name="com.dsemu.drastic" />
+        <package android:name="com.hydra.noods" />
+        <!-- PlayStation -->
+        <package android:name="com.epsxe.ePSXe" />
+        <package android:name="com.emulator.fpse" />
+        <package android:name="com.emulator.fpse64" />
+        <!-- PlayStation 2 -->
+        <package android:name="com.nanodata.armsx2.debug" />
+        <!-- Neo Geo / Arcade / MAME -->
+        <package android:name="com.explusalpha.NeoEmu" />
+        <package android:name="com.seleuco.mame4droid" />
+        <package android:name="com.seleuco.mame4d2024" />
+        <!-- MSX / C64 / Lynx / NGP / Swan -->
+        <package android:name="com.explusalpha.MsxEmu" />
+        <package android:name="com.explusalpha.C64Emu" />
+        <package android:name="com.explusalpha.LynxEmu" />
+        <package android:name="com.explusalpha.NgpEmu" />
+        <package android:name="com.explusalpha.SwanEmu" />
+        <!-- PC Engine -->
+        <package android:name="com.PceEmu" />
+        <!-- Misc -->
+        <package android:name="com.simongellis.vvb" />
+        <package android:name="com.sky.SkyEmu" />
+        <package android:name="com.godot.game.GodotApp" />
+        <package android:name="com.pixelrespawn.linkboy" />
+        <package android:name="com.fms.mg" />
+    </queries>
 </manifest>

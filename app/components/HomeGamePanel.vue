@@ -289,8 +289,12 @@ async function playNow() {
     const chosen = sys ? resolveEmulator(sys.emulators, saved) : null
     const isEjs  = chosen?.isEmulatorJs === true || (!chosen && ejsCoreForSystem(props.systemId) !== null)
     if (!isEjs) {
+      const result = await emulator.launchExternal(props.systemId, props.romName, { emulator: chosen ?? undefined })
+      if (!result.ok) {
+        launchModal.value = { phase: 'error', errorMsg: result.error ?? 'Falha ao iniciar emulador.' }
+        return
+      }
       launchModal.value = null
-      void emulator.launchRetroArch({ romPath: props.romName })
       return
     }
     const core = chosen?.ejsCore ?? ejsCoreForSystem(props.systemId)

@@ -14,6 +14,15 @@ interface StoragePluginDefinition {
   listDirectory(options: { uri: string; childPath?: string }): Promise<{ files: Array<{ name: string; type: string }> }>
   readFile(options: { uri: string; childPath: string }): Promise<{ data: string }>
   openManageStorageSettings(): Promise<void>
+  launchIntent(options: {
+    action?:   string
+    package?:  string
+    activity?: string
+    dataUri?:  string
+    filePath?: string
+    mimeType?: string
+    extras?:   Record<string, string>
+  }): Promise<void>
 }
 
 const _native = registerPlugin<StoragePluginDefinition>('Storage')
@@ -80,4 +89,25 @@ export async function storageReadFile(uri: string, childPath: string): Promise<s
     console.warn('[StoragePlugin] readFile failed:', e instanceof Error ? e.message : String(e))
     return null
   }
+}
+
+/**
+ * Launch an Android Intent — used to start external emulators (RetroArch, etc.).
+ *
+ * No-op outside Android Capacitor. Throws on failure so the caller can show
+ * the user a meaningful error.
+ */
+export async function storageLaunchIntent(options: {
+  action?:   string
+  package?:  string
+  activity?: string
+  dataUri?:  string
+  filePath?: string
+  mimeType?: string
+  extras?:   Record<string, string>
+}): Promise<void> {
+  if (typeof window === 'undefined' || !_isAndroidCapacitor()) {
+    throw new Error('launchIntent is only available on Android (Capacitor).')
+  }
+  await _native.launchIntent(options)
 }

@@ -56,5 +56,18 @@
 			</array>
 		</dict>
 	</array>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>retroarch</string>
+		<string>delta</string>
+		<string>provenance</string>
+		<string>ppsspp</string>
+		<string>folium</string>
+		<string>play</string>
+	</array>
 </dict>
 </plist>

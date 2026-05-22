@@ -1,13 +1,18 @@
 package com.etern.app;
 
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
+import java.util.Iterator;
 
+import androidx.core.content.FileProvider;
 import androidx.documentfile.provider.DocumentFile;
 
 import com.getcapacitor.JSArray;
@@ -246,6 +251,127 @@ public class StoragePlugin extends Plugin {
             } catch (Exception e2) {
                 call.reject("Failed to open settings: " + e2.getMessage());
             }
+        }
+    }
+
+    /**
+     * Launch an external emulator via Android Intent.
+     *
+     * Options (any combination):
+     *   action     (optional) — Intent action, defaults to "android.intent.action.MAIN" or
+     *                           "android.intent.action.VIEW" when `dataUri` is provided.
+     *   package    (optional) — target app package name (used for explicit Intent)
+     *   activity   (optional) — fully-qualified activity class name (paired with `package`)
+     *   dataUri    (optional) — content:// or file:// URI to set as Intent data
+     *   filePath   (optional) — absolute filesystem path; converted to a FileProvider
+     *                           content:// URI and used as Intent data when `dataUri`
+     *                           is not provided. Read permission is granted.
+     *   mimeType   (optional) — MIME type for data (e.g. "application/zip")
+     *   extras     (optional) — JSON object of string extras (added with putExtra)
+     *
+     * Returns: {} on successful startActivity.
+     */
+    @PluginMethod
+    public void launchIntent(PluginCall call) {
+        String action      = call.getString("action");
+        String pkg         = call.getString("package");
+        String activity    = call.getString("activity");
+        String dataUriStr  = call.getString("dataUri");
+        String filePath    = call.getString("filePath");
+        String mimeType    = call.getString("mimeType");
+        JSObject extras    = call.getObject("extras");
+
+        try {
+            Intent intent;
+            Uri dataUri = null;
+
+            // Resolve data URI: explicit > file path via FileProvider
+            if (dataUriStr != null && !dataUriStr.isEmpty()) {
+                dataUri = Uri.parse(dataUriStr);
+            } else if (filePath != null && !filePath.isEmpty()) {
+                File f = new File(filePath);
+                if (!f.exists()) {
+                    call.reject("File not found: " + filePath);
+                    return;
+                }
+                String authority = getContext().getPackageName() + ".fileprovider";
+                try {
+                    dataUri = FileProvider.getUriForFile(getContext(), authority, f);
+                } catch (IllegalArgumentException iae) {
+                    // FileProvider may refuse paths outside file_paths.xml. Fall back
+                    // to direct file:// — some emulators still accept it.
+                    dataUri = Uri.fromFile(f);
+                }
+            }
+
+            // Default action: VIEW when we have data, MAIN otherwise.
+            if (action == null || action.isEmpty()) {
+                action = (dataUri != null)
+                    ? Intent.ACTION_VIEW
+                    : Intent.ACTION_MAIN;
+            }
+            intent = new Intent(action);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+            if (dataUri != null) {
+                if (mimeType != null && !mimeType.isEmpty()) {
+                    intent.setDataAndType(dataUri, mimeType);
+                } else {
+                    intent.setData(dataUri);
+                }
+                if ("content".equals(dataUri.getScheme())) {
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                }
+            }
+
+            if (pkg != null && !pkg.isEmpty()) {
+                if (activity != null && !activity.isEmpty()) {
+                    intent.setComponent(new ComponentName(pkg, activity));
+                } else {
+                    intent.setPackage(pkg);
+                }
+            }
+
+            // String extras only (matches the launch_arguments JSON shape).
+            if (extras != null) {
+                Iterator<String> keys = extras.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    Object value = extras.opt(key);
+                    if (value == null) continue;
+                    intent.putExtra(key, String.valueOf(value));
+                }
+            }
+
+            // If target package is set, also grant URI permission to that package
+            // explicitly (some Android versions require this for content URIs).
+            if (pkg != null && !pkg.isEmpty() && dataUri != null && "content".equals(dataUri.getScheme())) {
+                getContext().grantUriPermission(pkg, dataUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            }
+
+            // Resolve to make sure something can handle the intent (avoids the
+            // cryptic ActivityNotFoundException).
+            PackageManager pm = getContext().getPackageManager();
+            if (intent.resolveActivity(pm) == null) {
+                // If we set an explicit component but it's not visible (Android 11+
+                // package visibility), try without the component to give the user
+                // the system chooser.
+                if (intent.getComponent() != null) {
+                    intent.setComponent(null);
+                }
+                if (intent.resolveActivity(pm) == null) {
+                    call.reject("ActivityNotFoundException: no app can handle this Intent. Package=" + pkg);
+                    return;
+                }
+            }
+
+            getActivity().startActivity(intent);
+            call.resolve(new JSObject());
+
+        } catch (Exception e) {
+            String msg = e.getMessage();
+            call.reject("launchIntent failed: " + (msg != null ? msg : e.getClass().getSimpleName()));
         }
     }
 }

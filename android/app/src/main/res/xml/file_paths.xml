@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- App-internal locations (Capacitor's @capacitor/filesystem Documents directory
+         resolves to files/Documents inside the app sandbox). -->
+    <files-path name="internal_files" path="." />
+    <cache-path name="internal_cache" path="." />
+    <!-- External/scoped storage (legacy, but harmless to keep) -->
     <external-path name="my_images" path="." />
+    <external-files-path name="external_files" path="." />
+    <external-cache-path name="external_cache" path="." />
     <cache-path name="my_cache_images" path="." />
 </paths>

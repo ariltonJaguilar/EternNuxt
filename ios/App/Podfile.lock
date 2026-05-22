@@ -11,7 +11,9 @@ PODS:
   - CapacitorFilesystem (7.1.8):
     - Capacitor
     - IONFilesystemLib (~> 1.1.1)
-  - CapacitorStatusBar (7.0.6):
+  - CapacitorShare (7.0.4):
+    - Capacitor
+  - CapacitorStatusBar (8.0.2):
     - Capacitor
   - CapawesomeCapacitorFilePicker (7.2.0):
     - Capacitor
@@ -24,6 +26,7 @@ DEPENDENCIES:
   - "CapacitorCordova (from `../../node_modules/@capacitor/ios`)"
   - "CapacitorDevice (from `../../node_modules/@capacitor/device`)"
   - "CapacitorFilesystem (from `../../node_modules/@capacitor/filesystem`)"
+  - "CapacitorShare (from `../../node_modules/@capacitor/share`)"
   - "CapacitorStatusBar (from `../../node_modules/@capacitor/status-bar`)"
   - "CapawesomeCapacitorFilePicker (from `../../node_modules/@capawesome/capacitor-file-picker`)"
 
@@ -44,6 +47,8 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@capacitor/device"
   CapacitorFilesystem:
     :path: "../../node_modules/@capacitor/filesystem"
+  CapacitorShare:
+    :path: "../../node_modules/@capacitor/share"
   CapacitorStatusBar:
     :path: "../../node_modules/@capacitor/status-bar"
   CapawesomeCapacitorFilePicker:
@@ -56,10 +61,11 @@ SPEC CHECKSUMS:
   CapacitorCordova: 2b36392a7292c3c451dcae154185ee8804d7b6b3
   CapacitorDevice: 12b136398a320a395ddc8d227ab532848058d796
   CapacitorFilesystem: f54cd6b76be06fa7ceb219cf313d32e0d626ea87
-  CapacitorStatusBar: a3acb591ff56301e28aa1a01791ba74a8e1faabb
+  CapacitorShare: 14b5d7f0a2c6de86dcad8995da80fb707ee32f62
+  CapacitorStatusBar: b692a4cf12b3fe3a7b7ece86da62106065d78fdc
   CapawesomeCapacitorFilePicker: 005c33082078c1dd528ba9204aa49e97d62b68b7
   IONFilesystemLib: 21a63377696b2d8fab5632ecfb7d2ac67bddb68a
 
-PODFILE CHECKSUM: 286f18910c31e624eaabd8b4d0c22f4607506f0c
+PODFILE CHECKSUM: b1c2f9dd4730b731e374a119a9395a3fc7f2ddfa
 
 COCOAPODS: 1.16.2

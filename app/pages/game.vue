@@ -578,8 +578,12 @@ async function playGame() {
       || (!chosen && ejsCoreForSystem(systemId.value) !== null)
 
     if (!isEjs) {
+      const result = await emulator.launchExternal(systemId.value, romName.value, { emulator: chosen ?? undefined })
+      if (!result.ok) {
+        launchModal.value = { phase: 'error', errorMsg: result.error ?? 'Falha ao iniciar emulador.' }
+        return
+      }
       launchModal.value = null
-      void emulator.launchRetroArch({ romPath: romName.value })
       return
     }
 

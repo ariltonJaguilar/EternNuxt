@@ -20,7 +20,7 @@ import { readFile as _tauriReadFile, exists as _tauriExists } from '@tauri-apps/
 import { Filesystem as _capFilesystem, Directory as _capDirectory } from '@capacitor/filesystem'
 import { contentUriToFilePath } from './useFilePicker'
 import { storageReadFile, storageListDirectory } from './useStoragePlugin'
-import { readImportedRomBlob, importedRomExists } from './useImportedRoms'
+import { readImportedRomBlob, importedRomExists, getImportedRomUri } from './useImportedRoms'
 
 export interface RomLoadProgress {
   loaded: number
@@ -257,7 +257,82 @@ export function useRomFile() {
     return driveAvailable()
   }
 
-  return { loadRomBlob, checkRomExists }
+  return { loadRomBlob, checkRomExists, resolveRomPath }
+}
+
+/**
+ * Resolve an absolute / native path to a ROM file, intended for handing off
+ * to an external emulator (instead of loading the bytes into memory).
+ *
+ * Return shape:
+ *   { kind: 'absolute', path }         — plain filesystem path (Tauri / Documents sandbox)
+ *   { kind: 'content',  uri }          — Android content:// URI from SAF
+ *   null                               — file not found / not reachable
+ *
+ * Priority mirrors loadRomBlob():
+ *   1. Imported ROMs in app Documents/ROMs/<system>/<rom>      (Capacitor)
+ *   2. User's configured roms folder (Tauri / Capacitor / FSA)
+ *   3. Google Drive  — NOT supported here (no local path).
+ */
+export async function resolveRomPath(
+  systemId: string,
+  romName: string,
+): Promise<{ kind: 'absolute'; path: string } | { kind: 'content'; uri: string } | null> {
+  const settings = useUserSettings()
+
+  // 1. Imported ROMs (Capacitor sandbox).
+  if (await importedRomExists(systemId, romName)) {
+    const uri = await getImportedRomUri(systemId, romName)
+    if (uri) {
+      // capacitor-filesystem returns a file:// URI on Android/iOS — strip scheme
+      // so the native side can pass it to FileProvider.getUriForFile().
+      const stripped = uri.startsWith('file://') ? decodeURIComponent(uri.slice('file://'.length)) : uri
+      return { kind: 'absolute', path: stripped }
+    }
+  }
+
+  const folder = settings.romsFolder.value
+  if (!folder) return null
+
+  const folders = await fetchSystemFolders(systemId)
+
+  // 2. Tauri desktop — absolute path under the user-picked folder.
+  if (folder.platform === 'tauri') {
+    for (const f of folders) {
+      const p = `${folder.path}/${f}/${romName}`
+      try {
+        if (await _tauriExists(p)) return { kind: 'absolute', path: p }
+      } catch { /* try next */ }
+    }
+    return null
+  }
+
+  // 3. Capacitor — SAF (content://) or absolute path.
+  if (folder.platform === 'capacitor') {
+    if (folder.path.startsWith('content://')) {
+      // SAF tree URI — we cannot derive a real file path; pass the tree URI
+      // plus child path back as a content URI. Most emulators won't accept
+      // tree URIs, so this is a best-effort fallback.
+      for (const f of folders) {
+        const files = await storageListDirectory(folder.path, f)
+        const hit   = files.find(fi => fi.type === 'file' && fi.name.toLowerCase() === romName.toLowerCase())
+        if (hit) return { kind: 'content', uri: `${folder.path}/${encodeURIComponent(f)}/${encodeURIComponent(hit.name)}` }
+      }
+      return null
+    }
+    // Plain absolute path
+    const capPath = contentUriToFilePath(folder.path) ?? folder.path
+    for (const f of folders) {
+      try {
+        await _capFilesystem.stat({ path: `${capPath}/${f}/${romName}` })
+        return { kind: 'absolute', path: `${capPath}/${f}/${romName}` }
+      } catch { /* try next */ }
+    }
+    return null
+  }
+
+  // 4. FSA (web) — no native path possible.
+  return null
 }
 
 // ── Google Drive fallback ─────────────────────────────────────────────────────
